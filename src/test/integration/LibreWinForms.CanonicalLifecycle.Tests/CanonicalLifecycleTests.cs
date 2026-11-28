@@ -6575,6 +6575,21 @@ public partial class CanonicalLifecycleTests
             _monitors = monitors;
         }
 
+        internal LibrePoint? FocusedScreenPosition { get; set; }
+
+        public bool TryGetFocusedScreenPosition(out int x, out int y)
+        {
+            if (FocusedScreenPosition is { } position)
+            {
+                x = position.X;
+                y = position.Y;
+                return true;
+            }
+
+            x = y = 0;
+            return false;
+        }
+
         internal void SetInitialPresentationScales(double dpiScale, double framebufferScale)
         {
             _initialDpiScale = dpiScale;

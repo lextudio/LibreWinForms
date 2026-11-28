@@ -105,4 +105,16 @@ public interface ILibreMonitorService
     IReadOnlyList<LibreMonitor> GetMonitors();
 
     LibreMonitor GetNearest(LibreRectangle bounds);
+
+    /// <summary>
+    /// A point inside the screen the platform treats as the current one for a window that opens
+    /// without an owner, in the same desktop coordinates as <see cref="GetMonitors"/>. macOS opens
+    /// new windows on the screen with focus (<c>NSScreen.main</c>), not where the pointer happens to
+    /// be. False leaves the pointer rule in force.
+    /// </summary>
+    bool TryGetFocusedScreenPosition(out int x, out int y)
+    {
+        x = y = 0;
+        return false;
+    }
 }

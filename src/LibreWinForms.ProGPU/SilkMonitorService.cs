@@ -98,6 +98,25 @@ public sealed class SilkMonitorService : ILibreMonitorService
     public LibreMonitor GetNearest(LibreRectangle bounds)
         => LibreMonitorSelection.GetNearest(GetMonitors(), bounds);
 
+    /// <summary>
+    ///  The platform's focused screen, read from the same ProGPU primitive LibreWPF uses, so both
+    ///  frameworks open owner-less windows in the same place.
+    /// </summary>
+    public bool TryGetFocusedScreenPosition(out int x, out int y)
+    {
+        if (global::ProGPU.Backend.NativeDesktopScreen.TryGetFocusedScreenCenter(
+                global::ProGPU.Backend.NativeWindowKind.Cocoa,
+                out global::ProGPU.Backend.NativeWindowPoint position))
+        {
+            x = position.X;
+            y = position.Y;
+            return true;
+        }
+
+        x = y = 0;
+        return false;
+    }
+
     public static LibreMonitor ToMonitorInfo(
         IMonitor monitor,
         IMonitor? primaryMonitor,
