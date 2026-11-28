@@ -429,6 +429,20 @@ public partial class Screen
 #endif
 
 #if LIBREWINFORMS_PORTABLE
+    /// <summary>
+    ///  The screen a new owner-less window belongs on: the platform's focused screen when it has one
+    ///  (macOS opens new windows there, as its apps do), else the screen with the pointer.
+    /// </summary>
+    internal static Screen FromFocusedScreenOrPoint()
+    {
+        if (LibrePlatform.Current.Monitors.TryGetFocusedScreenPosition(out int x, out int y))
+        {
+            return FromPoint(new Point(x, y));
+        }
+
+        return FromPoint(Control.MousePosition);
+    }
+
     private static Screen FromLibreRectangle(LibreRectangle bounds)
         => new(ScaleHelper.GetPortableMonitor(bounds));
 

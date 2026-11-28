@@ -11,6 +11,48 @@ namespace LibreWinForms.CanonicalLifecycle.Tests;
 
 public partial class CanonicalLifecycleTests
 {
+    [Fact]
+    public void CenterScreenUsesTheFocusedScreenNotThePointerScreen()
+    {
+        HeadlessPlatform platform = UseHeadlessPlatform(autoCloseWindows: false);
+        platform.SetMonitors(
+            new("built-in", new(0, 0, 1728, 1117), new(0, 0, 1728, 1080), 1, true) { NativeCoordinateScale = 1 },
+            new("external", new(0, -1440, 2560, 1440), new(0, -1440, 2560, 1380), 1, false) { NativeCoordinateScale = 1 });
+        // The focused screen is the external one above the built-in screen; the pointer is elsewhere.
+        platform.FocusedScreenPosition = new LibrePoint(1280, -720);
+
+        using Form form = new()
+        {
+            ShowIcon = false,
+            AutoScaleMode = AutoScaleMode.None,
+            StartPosition = FormStartPosition.CenterScreen,
+            Size = new Size(560, 250),
+        };
+
+        _ = form.Handle;
+
+        form.Location.Should().Be(new Point((2560 - 560) / 2, -1440 + (1380 - 250) / 2));
+    }
+
+    [Fact]
+    public void CenterScreenFallsBackToThePointerScreenWhenThePlatformHasNoFocusedScreen()
+    {
+        HeadlessPlatform platform = UseHeadlessPlatform(autoCloseWindows: false);
+        platform.FocusedScreenPosition = null;
+        using Form form = new()
+        {
+            ShowIcon = false,
+            AutoScaleMode = AutoScaleMode.None,
+            StartPosition = FormStartPosition.CenterScreen,
+            Size = new Size(560, 250),
+        };
+
+        _ = form.Handle;
+
+        // The default headless inventory is a single 1920x1080 primary screen.
+        form.Location.Should().Be(new Point((1920 - 560) / 2, (1040 - 250) / 2));
+    }
+
     [Theory]
     [InlineData(FormStartPosition.Manual, -120, 45)]
     [InlineData(FormStartPosition.CenterScreen, 680, 395)]

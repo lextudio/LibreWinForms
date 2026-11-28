@@ -3911,7 +3911,13 @@ public partial class Form : ContainerControl
                     }
                     else
                     {
+#if LIBREWINFORMS_PORTABLE
+                        // macOS opens new windows on the screen with keyboard focus, as its apps do,
+                        // not on the screen under the pointer. The Windows lane keeps Win32's rule.
+                        desktop = Screen.FromFocusedScreenOrPoint();
+#else
                         desktop = Screen.FromPoint(MousePosition);
+#endif
                     }
 
                     Rectangle screenRect = desktop.WorkingArea;
