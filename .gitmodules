@@ -1,4 +1,4 @@
 [submodule "external/ProGPU"]
 	path = external/ProGPU
 	url = ../ProGPU
-	branch = main
+	branch = openavalon
