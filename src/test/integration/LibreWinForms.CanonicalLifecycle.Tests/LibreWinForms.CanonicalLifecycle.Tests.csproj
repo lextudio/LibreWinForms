@@ -34,6 +34,8 @@
     <ProjectReference Include="..\..\..\LibreWinForms.Platform\LibreWinForms.Platform.csproj" />
     <ProjectReference Include="..\..\..\System.Windows.Forms\System.Windows.Forms.csproj"
                       AdditionalProperties="LibreWinFormsUseProGpuSystemDrawing=true;LibreWinFormsReferenceMode=Project;MicrosoftNETCoreAppRefPackageVersion=" />
+    <ProjectReference Include="..\..\..\Microsoft.VisualBasic.Forms\src\Microsoft.VisualBasic.Forms.vbproj"
+                      AdditionalProperties="LibreWinFormsUseProGpuSystemDrawing=true;LibreWinFormsReferenceMode=Project;MicrosoftNETCoreAppRefPackageVersion=" />
   </ItemGroup>
 
 </Project>

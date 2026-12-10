@@ -148,6 +148,7 @@ stage_canonical_wfi_package() {
   for contract_entry in \
     "lib/net10.0/System.Windows.Forms.xml" \
     "lib/net10.0/System.Windows.Forms.Design.xml" \
+    "lib/net10.0/Microsoft.VisualBasic.Forms.xml" \
     "lib/net10.0/System.Windows.Forms.Primitives.xml" \
     "lib/net10.0/System.Private.Windows.Core.xml" \
     "lib/net10.0/LibreWinForms.Platform.xml"; do

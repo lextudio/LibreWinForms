@@ -108,6 +108,7 @@ require_text packaging/LibreWinForms.ProGPU/LibreWinForms.ProGPU.Package.csproj 
 require_text packaging/LibreWinForms.ProGPU/LibreWinForms.ProGPU.Package.csproj '-p:NetCurrent=&quot;$(TargetFramework)&quot;'
 require_text packaging/LibreWinForms.System.Windows.Forms/LibreWinForms.System.Windows.Forms.csproj 'System.Private.Windows.GdiPlus.dll'
 require_text packaging/LibreWinForms.System.Windows.Forms/LibreWinForms.System.Windows.Forms.csproj 'System.Windows.Forms.Design.dll'
+require_text packaging/LibreWinForms.System.Windows.Forms/LibreWinForms.System.Windows.Forms.csproj 'Microsoft.VisualBasic.Forms.dll'
 require_text packaging/LibreWinForms.System.Windows.Forms/LibreWinForms.System.Windows.Forms.csproj '<PackageReference Include="System.CodeDom" />'
 require_text packaging/LibreWinForms.System.Windows.Forms/LibreWinForms.System.Windows.Forms.csproj '-p:NetCurrent=&quot;$(TargetFramework)&quot;'
 require_text packaging/LibreWinForms.System.Windows.Forms/LibreWinForms.System.Windows.Forms.csproj '--no-incremental'

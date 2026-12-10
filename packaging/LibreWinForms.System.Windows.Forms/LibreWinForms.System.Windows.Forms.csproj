@@ -19,10 +19,15 @@
     <LibreWinFormsPortableSupportPackageVersion Condition="'$(LibreWinFormsPortableSupportPackageVersion)' == ''">10.0.10</LibreWinFormsPortableSupportPackageVersion>
     <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);CollectCanonicalWinFormsPackageFiles</TargetsForTfmSpecificContentInPackage>
     <CanonicalWinFormsProject>$(RepoRoot)src/System.Windows.Forms.Design/src/System.Windows.Forms.Design.csproj</CanonicalWinFormsProject>
+    <!-- The Microsoft.VisualBasic facade, which forwards to Microsoft.VisualBasic.Core and Microsoft.VisualBasic.Forms. -->
+    <CanonicalVisualBasicProject>$(RepoRoot)src/Microsoft.VisualBasic/src/Microsoft.VisualBasic.Facade.csproj</CanonicalVisualBasicProject>
     <CanonicalWinFormsOutput>$(ArtifactsDir)bin/System.Windows.Forms/$(Configuration)/$(TargetFramework)/</CanonicalWinFormsOutput>
     <CanonicalWinFormsObject>$(ArtifactsDir)obj/System.Windows.Forms/$(Configuration)/$(TargetFramework)/</CanonicalWinFormsObject>
     <CanonicalWinFormsDesignOutput>$(ArtifactsDir)bin/System.Windows.Forms.Design/$(Configuration)/$(TargetFramework)/</CanonicalWinFormsDesignOutput>
     <CanonicalWinFormsDesignObject>$(ArtifactsDir)obj/System.Windows.Forms.Design/$(Configuration)/$(TargetFramework)/</CanonicalWinFormsDesignObject>
+    <CanonicalVisualBasicOutput>$(ArtifactsDir)bin/Microsoft.VisualBasic.Facade/$(Configuration)/$(TargetFramework)/</CanonicalVisualBasicOutput>
+    <CanonicalVisualBasicFormsOutput>$(ArtifactsDir)bin/Microsoft.VisualBasic.Forms/$(Configuration)/$(TargetFramework)/</CanonicalVisualBasicFormsOutput>
+    <CanonicalVisualBasicFormsObject>$(ArtifactsDir)obj/Microsoft.VisualBasic.Forms/$(Configuration)/$(TargetFramework)/</CanonicalVisualBasicFormsObject>
     <CanonicalPrimitivesObject>$(ArtifactsDir)obj/System.Windows.Forms.Primitives/$(Configuration)/$(TargetFramework)/</CanonicalPrimitivesObject>
     <CanonicalCoreObject>$(ArtifactsDir)obj/System.Private.Windows.Core/$(Configuration)/$(TargetFramework)/</CanonicalCoreObject>
     <CanonicalGdiPlusOutput>$(ArtifactsDir)bin/System.Private.Windows.GdiPlus/$(Configuration)/$(TargetFramework)/</CanonicalGdiPlusOutput>
@@ -60,6 +65,9 @@
          leaking into the canonical multi-project graph and its netstandard generator. -->
     <Exec WorkingDirectory="$(RepoRoot)"
           Command="&quot;$(_LibreWinFormsDotNet)&quot; build &quot;$(CanonicalWinFormsProject)&quot; --configuration &quot;$(Configuration)&quot; --no-incremental -p:NetCurrent=&quot;$(TargetFramework)&quot; -p:SystemCodeDomPackageVersion=&quot;$(LibreWinFormsPortableSupportPackageVersion)&quot; -p:LibreWinFormsReferenceMode=Project -p:LibreWinFormsUseProGpuSystemDrawing=true -p:ContinuousIntegrationBuild=$(ContinuousIntegrationBuild)" />
+    <!-- Incremental, so that it uses the assemblies of the build above instead of making them again. -->
+    <Exec WorkingDirectory="$(RepoRoot)"
+          Command="&quot;$(_LibreWinFormsDotNet)&quot; build &quot;$(CanonicalVisualBasicProject)&quot; --configuration &quot;$(Configuration)&quot; -p:NetCurrent=&quot;$(TargetFramework)&quot; -p:SystemCodeDomPackageVersion=&quot;$(LibreWinFormsPortableSupportPackageVersion)&quot; -p:LibreWinFormsReferenceMode=Project -p:LibreWinFormsUseProGpuSystemDrawing=true -p:ContinuousIntegrationBuild=$(ContinuousIntegrationBuild)" />
   </Target>
 
   <Target Name="CollectCanonicalWinFormsPackageFiles"
@@ -72,6 +80,12 @@
            Text="The canonical source-built System.Windows.Forms.Design payload was not produced." />
     <Error Condition="!Exists('$(CanonicalWinFormsDesignObject)ref/System.Windows.Forms.Design.dll')"
            Text="The canonical System.Windows.Forms.Design reference assembly was not produced." />
+    <Error Condition="!Exists('$(CanonicalVisualBasicOutput)Microsoft.VisualBasic.dll')"
+           Text="The source-built Microsoft.VisualBasic facade was not produced." />
+    <Error Condition="!Exists('$(CanonicalVisualBasicFormsOutput)Microsoft.VisualBasic.Forms.dll')"
+           Text="The source-built Microsoft.VisualBasic.Forms payload was not produced." />
+    <Error Condition="!Exists('$(CanonicalVisualBasicFormsObject)ref/Microsoft.VisualBasic.Forms.dll')"
+           Text="The Microsoft.VisualBasic.Forms reference assembly was not produced." />
     <Error Condition="!Exists('$(CanonicalPlatformOutput)LibreWinForms.Platform.dll')"
            Text="The source-built LibreWinForms platform contract payload was not produced." />
     <Error Condition="!Exists('$(CanonicalPlatformObject)ref/LibreWinForms.Platform.dll')"
@@ -82,6 +96,9 @@
                                      $(CanonicalWinFormsOutput)System.Windows.Forms.xml;
                                      $(CanonicalWinFormsDesignOutput)System.Windows.Forms.Design.dll;
                                      $(CanonicalWinFormsDesignOutput)System.Windows.Forms.Design.xml;
+                                     $(CanonicalVisualBasicOutput)Microsoft.VisualBasic.dll;
+                                     $(CanonicalVisualBasicFormsOutput)Microsoft.VisualBasic.Forms.dll;
+                                     $(CanonicalVisualBasicFormsOutput)Microsoft.VisualBasic.Forms.xml;
                                      $(CanonicalWinFormsOutput)System.Windows.Forms.Primitives.dll;
                                      $(CanonicalWinFormsOutput)System.Windows.Forms.Primitives.xml;
                                      $(CanonicalWinFormsOutput)System.Private.Windows.Core.dll;
@@ -93,9 +110,12 @@
                                      $(CanonicalPlatformOutput)LibreWinForms.Platform.xml" />
       <_CanonicalSatelliteFile Include="$(CanonicalWinFormsOutput)**/System.Windows.Forms.resources.dll;
                                        $(CanonicalWinFormsOutput)**/System.Windows.Forms.Primitives.resources.dll;
-                                       $(CanonicalWinFormsDesignOutput)**/System.Windows.Forms.Design.resources.dll" />
+                                       $(CanonicalWinFormsDesignOutput)**/System.Windows.Forms.Design.resources.dll;
+                                       $(CanonicalVisualBasicFormsOutput)**/Microsoft.VisualBasic.Forms.resources.dll" />
       <_CanonicalReferenceFile Include="$(CanonicalWinFormsObject)ref/System.Windows.Forms.dll;
                                        $(CanonicalWinFormsDesignObject)ref/System.Windows.Forms.Design.dll;
+                                       $(CanonicalVisualBasicOutput)Microsoft.VisualBasic.dll;
+                                       $(CanonicalVisualBasicFormsObject)ref/Microsoft.VisualBasic.Forms.dll;
                                        $(CanonicalPrimitivesObject)ref/System.Windows.Forms.Primitives.dll;
                                        $(CanonicalCoreObject)ref/System.Private.Windows.Core.dll;
                                        $(CanonicalGdiPlusObject)ref/System.Private.Windows.GdiPlus.dll;

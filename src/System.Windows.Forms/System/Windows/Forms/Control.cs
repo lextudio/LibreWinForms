@@ -6716,6 +6716,13 @@ public unsafe partial class Control :
     {
         if (keyVal is Keys.Insert or Keys.NumLock or Keys.CapsLock or Keys.Scroll)
         {
+#if LIBREWINFORMS_PORTABLE
+            if (!OperatingSystem.IsWindows())
+            {
+                return IsPortableKeyLocked(keyVal);
+            }
+
+#endif
             int result = PInvoke.GetKeyState((int)keyVal);
 
             // If the high-order bit is 1, the key is down; otherwise, it is up.

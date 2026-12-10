@@ -99,6 +99,11 @@ Namespace Microsoft.VisualBasic
         End Function
 
         Public Sub AppActivateByProcessId(ProcessId As Integer)
+            If Not OperatingSystem.IsWindows() Then
+                PortableInteraction.AppActivateByProcessId(ProcessId)
+                Return
+            End If
+
             'As an optimization, we will only check the UI permission once we actually know we found the app to activate - we'll do that in AppActivateHelper
 
             Dim processIdOwningWindow As Integer
@@ -140,6 +145,11 @@ Namespace Microsoft.VisualBasic
         End Sub
 
         Public Sub AppActivateByTitle(Title As String)
+            If Not OperatingSystem.IsWindows() Then
+                PortableInteraction.AppActivateByTitle(Title)
+                Return
+            End If
+
             'As an optimization, we will only check the UI permission once we actually know we found the app to activate - we'll do that in AppActivateHelper
             Dim windowHandle As IntPtr = NativeMethods.FindWindow(Nothing, Title) 'see if we can find the window using an exact match on the title
             Const MAX_TITLE_LENGTH As Integer = 511
@@ -218,7 +228,8 @@ Namespace Microsoft.VisualBasic
             'Threading state can only be set once, and will most often be already set
             'but set to STA and check if it isn't STA, then we need to start another thread
             'to display the InputBox
-            If Thread.CurrentThread.GetApartmentState() <> ApartmentState.STA Then
+            'There are no apartments outside Windows, where one thread owns all windows
+            If OperatingSystem.IsWindows() AndAlso Thread.CurrentThread.GetApartmentState() <> ApartmentState.STA Then
                 Dim inputHandler As New InputBoxHandler(Prompt, Title, DefaultResponse, XPos, YPos, parentWindow)
                 Dim thread As New Thread(New ThreadStart(AddressOf inputHandler.StartHere))
                 thread.Start()
@@ -312,6 +323,10 @@ Namespace Microsoft.VisualBasic
 
             If Style < 0 OrElse Style > 9 Then
                 Throw New ArgumentException(Utils.GetResourceString(SR.Argument_InvalidValue1, "Style"))
+            End If
+
+            If Not OperatingSystem.IsWindows() Then
+                Return PortableInteraction.Shell(PathName, Wait, Timeout)
             End If
 
             NativeMethods.GetStartupInfo(startupInfo)

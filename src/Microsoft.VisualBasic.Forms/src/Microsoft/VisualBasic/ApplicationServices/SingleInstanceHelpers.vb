@@ -12,6 +12,9 @@ Namespace Microsoft.VisualBasic.ApplicationServices
     Friend Module SingleInstanceHelpers
         Private Const NamedPipeOptions As PipeOptions = PipeOptions.Asynchronous Or PipeOptions.CurrentUserOnly
 
+        ' Open in the first instance until it ends, where a pipe cannot tell the instances apart.
+        Private s_instanceLock As FileStream
+
         Private Async Function ReadArgsAsync(
             pipeServer As NamedPipeServerStream,
             cancellationToken As CancellationToken) As Task(Of String())
@@ -79,6 +82,11 @@ Namespace Microsoft.VisualBasic.ApplicationServices
             <Out> ByRef pipeServer As NamedPipeServerStream) As Boolean
 
             Try
+                If Not OperatingSystem.IsWindows() AndAlso Not TryLockInstance(pipeName) Then
+                    pipeServer = Nothing
+                    Return False
+                End If
+
                 pipeServer = New NamedPipeServerStream(
                     pipeName:=pipeName,
                     direction:=PipeDirection.In,
@@ -88,6 +96,23 @@ Namespace Microsoft.VisualBasic.ApplicationServices
                 Return True
             Catch ex As Exception
                 pipeServer = Nothing
+                Return False
+            End Try
+        End Function
+
+        ''' <summary>
+        '''  Outside Windows a second server with the same name can take the pipe over from the first one instead
+        '''  of failing. The system releases the lock of a file when its process ends, even after a crash.
+        ''' </summary>
+        Private Function TryLockInstance(name As String) As Boolean
+            Try
+                s_instanceLock = New FileStream(
+                    Path.Combine(Path.GetTempPath(), $"{Environment.UserName}-{name}.lock"),
+                    FileMode.OpenOrCreate,
+                    FileAccess.ReadWrite,
+                    FileShare.None)
+                Return True
+            Catch ex As IOException
                 Return False
             End Try
         End Function
