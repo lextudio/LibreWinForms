@@ -74,4 +74,12 @@ public partial class Graphics
             if (layout.Clip) _context.PopClip();
         }
     }
+
+    internal void DrawPlacedGlyphs(ProGPU.Text.TtfFont typeface, float fontSize, ushort[] glyphs, Vector2[] positions,
+        Brush brush, PointF origin, bool syntheticBold, bool syntheticItalic)
+    {
+        EnsureNotDisposed();
+        _context.DrawGlyphRun(glyphs, positions, typeface, fontSize, TransformBrush(brush),
+            new Vector2(origin.X, origin.Y), CurrentTransform4x4(), syntheticBold, syntheticItalic);
+    }
 }

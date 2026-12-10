@@ -399,9 +399,10 @@ public partial class CanonicalLifecycleTests
         }
     }
 
-    private class RetainedTextRendererProbe : ILibreTextRendererService, ILibreTextSourceGeometryService
+    private class RetainedTextRendererProbe : ILibreTextRendererService, ILibreTextSourceGeometryService, ILibreRichTextService
     {
         private readonly ProGpuTextRendererService _renderer = new();
+        public ILibreRichTextDocument CreateRichTextDocument() => _renderer.CreateRichTextDocument();
         internal List<RetainedLayoutProbe> Layouts { get; } = [];
         internal Action? AfterCreateLayout { get; set; }
         internal string? LastText { get; private set; }

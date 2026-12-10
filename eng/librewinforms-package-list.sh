@@ -18,6 +18,8 @@ librewinforms_preview_progpu_package_ids=(
   ProGPU.WinRT
   ProGPU.Vector
   ProGPU.Text
+  ProGPU.RichText
+  ProGPU.RichText.Native
   ProGPU.Compute
   ProGPU.Scene
   ProGPU.Scene.Native

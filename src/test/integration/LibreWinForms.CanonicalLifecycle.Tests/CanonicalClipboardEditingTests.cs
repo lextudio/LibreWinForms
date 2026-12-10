@@ -326,17 +326,24 @@ public partial class CanonicalLifecycleTests
     }
 
     [Fact]
-    public void PortableClipboardDoesNotFlattenRichTextIntoPlainText()
+    public void PortableRichTextBoxNamesTheMissingRichTextService()
     {
         UseHeadlessPlatform(autoCloseWindows: false);
         using RichTextBox editor = new();
         Action copy = editor.Copy;
-        Action cut = editor.Cut;
-        Action paste = editor.Paste;
-        copy.Should().Throw<PlatformNotSupportedException>();
-        cut.Should().Throw<PlatformNotSupportedException>();
-        paste.Should().Throw<PlatformNotSupportedException>();
-        editor.IsHandleCreated.Should().BeFalse();
+        copy.Should().Throw<PlatformNotSupportedException>().WithMessage("*rich-text documents*");
+    }
+
+    [Fact]
+    public void PortableDataFormatsGiveEachNameItsOwnId()
+    {
+        DataFormats.Format unknown = DataFormats.GetFormat(0xC123);
+        unknown.Name.Should().Be("Format49443");
+        DataFormats.Format rtf = DataFormats.GetFormat(DataFormats.Rtf);
+        DataFormats.Format html = DataFormats.GetFormat(DataFormats.Html);
+        rtf.Id.Should().BeInRange(0xC000, 0xFFFF).And.NotBe(html.Id);
+        DataFormats.GetFormat(rtf.Id).Name.Should().Be(DataFormats.Rtf);
+        DataFormats.GetFormat(DataFormats.Rtf.ToUpperInvariant()).Id.Should().Be(rtf.Id);
     }
 
     private sealed class ClipboardCommandForm : Form

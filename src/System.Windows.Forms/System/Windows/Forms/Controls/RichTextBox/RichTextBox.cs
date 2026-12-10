@@ -5,11 +5,11 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Drawing;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Windows.Forms.Layout;
 #if LIBREWINFORMS_PORTABLE
 using LibreWinForms.Platform;
 #else
+using System.Text;
 using Microsoft.Win32;
 #endif
 using Windows.Win32.UI.Controls.Dialogs;
@@ -27,10 +27,6 @@ namespace System.Windows.Forms;
 [SRDescription(nameof(SR.DescriptionRichTextBox))]
 public partial class RichTextBox : TextBoxBase
 {
-#if LIBREWINFORMS_PORTABLE
-    private protected override bool SupportsPortableTextClipboard => false;
-#endif
-
     /// <summary>
     ///  Paste special flags.
     /// </summary>
@@ -45,8 +41,10 @@ public partial class RichTextBox : TextBoxBase
     internal const int RTF = 0x0040;
     internal const int KINDMASK = TEXTLF | TEXTCRLF | RTF;
 
+#if !LIBREWINFORMS_PORTABLE
     // This is where we store the Rich Edit library.
     private static IntPtr s_moduleHandle;
+#endif
 
     private const string SZ_RTF_TAG = "{\\rtf";
     private const int CHAR_BUFFER_LEN = 512;
@@ -73,14 +71,18 @@ public partial class RichTextBox : TextBoxBase
     //
     private static int s_logPixelsX;
     private static int s_logPixelsY;
+#if !LIBREWINFORMS_PORTABLE
     private Stream? _editStream;
+#endif
     private float _zoomMultiplier = 1.0f;
 
     // used to decide when to fire the selectionChange event.
     private int _curSelStart;
     private int _curSelEnd;
     private short _curSelType;
+#if !LIBREWINFORMS_PORTABLE
     private object? _oleCallback;
+#endif
 
     private static int[]? s_shortcutsToDisable;
     private static int s_richEditMajorVersion = 3;
@@ -174,8 +176,7 @@ public partial class RichTextBox : TextBoxBase
             _richTextBoxFlags[s_autoWordSelectionSection] = value ? 1 : 0;
             if (IsHandleCreated)
             {
-                PInvokeCore.SendMessage(
-                    this,
+                SendEditMessage(
                     PInvokeCore.EM_SETOPTIONS,
                     (WPARAM)(int)(value ? PInvoke.ECOOP_OR : PInvoke.ECOOP_XOR),
                     (LPARAM)(int)PInvoke.ECO_AUTOWORDSELECTION);
@@ -255,12 +256,13 @@ public partial class RichTextBox : TextBoxBase
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     [SRDescription(nameof(SR.RichTextBoxCanRedoDescr))]
-    public bool CanRedo => IsHandleCreated && (int)PInvokeCore.SendMessage(this, PInvokeCore.EM_CANREDO) != 0;
+    public bool CanRedo => IsHandleCreated && (int)SendEditMessage(PInvokeCore.EM_CANREDO) != 0;
 
     protected override CreateParams CreateParams
     {
         get
         {
+#if !LIBREWINFORMS_PORTABLE
             // Check for library
             if (s_moduleHandle == IntPtr.Zero)
             {
@@ -289,6 +291,7 @@ public partial class RichTextBox : TextBoxBase
                     }
                 }
             }
+#endif
 
             CreateParams cp = base.CreateParams;
             cp.ClassName = PInvoke.MSFTEDIT_CLASS;
@@ -348,7 +351,7 @@ public partial class RichTextBox : TextBoxBase
                 _richTextBoxFlags[s_autoUrlDetectSection] = value ? 1 : 0;
                 if (IsHandleCreated)
                 {
-                    PInvokeCore.SendMessage(this, PInvokeCore.EM_AUTOURLDETECT, (WPARAM)(BOOL)(value));
+                    SendEditMessage(PInvokeCore.EM_AUTOURLDETECT, (WPARAM)(BOOL)(value));
                     RecreateHandle();
                 }
             }
@@ -399,7 +402,7 @@ public partial class RichTextBox : TextBoxBase
         get => base.Font;
         set
         {
-            if (!IsHandleCreated || PInvokeCore.GetWindowTextLength(this) <= 0)
+            if (!IsHandleCreated || GetEditTextLength() <= 0)
             {
                 base.Font = value;
                 return;
@@ -470,7 +473,7 @@ public partial class RichTextBox : TextBoxBase
     public RichTextBoxLanguageOptions LanguageOption
     {
         get => IsHandleCreated
-            ? (RichTextBoxLanguageOptions)(int)PInvokeCore.SendMessage(this, PInvokeCore.EM_GETLANGOPTIONS)
+            ? (RichTextBoxLanguageOptions)(int)SendEditMessage(PInvokeCore.EM_GETLANGOPTIONS)
             : _languageOption;
         set
         {
@@ -479,7 +482,7 @@ public partial class RichTextBox : TextBoxBase
                 _languageOption = value;
                 if (IsHandleCreated)
                 {
-                    PInvokeCore.SendMessage(this, PInvokeCore.EM_SETLANGOPTIONS, 0, (nint)value);
+                    SendEditMessage(PInvokeCore.EM_SETLANGOPTIONS, 0, (nint)value);
                 }
             }
         }
@@ -536,7 +539,7 @@ public partial class RichTextBox : TextBoxBase
                 return string.Empty;
             }
 
-            int n = (int)PInvokeCore.SendMessage(this, PInvokeCore.EM_GETREDONAME);
+            int n = (int)SendEditMessage(PInvokeCore.EM_GETREDONAME);
             return GetEditorActionName(n);
         }
     }
@@ -582,8 +585,12 @@ public partial class RichTextBox : TextBoxBase
                 }
                 else if (IsHandleCreated)
                 {
+#if LIBREWINFORMS_PORTABLE
+                    HDC hdc = default;
+#else
                     using CreateDcScope hdc = new("DISPLAY");
-                    PInvokeCore.SendMessage(this, PInvokeCore.EM_SETTARGETDEVICE, (WPARAM)hdc, Pixel2Twip(value, true));
+#endif
+                    SendEditMessage(PInvokeCore.EM_SETTARGETDEVICE, (WPARAM)hdc, Pixel2Twip(value, true));
                 }
             }
         }
@@ -679,7 +686,7 @@ public partial class RichTextBox : TextBoxBase
             };
 
             // Get the format for our currently selected paragraph.
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_GETPARAFORMAT, 0, ref pf);
+            SendEditMessage(PInvokeCore.EM_GETPARAFORMAT, 0, ref pf);
 
             // check if alignment has been set yet
             if ((PFM.ALIGNMENT & pf.dwMask) != 0)
@@ -730,7 +737,7 @@ public partial class RichTextBox : TextBoxBase
             }
 
             // Set the format for our current paragraph or selection.
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_SETPARAFORMAT, 0, ref pf);
+            SendEditMessage(PInvokeCore.EM_SETPARAFORMAT, 0, ref pf);
         }
     }
 
@@ -755,7 +762,7 @@ public partial class RichTextBox : TextBoxBase
             };
 
             // Get the format for our currently selected paragraph.
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_GETPARAFORMAT, 0, ref pf);
+            SendEditMessage(PInvokeCore.EM_GETPARAFORMAT, 0, ref pf);
 
             // check if alignment has been set yet
             if ((PFM.NUMBERING & pf.dwMask) != 0)
@@ -795,7 +802,7 @@ public partial class RichTextBox : TextBoxBase
             }
 
             // Set the format for our current paragraph or selection.
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_SETPARAFORMAT, 0, ref pf);
+            SendEditMessage(PInvokeCore.EM_SETPARAFORMAT, 0, ref pf);
         }
     }
 
@@ -834,7 +841,7 @@ public partial class RichTextBox : TextBoxBase
             // SendMessage will force the handle to be created if it hasn't already. Normally,
             // we would cache property values until the handle is created - but for this property,
             // it's far more simple to just create the handle.
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_SETCHARFORMAT, PInvoke.SCF_SELECTION, ref cf);
+            SendEditMessage(PInvokeCore.EM_SETCHARFORMAT, PInvoke.SCF_SELECTION, ref cf);
         }
     }
 
@@ -870,7 +877,7 @@ public partial class RichTextBox : TextBoxBase
             cf.crTextColor = ColorTranslator.ToWin32(value);
 
             // Set the format information.
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_SETCHARFORMAT, (WPARAM)PInvoke.SCF_SELECTION, ref cf);
+            SendEditMessage(PInvokeCore.EM_SETCHARFORMAT, (WPARAM)PInvoke.SCF_SELECTION, ref cf);
         }
     }
 
@@ -929,7 +936,7 @@ public partial class RichTextBox : TextBoxBase
                     cf2.crBackColor = ColorTranslator.ToWin32(value);
                 }
 
-                PInvokeCore.SendMessage(this, PInvokeCore.EM_SETCHARFORMAT, (WPARAM)PInvoke.SCF_SELECTION, ref cf2);
+                SendEditMessage(PInvokeCore.EM_SETCHARFORMAT, (WPARAM)PInvoke.SCF_SELECTION, ref cf2);
             }
         }
     }
@@ -971,7 +978,7 @@ public partial class RichTextBox : TextBoxBase
             };
 
             // Get the format for our currently selected paragraph.
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_GETPARAFORMAT, 0, ref pf);
+            SendEditMessage(PInvokeCore.EM_GETPARAFORMAT, 0, ref pf);
 
             // Check if alignment has been set yet.
             if ((PFM.OFFSET & pf.dwMask) != 0)
@@ -993,7 +1000,7 @@ public partial class RichTextBox : TextBoxBase
             };
 
             // Set the format for our current paragraph or selection.
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_SETPARAFORMAT, 0, ref pf);
+            SendEditMessage(PInvokeCore.EM_SETPARAFORMAT, 0, ref pf);
         }
     }
 
@@ -1019,7 +1026,7 @@ public partial class RichTextBox : TextBoxBase
             };
 
             // Get the format for our currently selected paragraph.
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_GETPARAFORMAT, 0, ref pf);
+            SendEditMessage(PInvokeCore.EM_GETPARAFORMAT, 0, ref pf);
 
             // Check if alignment has been set yet.
             if ((PFM.STARTINDENT & pf.dwMask) != 0)
@@ -1041,7 +1048,7 @@ public partial class RichTextBox : TextBoxBase
             };
 
             // Set the format for our current paragraph or selection.
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_SETPARAFORMAT, 0, ref pf);
+            SendEditMessage(PInvokeCore.EM_SETPARAFORMAT, 0, ref pf);
         }
     }
 
@@ -1141,7 +1148,7 @@ public partial class RichTextBox : TextBoxBase
             };
 
             // Get the format for our currently selected paragraph.
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_GETPARAFORMAT, 0, ref pf);
+            SendEditMessage(PInvokeCore.EM_GETPARAFORMAT, 0, ref pf);
 
             // Check if alignment has been set yet.
             if ((PFM.RIGHTINDENT & pf.dwMask) != 0)
@@ -1164,7 +1171,7 @@ public partial class RichTextBox : TextBoxBase
             };
 
             // Set the format for our current paragraph or selection.
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_SETPARAFORMAT, 0, ref pf);
+            SendEditMessage(PInvokeCore.EM_SETPARAFORMAT, 0, ref pf);
         }
     }
 
@@ -1188,7 +1195,7 @@ public partial class RichTextBox : TextBoxBase
             };
 
             // get the format for our currently selected paragraph
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_GETPARAFORMAT, 0, ref pf);
+            SendEditMessage(PInvokeCore.EM_GETPARAFORMAT, 0, ref pf);
 
             // check if alignment has been set yet
             if ((PFM.TABSTOPS & pf.dwMask) != 0)
@@ -1218,7 +1225,7 @@ public partial class RichTextBox : TextBoxBase
 
             // get the format for our currently selected paragraph because
             // we need to get the number of tabstops to copy
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_GETPARAFORMAT, 0, ref pf);
+            SendEditMessage(PInvokeCore.EM_GETPARAFORMAT, 0, ref pf);
 
             pf.cTabCount = (short)((value is null) ? 0 : value.Length);
             pf.dwMask = PFM.TABSTOPS;
@@ -1228,7 +1235,7 @@ public partial class RichTextBox : TextBoxBase
             }
 
             // Set the format for our current paragraph or selection.
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_SETPARAFORMAT, 0, ref pf);
+            SendEditMessage(PInvokeCore.EM_SETPARAFORMAT, 0, ref pf);
         }
     }
 
@@ -1271,7 +1278,7 @@ public partial class RichTextBox : TextBoxBase
             ForceHandleCreate();
             if (SelectionLength > 0)
             {
-                int n = (int)PInvokeCore.SendMessage(this, PInvokeCore.EM_SELECTIONTYPE);
+                int n = (int)SendEditMessage(PInvokeCore.EM_SELECTIONTYPE);
                 return (RichTextBoxSelectionTypes)n;
             }
             else
@@ -1298,8 +1305,7 @@ public partial class RichTextBox : TextBoxBase
                 _richTextBoxFlags[s_showSelBarSection] = value ? 1 : 0;
                 if (IsHandleCreated)
                 {
-                    PInvokeCore.SendMessage(
-                        this,
+                    SendEditMessage(
                         PInvokeCore.EM_SETOPTIONS,
                         (WPARAM)(int)(value ? PInvoke.ECOOP_OR : PInvoke.ECOOP_XOR),
                         (LPARAM)(int)PInvoke.ECO_SELECTIONBAR);
@@ -1360,7 +1366,7 @@ public partial class RichTextBox : TextBoxBase
 
                     StreamIn(value, PInvoke.SF_TEXT | PInvoke.SF_UNICODE);
                     // reset Modified
-                    PInvokeCore.SendMessage(this, PInvokeCore.EM_SETMODIFY);
+                    SendEditMessage(PInvokeCore.EM_SETMODIFY);
                 }
             }
         }
@@ -1385,13 +1391,21 @@ public partial class RichTextBox : TextBoxBase
     {
         get
         {
+#if LIBREWINFORMS_PORTABLE
+            // A handle whose document could not be created is torn down through the same path as any other.
+            if (IsHandleCreated && _portableDocument is null)
+            {
+                return 0;
+            }
+
+#endif
             GETTEXTLENGTHEX gtl = new()
             {
                 flags = GETTEXTLENGTHEX_FLAGS.GTL_NUMCHARS,
                 codepage = 1200u /* CP_UNICODE */
             };
 
-            return (int)PInvokeCore.SendMessage(this, PInvokeCore.EM_GETTEXTLENGTHEX, (WPARAM)(&gtl));
+            return (int)SendEditMessage(PInvokeCore.EM_GETTEXTLENGTHEX, (WPARAM)(&gtl));
         }
     }
 
@@ -1415,7 +1429,7 @@ public partial class RichTextBox : TextBoxBase
                 return string.Empty;
             }
 
-            int n = (int)PInvokeCore.SendMessage(this, PInvokeCore.EM_GETUNDONAME);
+            int n = (int)SendEditMessage(PInvokeCore.EM_GETUNDONAME);
             return GetEditorActionName(n);
         }
     }
@@ -1459,7 +1473,7 @@ public partial class RichTextBox : TextBoxBase
             {
                 int numerator = 0;
                 int denominator = 0;
-                PInvokeCore.SendMessage(this, PInvokeCore.EM_GETZOOM, (WPARAM)(&numerator), ref denominator);
+                SendEditMessage(PInvokeCore.EM_GETZOOM, (WPARAM)(&numerator), ref denominator);
 
                 _zoomMultiplier = (numerator != 0) && (denominator != 0)
                     ? numerator / ((float)denominator)
@@ -1603,7 +1617,7 @@ public partial class RichTextBox : TextBoxBase
     ///  given clipboard format.
     /// </summary>
     public bool CanPaste(DataFormats.Format clipFormat)
-        => PInvokeCore.SendMessage(this, PInvokeCore.EM_CANPASTE, (WPARAM)clipFormat.Id) != 0;
+        => SendEditMessage(PInvokeCore.EM_CANPASTE, (WPARAM)clipFormat.Id) != 0;
 
     // DrawToBitmap doesn't work for this control, so we should hide it. We'll
     // still call base so that this has a chance to work if it can.
@@ -1613,6 +1627,7 @@ public partial class RichTextBox : TextBoxBase
         base.DrawToBitmap(bitmap, targetBounds);
     }
 
+#if !LIBREWINFORMS_PORTABLE
     private unsafe int EditStreamProc(nint dwCookie, nint buf, int cb, out int transferred)
     {
         int ret = 0;    // assume that everything is Okay
@@ -1756,6 +1771,7 @@ public partial class RichTextBox : TextBoxBase
 
         return ret;       // tell the RichTextBoxConstants how we are doing 0 - Okay, 1 - quit
     }
+#endif
 
     /// <summary>
     ///  Searches the text in a RichTextBox control for a given string.
@@ -1834,8 +1850,8 @@ public partial class RichTextBox : TextBoxBase
                 chrg.cpMax = foundCursor;
             }
 
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_EXSETSEL, 0, ref chrg);
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_SCROLLCARET);
+            SendEditMessage(PInvokeCore.EM_EXSETSEL, 0, ref chrg);
+            SendEditMessage(PInvokeCore.EM_SCROLLCARET);
         }
 
         return position;
@@ -1913,7 +1929,7 @@ public partial class RichTextBox : TextBoxBase
             fixed (char* pText = str)
             {
                 ft.lpstrText = pText;
-                position = (int)PInvokeCore.SendMessage(this, PInvokeCore.EM_FINDTEXT, (WPARAM)(uint)findOptions, ref ft);
+                position = (int)SendEditMessage(PInvokeCore.EM_FINDTEXT, (WPARAM)(uint)findOptions, ref ft);
             }
 
             return position;
@@ -1964,7 +1980,7 @@ public partial class RichTextBox : TextBoxBase
             return -1;
         }
 
-        textLength = PInvokeCore.GetWindowTextLength(this);
+        textLength = GetEditTextLength();
         if (start == end)
         {
             start = 0;
@@ -2037,7 +2053,7 @@ public partial class RichTextBox : TextBoxBase
 
                 // go get the text in this range, if we didn't get any text then punt
                 int len;
-                len = (int)PInvokeCore.SendMessage(this, PInvokeCore.EM_GETTEXTRANGE, 0, ref txrg);
+                len = (int)SendEditMessage(PInvokeCore.EM_GETTEXTRANGE, 0, ref txrg);
                 if (len == 0)
                 {
                     chrg.cpMax = chrg.cpMin = -1; // Hit end of control without finding what we wanted
@@ -2131,7 +2147,7 @@ public partial class RichTextBox : TextBoxBase
             cbSize = (uint)sizeof(CHARFORMAT2W)
         };
 
-        PInvokeCore.SendMessage(this, PInvokeCore.EM_GETCHARFORMAT, (WPARAM)(fSelection ? PInvoke.SCF_SELECTION : PInvoke.SCF_DEFAULT), ref cf);
+        SendEditMessage(PInvokeCore.EM_GETCHARFORMAT, (WPARAM)(fSelection ? PInvoke.SCF_SELECTION : PInvoke.SCF_DEFAULT), ref cf);
         return cf;
     }
 
@@ -2215,7 +2231,7 @@ public partial class RichTextBox : TextBoxBase
     public override int GetCharIndexFromPosition(Point pt)
     {
         Point wpt = new(pt.X, pt.Y);
-        int index = (int)PInvokeCore.SendMessage(this, PInvokeCore.EM_CHARFROMPOS, 0, ref wpt);
+        int index = (int)SendEditMessage(PInvokeCore.EM_CHARFROMPOS, 0, ref wpt);
 
         string t = Text;
         // EM_CHARFROMPOS will return an invalid number if the last character in the RichEdit
@@ -2252,7 +2268,7 @@ public partial class RichTextBox : TextBoxBase
     ///  return 1 and not 0.
     /// </summary>
     public override int GetLineFromCharIndex(int index)
-        => (int)PInvokeCore.SendMessage(this, PInvokeCore.EM_EXLINEFROMCHAR, 0, index);
+        => (int)SendEditMessage(PInvokeCore.EM_EXLINEFROMCHAR, 0, index);
 
     /// <summary>
     ///  Returns the location of the character at the given index.
@@ -2270,7 +2286,7 @@ public partial class RichTextBox : TextBoxBase
         }
 
         Point position = default;
-        PInvokeCore.SendMessage(this, PInvokeCore.EM_POSFROMCHAR, (WPARAM)(&position), index);
+        SendEditMessage(PInvokeCore.EM_POSFROMCHAR, (WPARAM)(&position), index);
         return position;
     }
 
@@ -2345,7 +2361,7 @@ public partial class RichTextBox : TextBoxBase
     {
         if (IsHandleCreated)
         {
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_SETBKGNDCOLOR, 0, BackColor.ToWin32());
+            SendEditMessage(PInvokeCore.EM_SETBKGNDCOLOR, 0, BackColor.ToWin32());
         }
 
         base.OnBackColorChanged(e);
@@ -2399,6 +2415,10 @@ public partial class RichTextBox : TextBoxBase
     protected override void OnGotFocus(EventArgs e)
     {
         base.OnGotFocus(e);
+#if LIBREWINFORMS_PORTABLE
+        ResetPortableCaretBlink();
+        Invalidate();
+#endif
 
         // Use parent's accessible object because RichTextBox doesn't support UIA Providers, and its
         // AccessibilityObject doesn't get created even when assistive tech (e.g. Narrator) is used
@@ -2413,6 +2433,9 @@ public partial class RichTextBox : TextBoxBase
 
     protected override void OnHandleCreated(EventArgs e)
     {
+#if LIBREWINFORMS_PORTABLE
+        bool createdDocument = BeginPortableHandleCreation(out PortableHandleState portableState);
+#endif
         // base.OnHandleCreated is called somewhere in the middle of this
 
         _curSelStart = _curSelEnd = _curSelType = -1;
@@ -2425,8 +2448,7 @@ public partial class RichTextBox : TextBoxBase
 
         // This is needed so that the control will fire change and update events
         // even if it is hidden
-        PInvokeCore.SendMessage(
-            this,
+        SendEditMessage(
             PInvokeCore.EM_SETEVENTMASK,
             0,
             (nint)(PInvoke.ENM_PROTECTED | PInvoke.ENM_SELCHANGE |
@@ -2440,7 +2462,7 @@ public partial class RichTextBox : TextBoxBase
         _rightMargin = 0;
         RightMargin = rm;
 
-        PInvokeCore.SendMessage(this, PInvokeCore.EM_AUTOURLDETECT, (WPARAM)(DetectUrls ? 1 : 0));
+        SendEditMessage(PInvokeCore.EM_AUTOURLDETECT, (WPARAM)(DetectUrls ? 1 : 0));
         if (_selectionBackColorToSetOnHandleCreated != Color.Empty)
         {
             SelectionBackColor = _selectionBackColorToSetOnHandleCreated;
@@ -2451,7 +2473,7 @@ public partial class RichTextBox : TextBoxBase
         bool autoWordSelection = AutoWordSelection;
         AutoWordSelection = autoWordSelection;
 
-        PInvokeCore.SendMessage(this, PInvokeCore.EM_SETBKGNDCOLOR, (WPARAM)0, (LPARAM)BackColor);
+        SendEditMessage(PInvokeCore.EM_SETBKGNDCOLOR, (WPARAM)0, (LPARAM)BackColor);
         InternalSetForeColor(ForeColor);
 
         // base sets the Text property. It's important to do this *after* setting EM_AUTOUrlDETECT.
@@ -2484,6 +2506,9 @@ public partial class RichTextBox : TextBoxBase
             SuppressTextChangedEvent = false;
         }
 
+#if LIBREWINFORMS_PORTABLE
+        EndPortableHandleCreation(createdDocument, portableState);
+#endif
         // Since we can't send EM_SETSEL until RTF has been set,
         // we can't rely on base to do it for us.
         SetSelectionOnHandle();
@@ -2492,8 +2517,7 @@ public partial class RichTextBox : TextBoxBase
         {
             // If you call SendMessage instead of PostMessage, the control
             // will resize itself to the size of the parent's client area. Don't know why...
-            PInvokeCore.PostMessage(
-                this,
+            PostEditMessage(
                 PInvokeCore.EM_SETOPTIONS,
                 (WPARAM)(int)PInvoke.ECOOP_OR,
                 (LPARAM)(int)PInvoke.ECO_SELECTIONBAR);
@@ -2519,6 +2543,9 @@ public partial class RichTextBox : TextBoxBase
     {
         base.OnHandleDestroyed(e);
 
+#if LIBREWINFORMS_PORTABLE
+        ReleasePortableDocument();
+#else
         if (!InConstructor)
         {
             _textRtf = Rtf;
@@ -2529,6 +2556,7 @@ public partial class RichTextBox : TextBoxBase
         }
 
         _oleCallback = null;
+#endif
 #if LIBREWINFORMS_PORTABLE
         LibrePlatform.Current.SystemSettings.SettingsChanged -= SystemSettingsChanged;
 #else
@@ -2593,7 +2621,7 @@ public partial class RichTextBox : TextBoxBase
     /// </summary>
     public void Paste(DataFormats.Format clipFormat)
     {
-        PInvokeCore.SendMessage(this, PInvokeCore.EM_PASTESPECIAL, (WPARAM)clipFormat.Id);
+        SendEditMessage(PInvokeCore.EM_PASTESPECIAL, (WPARAM)clipFormat.Id);
     }
 
     protected override bool ProcessCmdKey(ref Message m, Keys keyData)
@@ -2615,7 +2643,7 @@ public partial class RichTextBox : TextBoxBase
     /// <summary>
     ///  Redoes the last undone editing operation.
     /// </summary>
-    public void Redo() => PInvokeCore.SendMessage(this, PInvokeCore.EM_REDO);
+    public void Redo() => SendEditMessage(PInvokeCore.EM_REDO);
 
     // NOTE: Undo is implemented on TextBox
 
@@ -2690,7 +2718,7 @@ public partial class RichTextBox : TextBoxBase
 
         if (IsHandleCreated)
         {
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_SETZOOM, (WPARAM)numerator, (LPARAM)denominator);
+            SendEditMessage(PInvokeCore.EM_SETZOOM, (WPARAM)numerator, (LPARAM)denominator);
         }
 
         _zoomMultiplier = numerator != 0
@@ -2716,7 +2744,7 @@ public partial class RichTextBox : TextBoxBase
             };
 
             // Set the format information.
-            return PInvokeCore.SendMessage(this, PInvokeCore.EM_SETCHARFORMAT, (WPARAM)PInvoke.SCF_SELECTION, ref cf) != 0;
+            return SendEditMessage(PInvokeCore.EM_SETCHARFORMAT, (WPARAM)PInvoke.SCF_SELECTION, ref cf) != 0;
         }
 
         return false;
@@ -2724,7 +2752,7 @@ public partial class RichTextBox : TextBoxBase
 
     private bool SetCharFormat(uint charRange, CHARFORMAT2W cf)
     {
-        return PInvokeCore.SendMessage(this, PInvokeCore.EM_SETCHARFORMAT, (WPARAM)charRange, ref cf) != 0;
+        return SendEditMessage(PInvokeCore.EM_SETCHARFORMAT, (WPARAM)charRange, ref cf) != 0;
     }
 
     private unsafe void SetCharFormatFont(bool selectionOnly, Font value)
@@ -2768,8 +2796,7 @@ public partial class RichTextBox : TextBoxBase
             FaceName = logFont.FaceName
         };
 
-        PInvokeCore.SendMessage(
-            this,
+        SendEditMessage(
             PInvokeCore.EM_SETCHARFORMAT,
             (WPARAM)(selectionOnly ? PInvoke.SCF_SELECTION : PInvoke.SCF_ALL),
             ref charFormat);
@@ -2777,9 +2804,13 @@ public partial class RichTextBox : TextBoxBase
 
     private static void SetupLogPixels()
     {
+#if LIBREWINFORMS_PORTABLE
+        s_logPixelsX = s_logPixelsY = ScaleHelper.PortableScreenDpi;
+#else
         using var dc = GetDcScope.ScreenDC;
         s_logPixelsX = PInvokeCore.GetDeviceCaps(dc, GET_DEVICE_CAPS_INDEX.LOGPIXELSX);
         s_logPixelsY = PInvokeCore.GetDeviceCaps(dc, GET_DEVICE_CAPS_INDEX.LOGPIXELSY);
+#endif
     }
 
     private static int Pixel2Twip(int v, bool xDirection)
@@ -2803,13 +2834,14 @@ public partial class RichTextBox : TextBoxBase
             // Destroy the selection if callers was setting selection text
             if ((PInvoke.SFF_SELECTION & flags) != 0)
             {
-                PInvokeCore.SendMessage(this, PInvokeCore.WM_CLEAR);
+                SendEditMessage(PInvokeCore.WM_CLEAR);
                 ProtectedError = false;
                 return;
             }
 
             // WM_SETTEXT is allowed even if we have protected text
-            PInvokeCore.SendMessage(this, PInvokeCore.WM_SETTEXT, 0, string.Empty);
+            char empty = '\0';
+            SendEditMessage(PInvokeCore.WM_SETTEXT, 0, ref empty);
             return;
         }
 
@@ -2821,6 +2853,9 @@ public partial class RichTextBox : TextBoxBase
             str = str[..nullTerminatedLength];
         }
 
+#if LIBREWINFORMS_PORTABLE
+        LoadPortableContent(str, flags);
+#else
         // Get the string into a byte array
         byte[] encodedBytes;
         if ((flags & PInvoke.SF_UNICODE) != 0)
@@ -2837,15 +2872,17 @@ public partial class RichTextBox : TextBoxBase
         _editStream.Write(encodedBytes, 0, encodedBytes.Length);
         _editStream.Position = 0;
         StreamIn(_editStream, flags);
+#endif
     }
 
+#if !LIBREWINFORMS_PORTABLE
     private void StreamIn(Stream data, uint flags)
     {
         // Clear out the selection only if we are replacing all the text.
         if ((flags & PInvoke.SFF_SELECTION) == 0)
         {
             CHARRANGE range = default;
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_EXSETSEL, 0, ref range);
+            SendEditMessage(PInvokeCore.EM_EXSETSEL, 0, ref range);
         }
 
         try
@@ -2908,10 +2945,10 @@ public partial class RichTextBox : TextBoxBase
 
             // gives us TextBox compatible behavior, programmatic text change shouldn't
             // be limited...
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_EXLIMITTEXT, 0, int.MaxValue);
+            SendEditMessage(PInvokeCore.EM_EXLIMITTEXT, 0, int.MaxValue);
 
             // go get the text for the control
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_STREAMIN, (WPARAM)flags, ref es);
+            SendEditMessage(PInvokeCore.EM_STREAMIN, (WPARAM)flags, ref es);
             GC.KeepAlive(callback);
 
             UpdateMaxLength();
@@ -2930,10 +2967,10 @@ public partial class RichTextBox : TextBoxBase
             }
 
             // set the modify tag on the control
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_SETMODIFY, (WPARAM)(-1));
+            SendEditMessage(PInvokeCore.EM_SETMODIFY, (WPARAM)(-1));
 
             // EM_GETLINECOUNT will cause the RichTextBox to recalculate its line indexes
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_GETLINECOUNT);
+            SendEditMessage(PInvokeCore.EM_GETLINECOUNT);
         }
         finally
         {
@@ -3011,7 +3048,7 @@ public partial class RichTextBox : TextBoxBase
             es.pfnCallback = Marshal.GetFunctionPointerForDelegate(callback);
 
             // Get Text
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_STREAMOUT, (WPARAM)flags, ref es);
+            SendEditMessage(PInvokeCore.EM_STREAMOUT, (WPARAM)flags, ref es);
             GC.KeepAlive(callback);
 
             // check to make sure things went well
@@ -3047,7 +3084,7 @@ public partial class RichTextBox : TextBoxBase
         }
 
         GETTEXTLENGTHEX* pGtl = &gtl;
-        int expectedLength = (int)PInvokeCore.SendMessage(this, PInvokeCore.EM_GETTEXTLENGTHEX, (WPARAM)pGtl);
+        int expectedLength = (int)SendEditMessage(PInvokeCore.EM_GETTEXTLENGTHEX, (WPARAM)pGtl);
         if (expectedLength == (int)HRESULT.E_INVALIDARG)
             throw new Win32Exception(expectedLength);
 
@@ -3067,7 +3104,7 @@ public partial class RichTextBox : TextBoxBase
         GETTEXTEX* pGt = &gt;
         fixed (char* b = buffer)
         {
-            int actualLength = (int)PInvokeCore.SendMessage(this, PInvokeCore.EM_GETTEXTEX, (WPARAM)pGt, (LPARAM)b);
+            int actualLength = (int)SendEditMessage(PInvokeCore.EM_GETTEXTEX, (WPARAM)pGt, (LPARAM)b);
 
             // The default behavior of EM_GETTEXTEX is to normalize line endings to '\r'
             // (see: GT_DEFAULT, https://docs.microsoft.com/windows/win32/api/richedit/ns-richedit-gettextex#members),
@@ -3091,6 +3128,7 @@ public partial class RichTextBox : TextBoxBase
             return buffer[..actualLength].ToString();
         }
     }
+#endif
 
     private void UpdateOleCallback()
     {
@@ -3099,16 +3137,20 @@ public partial class RichTextBox : TextBoxBase
             return;
         }
 
+#if LIBREWINFORMS_PORTABLE
+        SetAcceptDrops(AllowDrop);
+#else
         if (_oleCallback is null)
         {
             AllowOleObjects = true;
 
             _oleCallback = CreateRichEditOleCallback();
             using var oleCallback = ComHelpers.GetComScope<IRichEditOleCallback>(_oleCallback);
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_SETOLECALLBACK, 0, (nint)oleCallback);
+            SendEditMessage(PInvokeCore.EM_SETOLECALLBACK, 0, (nint)oleCallback);
         }
 
         PInvokeCore.DragAcceptFiles(this, fAccept: false);
+#endif
     }
 
     // Note: RichTextBox doesn't work like other controls as far as setting ForeColor/
@@ -3121,6 +3163,11 @@ public partial class RichTextBox : TextBoxBase
             | LibreSystemSettingsChangeKind.Color
             | LibreSystemSettingsChangeKind.VisualStyle))
         {
+            if (ForeColor.IsSystemColor)
+            {
+                InternalSetForeColor(ForeColor);
+            }
+
             Invalidate();
         }
     }
@@ -3131,7 +3178,7 @@ public partial class RichTextBox : TextBoxBase
         {
             if (BackColor.IsSystemColor)
             {
-                PInvokeCore.SendMessage(this, PInvokeCore.EM_SETBKGNDCOLOR, 0, BackColor.ToWin32());
+                SendEditMessage(PInvokeCore.EM_SETBKGNDCOLOR, 0, BackColor.ToWin32());
             }
 
             if (ForeColor.IsSystemColor)
@@ -3213,7 +3260,7 @@ public partial class RichTextBox : TextBoxBase
         }
 
         txrg.lpstrText = unmanagedBuffer;
-        int len = (int)PInvokeCore.SendMessage(this, PInvokeCore.EM_GETTEXTRANGE, 0, ref txrg);
+        int len = (int)SendEditMessage(PInvokeCore.EM_GETTEXTRANGE, 0, ref txrg);
         Debug.Assert(len != 0, "CHARRANGE from RichTextBox was bad! - impossible?");
         charBuffer.PutCoTaskMem(unmanagedBuffer);
         if (txrg.lpstrText != 0)
@@ -3229,7 +3276,7 @@ public partial class RichTextBox : TextBoxBase
     {
         if (IsHandleCreated)
         {
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_EXLIMITTEXT, 0, (IntPtr)MaxLength);
+            SendEditMessage(PInvokeCore.EM_EXLIMITTEXT, 0, (IntPtr)MaxLength);
         }
     }
 
@@ -3410,15 +3457,15 @@ public partial class RichTextBox : TextBoxBase
         if (ImeMode is ImeMode.Hangul or ImeMode.HangulFull)
         {
             // Is the IME CompositionWindow open?
-            LRESULT compMode = PInvokeCore.SendMessage(this, PInvokeCore.EM_GETIMECOMPMODE);
+            nint compMode = SendEditMessage(PInvokeCore.EM_GETIMECOMPMODE);
             if (compMode != PInvoke.ICM_NOTOPEN)
             {
-                int textLength = PInvokeCore.GetWindowTextLength(this);
+                int textLength = GetEditTextLength();
                 if (selStart == selEnd && textLength == MaxLength)
                 {
-                    PInvokeCore.SendMessage(this, PInvokeCore.WM_KILLFOCUS);
-                    PInvokeCore.SendMessage(this, PInvokeCore.WM_SETFOCUS);
-                    PInvokeCore.PostMessage(this, PInvokeCore.EM_SETSEL, (WPARAM)(selEnd - 1), (LPARAM)selEnd);
+                    SendEditMessage(PInvokeCore.WM_KILLFOCUS);
+                    SendEditMessage(PInvokeCore.WM_SETFOCUS);
+                    PostEditMessage(PInvokeCore.EM_SETSEL, (WPARAM)(selEnd - 1), (LPARAM)selEnd);
                 }
             }
         }
@@ -3453,8 +3500,16 @@ public partial class RichTextBox : TextBoxBase
 
     protected override unsafe void WndProc(ref Message m)
     {
+#if LIBREWINFORMS_PORTABLE
+        if (ProcessPortableMessage(ref m))
+        {
+            return;
+        }
+
+#endif
         switch (m.MsgInternal)
         {
+#if !LIBREWINFORMS_PORTABLE
             case PInvokeCore.WM_PAINT:
 
                 // Important: We need to let to run the base
@@ -3491,6 +3546,7 @@ public partial class RichTextBox : TextBoxBase
 
                 break;
 
+#endif
             case MessageId.WM_REFLECT_NOTIFY:
                 WmReflectNotify(ref m);
                 break;
@@ -3597,4 +3653,39 @@ public partial class RichTextBox : TextBoxBase
                 break;
         }
     }
+
+    // Every request to the rich edit engine goes through these, so that the property code above serves both the
+    // Windows control and the portable engine, which answers the same messages in WndProc.
+    private nint SendEditMessage(MessageId message, WPARAM wParam = default, LPARAM lParam = default)
+    {
+#if LIBREWINFORMS_PORTABLE
+        Message m = Message.Create(Handle, (int)(uint)message, unchecked((nint)wParam.Value), lParam.Value);
+        WndProc(ref m);
+        return (nint)m.ResultInternal;
+#else
+        return PInvokeCore.SendMessage(this, message, wParam, lParam);
+#endif
+    }
+
+    private unsafe nint SendEditMessage<T>(MessageId message, WPARAM wParam, ref T lParam) where T : unmanaged
+    {
+        fixed (T* l = &lParam)
+        {
+            return SendEditMessage(message, wParam, (LPARAM)(nint)l);
+        }
+    }
+
+    private void PostEditMessage(MessageId message, WPARAM wParam, LPARAM lParam)
+#if LIBREWINFORMS_PORTABLE
+        => SendEditMessage(message, wParam, lParam);
+#else
+        => PInvokeCore.PostMessage(this, message, wParam, lParam);
+#endif
+
+    private int GetEditTextLength()
+#if LIBREWINFORMS_PORTABLE
+        => TextLength;
+#else
+        => PInvokeCore.GetWindowTextLength(this);
+#endif
 }
