@@ -146,7 +146,12 @@ Namespace Microsoft.VisualBasic.ApplicationServices
             ' before the Network object gets created because the network object will be doing a
             ' AsyncOperationsManager.CreateOperation() which captures the execution context. So we must
             ' have our principal on the thread before that happens.
-            If authenticationMode = AuthenticationMode.Windows Then
+            If authenticationMode = AuthenticationMode.Windows AndAlso Not OperatingSystem.IsWindows() Then
+                ' The account that runs the application. Its groups are not known here.
+                Thread.CurrentPrincipal = New Principal.GenericPrincipal(
+                    New Principal.GenericIdentity(Environment.UserName),
+                    roles:=Nothing)
+            ElseIf authenticationMode = AuthenticationMode.Windows Then
                 Try
                     ' Consider: Sadly, a call to:
                     ' Security.SecurityManager.IsGranted(New SecurityPermission(SecurityPermissionFlag.ControlPrincipal))
@@ -492,6 +497,14 @@ Namespace Microsoft.VisualBasic.ApplicationServices
         Private Sub DisplaySplash()
             Debug.Assert(_splashScreen IsNot Nothing, "We should have never get here if there is no splash screen")
 
+            If Not OperatingSystem.IsWindows() Then
+                ' On the caller's thread. The time starts when the window is up, which can take a while the first time.
+                _splashScreen.Show()
+                Application.DoEvents()
+                _splashTimer?.Start()
+                Return
+            End If
+
             If _splashTimer IsNot Nothing Then
 
                 ' We only have a timer if there is a minimum time that the splash screen is supposed to be displayed.
@@ -575,7 +588,13 @@ Namespace Microsoft.VisualBasic.ApplicationServices
 
             ' Now, we don't want to eat up a complete Processor Core just for waiting on the main form,
             ' since this is eating up a LOT of energy and workload, especially on Notebooks and tablets.
-            If _splashScreenCompletionSource IsNot Nothing Then
+            If _splashScreenCompletionSource IsNot Nothing AndAlso Not OperatingSystem.IsWindows() Then
+
+                ' The splash screen is on this thread, so keep it alive until its time is up.
+                While Not _splashScreenCompletionSource.Task.Wait(millisecondsTimeout:=10)
+                    Application.DoEvents()
+                End While
+            ElseIf _splashScreenCompletionSource IsNot Nothing Then
 
                 _formLoadWaiter = New AutoResetEvent(False)
 
@@ -964,7 +983,12 @@ Namespace Microsoft.VisualBasic.ApplicationServices
 
                     ' Run the splash screen on another thread so we don't starve it for events and painting
                     ' while the main form gets its act together.
-                    Task.Run(AddressOf DisplaySplash)
+                    ' Only Windows can have windows on several threads.
+                    If OperatingSystem.IsWindows() Then
+                        Task.Run(AddressOf DisplaySplash)
+                    Else
+                        DisplaySplash()
+                    End If
                 End If
             End If
         End Sub

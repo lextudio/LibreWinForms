@@ -33,6 +33,7 @@ Namespace Microsoft.VisualBasic.Devices
 
                 'The low order byte of the return value from
                 'GetKeyState is 1 if the key is toggled on.
+                If Not OperatingSystem.IsWindows() Then Return Control.IsKeyLocked(Keys.CapsLock)
                 Return CType(UnsafeNativeMethods.GetKeyState(Keys.CapsLock) And 1, Boolean)
             End Get
         End Property
@@ -58,6 +59,7 @@ Namespace Microsoft.VisualBasic.Devices
 
                 'The low order byte of the return value from
                 'GetKeyState is 1 if the key is toggled on.
+                If Not OperatingSystem.IsWindows() Then Return Control.IsKeyLocked(Keys.NumLock)
                 Return CType(UnsafeNativeMethods.GetKeyState(Keys.NumLock) And 1, Boolean)
             End Get
         End Property
@@ -72,6 +74,7 @@ Namespace Microsoft.VisualBasic.Devices
 
                 'The low order byte of the return value from
                 'GetKeyState is 1 if the key is toggled on.
+                If Not OperatingSystem.IsWindows() Then Return Control.IsKeyLocked(Keys.Scroll)
                 Return CType(UnsafeNativeMethods.GetKeyState(Keys.Scroll) And 1, Boolean)
             End Get
         End Property

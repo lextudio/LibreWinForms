@@ -638,6 +638,11 @@ Namespace Microsoft.VisualBasic.Logging
         ''' <returns>The total amount, in bytes, of free disk space available to the current user.</returns>
         ''' <remarks>Throws an exception if API fails.</remarks>
         Private Function GetFreeDiskSpace() As Long
+            If Not OperatingSystem.IsWindows() Then
+                ' The root says nothing here: any directory can belong to another file system.
+                Return New DriveInfo(Path.GetDirectoryName(Path.GetFullPath(FullLogFileName))).AvailableFreeSpace
+            End If
+
             Dim pathName As String = Path.GetPathRoot(Path.GetFullPath(FullLogFileName))
 
             'Initialize FreeUserSpace so we can determine if its value is changed by the API call

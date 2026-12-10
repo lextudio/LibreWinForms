@@ -19,6 +19,10 @@ public readonly record struct ProGpuStartupOptions
     public static ProGpuStartupOptions ParseArguments(ReadOnlySpan<string> arguments)
         => ParseArguments(arguments, OperatingSystem.IsMacOS());
 
+    /// <summary>The options of this process's command line. For Visual Basic, which cannot pass a span.</summary>
+    public static ProGpuStartupOptions FromCommandLine()
+        => ParseArguments(Environment.GetCommandLineArgs().AsSpan(1));
+
     internal static ProGpuStartupOptions ParseArguments(ReadOnlySpan<string> arguments, bool isMacOS)
     {
         bool requested = false;

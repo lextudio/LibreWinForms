@@ -20,6 +20,7 @@ Namespace Microsoft.VisualBasic.Devices
 
             Friend ReadOnly Property AvailablePhysicalMemory() As UInt64
                 Get
+                    If Not OperatingSystem.IsWindows() Then Return PortableMemoryStatus.AvailablePhysical
                     Refresh()
                     Return _memoryStatusEx.ullAvailPhys
                 End Get
@@ -27,6 +28,7 @@ Namespace Microsoft.VisualBasic.Devices
 
             Friend ReadOnly Property AvailableVirtualMemory() As UInt64
                 Get
+                    If Not OperatingSystem.IsWindows() Then Return PortableMemoryStatus.AvailableVirtual
                     Refresh()
                     Return _memoryStatusEx.ullAvailVirtual
                 End Get
@@ -34,6 +36,7 @@ Namespace Microsoft.VisualBasic.Devices
 
             Friend ReadOnly Property TotalPhysicalMemory() As UInt64
                 Get
+                    If Not OperatingSystem.IsWindows() Then Return PortableMemoryStatus.TotalPhysical
                     Refresh()
                     Return _memoryStatusEx.ullTotalPhys
                 End Get
@@ -41,6 +44,7 @@ Namespace Microsoft.VisualBasic.Devices
 
             Friend ReadOnly Property TotalVirtualMemory() As UInt64
                 Get
+                    If Not OperatingSystem.IsWindows() Then Return PortableMemoryStatus.TotalVirtual
                     Refresh()
                     Return _memoryStatusEx.ullTotalVirtual
                 End Get
