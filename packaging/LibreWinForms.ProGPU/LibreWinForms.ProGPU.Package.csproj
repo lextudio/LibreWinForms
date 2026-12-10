@@ -31,7 +31,9 @@
   <ItemGroup>
     <PackageVersion Include="LibreWinForms.System.Windows.Forms" Version="$(LibreWinFormsCanonicalPackageVersion)" />
     <PackageVersion Include="ProGPU.System.Drawing.Common" Version="$(LibreWinFormsProGpuPackageVersion)" />
+    <PackageVersion Include="ProGPU.RichText.Native" Version="$(LibreWinFormsProGpuPackageVersion)" />
     <PackageReference Include="LibreWinForms.System.Windows.Forms" />
+    <PackageReference Include="ProGPU.RichText.Native" />
     <PackageReference Include="ProGPU.System.Drawing.Common" />
     <PackageReference Include="Tmds.DBus.Protocol" />
     <None Include="$(RepoRoot)README.md" Pack="true" PackagePath="/" />

@@ -1186,7 +1186,11 @@ public abstract partial class TextBoxBase : Control
         {
             if (IsHandleCreated)
             {
+#if LIBREWINFORMS_PORTABLE
+                WindowText = value;
+#else
                 PInvoke.SetWindowText(this, value);
+#endif
             }
             else
             {

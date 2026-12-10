@@ -13,8 +13,10 @@ namespace LibreWinForms.ProGPU;
 
 /// <summary>Implements canonical WinForms text rendering through managed ProGPU System.Drawing.</summary>
 public sealed class ProGpuTextRendererService : ILibreTextRendererService, ILibreTextSourceGeometryService,
-    ILibreFontAutoScaleMetrics, ILibreGdiTextRendererService, ILibreGdiTextSnapshotLayoutService
+    ILibreFontAutoScaleMetrics, ILibreGdiTextRendererService, ILibreGdiTextSnapshotLayoutService, ILibreRichTextService
 {
+    public ILibreRichTextDocument CreateRichTextDocument() => new ProGpuRichTextDocument();
+
     public bool TryGetFontAutoScaleHeight(Font font, int referenceDpi, out int height) =>
         global::ProGPU.SystemDrawing.DrawingFontMetrics.TryGetAutoScaleHeight(font, referenceDpi, out height);
 
