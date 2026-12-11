@@ -95,6 +95,12 @@ reject_text src/LibreWinForms.Sdk/targets/LibreWinForms.Sdk.targets 'WindowsForm
 reject_text src/LibreWinForms.Sdk/targets/LibreWinForms.Sdk.targets 'LibreWinFormsReferenceMode)'\'' == '\''LocalArtifacts'
 require_text src/LibreWinForms.Sdk/LibreWinForms.Sdk.csproj 'LibreWinForms.Sdk.Versions.props'
 require_text src/LibreWinForms.Sdk/targets/LibreWinForms.Sdk.targets "global::LibreWinForms.ProGPU.ProGpuPlatform.Register()"
+# Visual Basic and F# programs are started by the module initializer of System.Windows.Forms, which finds this type by name.
+for bootstrap_contract in src/System.Windows.Forms/System/Windows/Forms/PortableModuleInitializer.cs \
+  src/LibreWinForms.Sdk/targets/LibreWinForms.ApplicationBootstrap.vb src/LibreWinForms.Sdk/targets/LibreWinForms.ApplicationBootstrap.fs; do
+  require_text "${bootstrap_contract}" 'ProGpuWpfSdkPortableBootstrapVisualBasic'
+done
+require_text eng/librewinforms-package-smoke.sh 'librewinforms-sdk-language-smoke.py'
 require_text src/LibreWinForms.Sdk/targets/LibreWinForms.Sdk.targets 'ProjectReference Include="$(LibreWinFormsSourceRoot)src/System.Windows.Forms/System.Windows.Forms.csproj"'
 require_text src/LibreWinForms.Sdk/targets/LibreWinForms.Sdk.targets 'ProjectReference Include="$(LibreWinFormsSourceRoot)src/LibreWinForms.ProGPU/LibreWinForms.ProGPU.csproj"'
 require_text src/LibreWinForms.Sdk/targets/LibreWinForms.Sdk.targets 'AfterTargets="IncludeTransitiveProjectReferences"'

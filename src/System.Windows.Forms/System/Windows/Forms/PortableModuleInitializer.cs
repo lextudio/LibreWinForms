@@ -10,9 +10,9 @@ namespace System.Windows.Forms;
 internal static class PortableModuleInitializer
 {
     /// <summary>
-    ///  Registers the platform backend for a Visual Basic program. Visual Basic has no module initializer, so
-    ///  LibreWPF.Sdk compiles its start-up code into the program as this type, and it is called from here, before the
-    ///  program's first Windows Forms object. C# and F# programs start themselves and have no such type.
+    ///  Registers the platform backend for a program whose language has no module initializer. LibreWPF.Sdk (Visual
+    ///  Basic) and LibreWinForms.Sdk (Visual Basic and F#) compile their start-up code into the program as this type,
+    ///  and it is called from here, before the program's first Windows Forms object. Others have no such type.
     /// </summary>
 #pragma warning disable CA2255 // The program cannot call it.
     [ModuleInitializer]

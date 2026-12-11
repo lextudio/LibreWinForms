@@ -57,7 +57,7 @@ disables `UseWindowsForms` before importing Microsoft.NET.Sdk targets, avoiding
 the WindowsDesktop target requirement. Explicit false and
 `LibreWinFormsUseSystemWindowsForms=false` remain opt-outs. An ordinary library
 does not gain initialization; an explicitly enabled Forms library retains its
-existing behavior. No VB application bootstrap is added.
+existing behavior.
 
 The existing module initializer, Drawing ABI check/replacement, modal startup
 parsing, analyzer payload, configuration owner, DPI/default-font hooks, and
@@ -65,6 +65,31 @@ separate `GenerateApplicationBootstrap`/`GenerateApplicationConfiguration`
 opt-outs are unchanged. Canonical WFI remains the separately qualified package
 path; this correction does not replace it with a compatibility shim or add WPF
 to an ordinary Forms application.
+
+### Visual Basic and F#
+
+A `.vbproj` or `.fsproj` program needs an explicit `UseWindowsForms=true` and
+then starts without any call of its own, like a C# program. Neither language has
+a module initializer, so the SDK compiles
+`targets/LibreWinForms.ApplicationBootstrap.vb` or `.fs` into the program, and the
+module initializer of `System.Windows.Forms` (`PortableModuleInitializer`) looks
+for its type in the entry assembly and calls it. It does the same work as the C#
+bootstrap: the Drawing ABI check, the start-up options and the backend
+registration. `LibreWinFormsGenerateApplicationBootstrap=false` leaves it out.
+
+- It runs when the program first uses `System.Windows.Forms`, not at process
+  start. An F# program that needs the backend earlier, for example to draw with
+  `System.Drawing` first, calls `ProGpu.Wpf.Sdk.PortableBootstrap.ensure ()`. A
+  Visual Basic program can call
+  `Global.ProGPU.Wpf.Sdk.ProGpuWpfSdkPortableBootstrapVisualBasic.Initialize()`.
+- Only an `Exe` or `WinExe` gets it, because only the entry assembly is searched.
+- `ApplicationConfiguration` is generated for C# only. Visual Basic has its
+  application framework (`MyType=WindowsForms`), and F# calls
+  `Application.SetHighDpiMode` and the other methods itself.
+
+`eng/librewinforms-sdk-language-smoke.py` builds and starts a program of each
+language from already-produced packages; `eng/librewinforms-package-smoke.sh` runs
+it.
 
 ### Global Forms requests
 
