@@ -82,9 +82,18 @@
     <Message Importance="High" Text="LibreWinForms.Sdk platform=$(LibreWinFormsPlatform) backend=$(LibreWinFormsRenderingBackend) canonical=$(LibreWinFormsUseCanonicalRuntime) referenceMode=$(LibreWinFormsReferenceMode)" />
   </Target>
 
+  <!-- Visual Basic and F# have no module initializer: the one of System.Windows.Forms calls the type in these files.
+       It looks in the entry assembly, so a library does not get them. F# compiles in order, and the file comes first. -->
+  <ItemGroup Condition="'$(LibreWinFormsGenerateApplicationBootstrap)' == 'true' And ('$(OutputType)' == 'Exe' Or '$(OutputType)' == 'WinExe')">
+    <Compile Condition="'$(MSBuildProjectExtension)' == '.vbproj'"
+             Include="$(MSBuildThisFileDirectory)LibreWinForms.ApplicationBootstrap.vb" Visible="false" />
+    <CompileBefore Condition="'$(MSBuildProjectExtension)' == '.fsproj'"
+                   Include="$(MSBuildThisFileDirectory)LibreWinForms.ApplicationBootstrap.fs" Visible="false" />
+  </ItemGroup>
+
   <Target Name="_LibreWinFormsGenerateApplicationBootstrap"
           BeforeTargets="CoreCompile"
-          Condition="'$(LibreWinFormsGenerateApplicationBootstrap)' == 'true'">
+          Condition="'$(LibreWinFormsGenerateApplicationBootstrap)' == 'true' And '$(MSBuildProjectExtension)' != '.vbproj' And '$(MSBuildProjectExtension)' != '.fsproj'">
     <PropertyGroup>
       <_LibreWinFormsApplicationBootstrapFile>$(IntermediateOutputPath)LibreWinForms.ApplicationBootstrap.g.cs</_LibreWinFormsApplicationBootstrapFile>
     </PropertyGroup>
@@ -135,9 +144,10 @@
     </ItemGroup>
   </Target>
 
+  <!-- C# only, as in Microsoft's SDK: Visual Basic has its application framework for this, and F# calls Application. -->
   <Target Name="_LibreWinFormsGenerateApplicationConfiguration"
           BeforeTargets="CoreCompile"
-          Condition="'$(LibreWinFormsUsePortableFrameworkReferences)' == 'true' And '$(LibreWinFormsUseSystemWindowsForms)' == 'true' And '$(LibreWinFormsGenerateApplicationConfiguration)' != 'false'">
+          Condition="'$(LibreWinFormsUsePortableFrameworkReferences)' == 'true' And '$(LibreWinFormsUseSystemWindowsForms)' == 'true' And '$(LibreWinFormsGenerateApplicationConfiguration)' != 'false' And '$(MSBuildProjectExtension)' != '.vbproj' And '$(MSBuildProjectExtension)' != '.fsproj'">
     <PropertyGroup>
       <_LibreWinFormsApplicationConfigurationFile>$(IntermediateOutputPath)LibreWinForms.ApplicationConfiguration.g.cs</_LibreWinFormsApplicationConfigurationFile>
     </PropertyGroup>

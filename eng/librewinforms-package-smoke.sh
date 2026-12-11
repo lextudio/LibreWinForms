@@ -201,4 +201,12 @@ fi
 
 "${dotnet}" "${smoke_dll}"
 
+# The SDK starts C#, Visual Basic and F# programs, each in its own way: build and start one of each.
+python3 "${repo_root}/eng/librewinforms-sdk-language-smoke.py" \
+  --dotnet "${dotnet}" \
+  --sdk-version "${package_version}" \
+  --packages "${NUGET_PACKAGES}" \
+  --source "${package_output}" \
+  --source https://api.nuget.org/v3/index.json
+
 echo "LibreWinForms canonical WFI and SDK package smokes succeeded for ${package_version}."

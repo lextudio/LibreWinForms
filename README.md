@@ -82,6 +82,11 @@ and the separate generation opt-outs remain respected; libraries do not acquire
 application initialization implicitly. No WindowsDesktop framework reference is
 introduced for these portable TFMs.
 
+Visual Basic (`.vbproj`) and F# (`.fsproj`) programs set `UseWindowsForms=true`;
+the SDK then starts the backend for them too, without a call in the program.
+`ApplicationConfiguration` is C# only. See
+[SDK framework policy](docs/sdk-runtime-framework.md#visual-basic-and-f).
+
 5. Keep existing app dependencies in place. For example, a mixed WPF/WinForms app uses the same centrally versioned SDK in the WinForms project:
 
 ```xml
