@@ -1,0 +1,3 @@
+# Filled by eng/sync-lextudio-feed.sh; the directory itself stays so NuGet always finds the source.
+*
+!.gitignore
