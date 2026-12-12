@@ -230,18 +230,25 @@ internal sealed class TextCoreTextInput : IDisposable
 
         // Text without a composition, such as a key the input method lets through: it is final at once.
         string text = _text;
-        _text = string.Empty;
-        _caret = 0;
+        ResetText();
         if (text.Length > 0)
             _commit(text);
+    }
+
+    // The bridge keeps only what is being composed. Once that is handed over, the input method must count from an
+    // empty text again: an adapter left at the end of the old text would place the next composition past it.
+    private void ResetText()
+    {
+        _text = string.Empty;
+        _caret = 0;
+        _context?.NotifySelectionChanged(new CoreTextRange { StartCaretPosition = 0, EndCaretPosition = 0 });
     }
 
     private void EndComposition(bool commit)
     {
         string text = _text;
         bool wasComposing = _isComposing;
-        _text = string.Empty;
-        _caret = 0;
+        ResetText();
         _isComposing = false;
         _compositionAnchor = null;
         if (wasComposing)
