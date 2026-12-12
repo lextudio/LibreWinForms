@@ -24,10 +24,19 @@ nuspec_version() { # nupkg; Git Bash on Windows may lack unzip, so Python reads 
   if command -v unzip >/dev/null 2>&1; then
     unzip -p "$1" '*.nuspec' 2>/dev/null
   else
-    "$(command -v python3 || command -v python)" -c 'import sys, zipfile
+    # Windows has a python3 that only opens the Store and prints nothing: use the first interpreter that reads it.
+    local python nuspec
+    for python in python3 python py; do
+      command -v "${python}" >/dev/null 2>&1 || continue
+      nuspec="$("${python}" -c 'import sys, zipfile
 z = zipfile.ZipFile(sys.argv[1])
-print(z.read(next(n for n in z.namelist() if "/" not in n and n.endswith(".nuspec"))).decode("utf-8", "replace"))' "$1" 2>/dev/null
-  fi | sed -n 's:.*<version>\([^<]*\)</version>.*:\1:p' | head -n 1
+print(z.read(next(n for n in z.namelist() if "/" not in n and n.endswith(".nuspec"))).decode("utf-8", "replace"))' "$1" 2>/dev/null || true)"
+      if [[ -n "${nuspec}" ]]; then
+        printf '%s\n' "${nuspec}"
+        break
+      fi
+    done
+  fi | tr -d '\r' | sed -n 's:.*<version>\([^<]*\)</version>.*:\1:p' | head -n 1
 }
 
 missing=()
