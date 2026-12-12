@@ -2,6 +2,17 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# Copies NuGet.config elsewhere with its relative local source (eng/lextudio-feed) made absolute, so it still
+# resolves to this repository's synced feed.
+copy_repo_nuget_config() {
+  local feed="${repo_root}/eng/lextudio-feed"
+  # NuGet on Windows does not read a Git Bash path such as /d/a/...
+  if command -v cygpath >/dev/null 2>&1; then
+    feed="$(cygpath -m "${feed}")"
+  fi
+  sed "s|value=\"eng/lextudio-feed\"|value=\"${feed}\"|" "${repo_root}/NuGet.config" >"$1"
+}
 dotnet="${LIBREWINFORMS_VISIBLE_DOTNET:-}"
 if [[ -z "${dotnet}" ]]; then
   if [[ -x "${repo_root}/.dotnet/dotnet" ]]; then
@@ -37,7 +48,7 @@ sed \
   "${smoke_source}/LibreWinForms.Sdk.SourceFirstVisibleSmoke.csproj" \
   >"${smoke_project}"
 cp "${smoke_source}/Program.cs" "${smoke_root}/"
-cp "${repo_root}/NuGet.config" "${smoke_config}"
+copy_repo_nuget_config "${smoke_config}"
 
 dotnet_package_source="${package_source}"
 dotnet_smoke_project="${smoke_project}"

@@ -2,6 +2,17 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# Copies NuGet.config elsewhere with its relative local source (eng/lextudio-feed) made absolute, so it still
+# resolves to this repository's synced feed.
+copy_repo_nuget_config() {
+  local feed="${repo_root}/eng/lextudio-feed"
+  # NuGet on Windows does not read a Git Bash path such as /d/a/...
+  if command -v cygpath >/dev/null 2>&1; then
+    feed="$(cygpath -m "${feed}")"
+  fi
+  sed "s|value=\"eng/lextudio-feed\"|value=\"${feed}\"|" "${repo_root}/NuGet.config" >"$1"
+}
 dotnet="${repo_root}/.dotnet/dotnet"
 if [[ ! -x "${dotnet}" ]]; then
   dotnet="dotnet"
@@ -47,7 +58,7 @@ cp "${progpu_package_output}"/*.nupkg "${progpu_package_output}"/*.snupkg "${pac
 progpu_drawing_source_hash="$(sha256sum "${repo_root}/src/ProGPU.Drawing/System.Drawing.Common/bin/${configuration}/net10.0/System.Drawing.Common.dll" | cut -d' ' -f1)"
 
 canonical_pack_config="${smoke_root}/canonical-NuGet.config"
-cp "${repo_root}/NuGet.config" "${canonical_pack_config}"
+copy_repo_nuget_config "${canonical_pack_config}"
 "${dotnet}" nuget add source "${nuget_package_output}" \
   --name LibreWinFormsPinnedProGpu \
   --configfile "${canonical_pack_config}"
@@ -79,7 +90,7 @@ canonical_design_hash="$(sha256sum "${repo_root}/artifacts/bin/System.Windows.Fo
 platform_canonical_hash="$(sha256sum "${repo_root}/artifacts/bin/LibreWinForms.Platform/${configuration}/${package_target_framework}/LibreWinForms.Platform.dll" | cut -d' ' -f1)"
 
 backend_pack_config="${smoke_root}/backend-NuGet.config"
-cp "${repo_root}/NuGet.config" "${backend_pack_config}"
+copy_repo_nuget_config "${backend_pack_config}"
 "${dotnet}" nuget add source "${nuget_package_output}" \
   --name LibreWinFormsSourceFirstBackend \
   --configfile "${backend_pack_config}"
@@ -266,7 +277,7 @@ if [[ "${backend_implementation_hash}" != "${backend_source_hash}" ]]; then
 fi
 
 cp -R "${repo_root}/packaging/LibreWinForms.System.Windows.Forms.Smoke/." "${smoke_root}/"
-cp "${repo_root}/NuGet.config" "${smoke_root}/NuGet.config"
+copy_repo_nuget_config "${smoke_root}/NuGet.config"
 "${dotnet}" nuget add source "${nuget_package_output}" \
   --name LibreWinFormsSourceFirst \
   --configfile "${smoke_root}/NuGet.config"
@@ -325,7 +336,7 @@ sed "s#LibreWinForms.Sdk/0.1.0-source-first-sdk#LibreWinForms.Sdk/${sdk_package_
   >"${sdk_smoke_project}"
 cp "${sdk_smoke_source}/Program.cs" "${sdk_smoke_root}/"
 cp "${sdk_smoke_source}/CanonicalApiContracts.cs" "${sdk_smoke_root}/"
-cp "${repo_root}/NuGet.config" "${sdk_smoke_config}"
+copy_repo_nuget_config "${sdk_smoke_config}"
 "${dotnet}" nuget add source "${nuget_package_output}" \
   --name LibreWinFormsSourceFirstSdk \
   --configfile "${sdk_smoke_config}"
@@ -441,7 +452,7 @@ sed "s#LibreWinForms.Sdk/0.1.0-source-first-sdk#LibreWinForms.Sdk/${sdk_package_
   >"${sdk_package_smoke_project}"
 cp "${sdk_smoke_source}/Program.cs" "${sdk_package_smoke_root}/"
 cp "${sdk_smoke_source}/CanonicalApiContracts.cs" "${sdk_package_smoke_root}/"
-cp "${repo_root}/NuGet.config" "${sdk_package_smoke_config}"
+copy_repo_nuget_config "${sdk_package_smoke_config}"
 "${dotnet}" nuget add source "${nuget_package_output}" \
   --name LibreWinFormsSourceFirstSdkPackages \
   --configfile "${sdk_package_smoke_config}"
