@@ -27,6 +27,9 @@ PARSER.add_argument("--backend-version", default="0.1.0-source-first")
 PARSER.add_argument("--sdk-version", default="0.1.0-source-first")
 ARGS = PARSER.parse_args()
 REPO = Path(__file__).resolve().parents[1]
+# LibreWinForms.ProGPU depends on lextudio packages (TextCore) that only GitHub Packages has; the synced
+# eng/lextudio-feed holds them (eng/sync-lextudio-feed.sh).
+LEXTUDIO_SOURCE = f'<add key="lextudio-local" value="{escape(str(REPO / "eng" / "lextudio-feed"))}" />'
 TARGETS = (ARGS.targets_directory or REPO / "src/LibreWinForms.Sdk/targets").resolve()
 GOOD = ARGS.progpu_drawing.resolve(strict=True)
 FOREIGN = ARGS.microsoft_drawing.resolve(strict=True) if ARGS.microsoft_drawing else None
@@ -274,7 +277,7 @@ try {
             self.assertEqual(archive.read("buildTransitive/LibreWinForms.System.Windows.Forms.targets"),
                              (TARGETS / "LibreWinForms.DrawingIdentity.targets").read_bytes())
         (self.root / "NuGet.config").write_text(f'''<configuration><packageSources><clear />
-          <add key="fresh-canonical" value="{escape(str(feed))}" />
+          <add key="fresh-canonical" value="{escape(str(feed))}" />{LEXTUDIO_SOURCE}
           <add key="nuget" value="https://api.nuget.org/v3/index.json" />
           </packageSources></configuration>''')
         project = self.root / "PackageApp.csproj"
@@ -353,7 +356,7 @@ System.Console.WriteLine("package-consumer-passed");
     def test_real_sdk_package_bootstrap(self):
         feed = ARGS.package_feed.resolve(strict=True)
         (self.root / "NuGet.config").write_text(f'''<configuration><packageSources><clear />
-          <add key="fresh" value="{escape(str(feed))}" /><add key="nuget" value="https://api.nuget.org/v3/index.json" />
+          <add key="fresh" value="{escape(str(feed))}" />{LEXTUDIO_SOURCE}<add key="nuget" value="https://api.nuget.org/v3/index.json" />
           </packageSources></configuration>''')
         (self.root / "SdkApp.csproj").write_text(f'''<Project Sdk="LibreWinForms.Sdk/{ARGS.sdk_version}">
           <PropertyGroup><TargetFramework>net11.0</TargetFramework><OutputType>Exe</OutputType>
