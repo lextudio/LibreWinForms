@@ -56,8 +56,7 @@ public partial class TextBox
     {
         _portableTextFocusVersion++;
         _portableCaretTimer?.Stop();
-        _portableComposition = string.Empty;
-        _portableCompositionCaret = -1;
+        ClearPortableComposition();
         bool releaseCapture = _portablePointerSelecting && Capture;
         _portablePointerSelecting = false;
         _portableTextPointerPress = default;
