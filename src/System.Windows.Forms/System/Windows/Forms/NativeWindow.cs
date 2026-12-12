@@ -1283,7 +1283,7 @@ public unsafe partial class NativeWindow : MarshalByRefObject, IWin32Window, IHa
     {
         private readonly NativeWindow _owner;
         // The box showing a composition, which keeps it until told it is over even if the focus has moved.
-        private WeakReference<TextBox>? _composing;
+        private WeakReference<TextBoxBase>? _composing;
 
         internal PortableWindowEvents(NativeWindow owner) => _owner = owner;
 
@@ -1369,7 +1369,7 @@ public unsafe partial class NativeWindow : MarshalByRefObject, IWin32Window, IHa
             input = default;
             if (!IsCurrent || _owner is not Control.ControlNativeWindow controlWindow
                 || controlWindow.GetControl() is not { } root || !root.PortableHasWindowFocus
-                || root.PortableFocusedControl is not TextBox textBox
+                || root.PortableFocusedControl is not TextBoxBase textBox
                 || !textBox.TryGetPortableTextInputCaret(out System.Drawing.RectangleF caret, out bool password))
             {
                 return false;
@@ -1384,15 +1384,15 @@ public unsafe partial class NativeWindow : MarshalByRefObject, IWin32Window, IHa
 
         public void SetComposition(string text, int caret)
         {
-            TextBox? target = null;
+            TextBoxBase? target = null;
             if (text.Length == 0)
             {
                 _composing?.TryGetTarget(out target);
                 _composing = null;
             }
-            else if (TryGetTextInput(out LibreTextInput input) && input.Target is TextBox focused)
+            else if (TryGetTextInput(out LibreTextInput input) && input.Target is TextBoxBase focused)
             {
-                if (_composing is not null && _composing.TryGetTarget(out TextBox? previous) && previous != focused)
+                if (_composing is not null && _composing.TryGetTarget(out TextBoxBase? previous) && previous != focused)
                     previous.SetPortableComposition(string.Empty, -1);
                 _composing = new(focused);
                 target = focused;

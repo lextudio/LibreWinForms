@@ -21,6 +21,8 @@ public partial class RichTextBox
     private bool _portableCaretTrailing, _portableKeepCaretSide;
     private float? _portablePreferredX;
     private bool _portableCaretVisible = true;
+    // The caret the last paint drew, in client coordinates: where the input method composes.
+    private RectangleF _portablePaintedCaret;
     private Timer? _portableCaretTimer;
 
     // ---- Layout
@@ -405,9 +407,18 @@ public partial class RichTextBox
         Invalidate();
     }
 
+    private protected override bool TryGetPortableCompositionAnchor(out RectangleF caret, out bool password)
+    {
+        // Set by the last paint; empty while a selection hides the caret.
+        caret = _portablePaintedCaret;
+        password = false;
+        return true;
+    }
+
     protected override void OnLostFocus(EventArgs e)
     {
         _portableCaretTimer?.Stop();
+        ClearPortableComposition();
         _portableDocument?.BreakTyping();
         base.OnLostFocus(e);
         Invalidate();
@@ -441,13 +452,20 @@ public partial class RichTextBox
                 PointF origin = GetPortableOrigin();
                 document.Draw(e.Graphics, origin, Rectangle.Intersect(viewport, e.ClipRectangle),
                     Enabled ? SystemColors.WindowText : SystemColors.GrayText, selection);
-                if (Focused && Enabled && _portableCaretVisible && length == 0)
+                _portablePaintedCaret = default;
+                if (Focused && Enabled && length == 0)
                 {
                     RectangleF caret = document.GetCaretBounds(PortableCaret);
-                    using SolidBrush brush = new(ForeColor);
-                    e.Graphics.FillRectangle(brush, caret.X + origin.X, caret.Y + origin.Y,
+                    _portablePaintedCaret = new RectangleF(caret.X + origin.X, caret.Y + origin.Y,
                         Math.Max(1, SystemInformation.CaretWidth), caret.Height);
+                    if (_portableCaretVisible && !HasPortableComposition)
+                    {
+                        using SolidBrush brush = new(ForeColor);
+                        e.Graphics.FillRectangle(brush, _portablePaintedCaret);
+                    }
                 }
+
+                PaintPortableComposition(e.Graphics);
             }
             finally
             {
