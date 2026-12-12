@@ -39,6 +39,7 @@ on:
 permissions:
   actions: read
   contents: write
+  packages: read
 
 jobs:
   preview:
@@ -52,6 +53,12 @@ jobs:
         with:
           ref: ${{ inputs.source_tag || github.ref }}
           submodules: recursive
+
+      - name: Download the pinned lextudio packages
+        shell: bash
+        env:
+          LEXTUDIO_PACKAGES_TOKEN: ${{ github.token }}
+        run: ./eng/sync-lextudio-feed.sh
 
       - name: Resolve release version
         id: release
