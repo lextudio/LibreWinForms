@@ -858,6 +858,10 @@ def main():
     # Outside the source tree: its Arcade build settings must not leak into consumers.
     config = ET.parse(args.repo_root / "NuGet.config")
     sources = config.getroot().find("packageSources")
+    # The repository's relative local source (eng/lextudio-feed, TextCore) must still name its synced feed here.
+    for element in sources:
+        if element.get("key") == "lextudio-local":
+            element.set("value", str((args.repo_root / "eng" / "lextudio-feed").resolve()))
     ET.SubElement(sources, "add", key="LibreWinFormsAnalyzerContract", value=str(args.package_source))
     config.write(scratch / "NuGet.config", encoding="utf-8", xml_declaration=True)
     previous_termination = signal.signal(signal.SIGTERM, terminate_modes) if args.parallel_modes else None
