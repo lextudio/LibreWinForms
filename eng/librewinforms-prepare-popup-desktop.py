@@ -80,9 +80,6 @@ def prepare(destination, feed, sdk_version, canonical_version, backend_version, 
     sources = ET.SubElement(config, "packageSources")
     ET.SubElement(sources, "clear")
     ET.SubElement(sources, "add", key="qualified-private-feed", value=str(feed))
-    # LibreWinForms.ProGPU depends on TextCore, which only the synced lextudio feed has.
-    if (ROOT / "eng" / "lextudio-feed").is_dir():
-        ET.SubElement(sources, "add", key="lextudio-local", value=str(ROOT / "eng" / "lextudio-feed"))
     ET.SubElement(sources, "add", key="nuget.org", value="https://api.nuget.org/v3/index.json")
     ET.ElementTree(config).write(destination / "NuGet.config", encoding="unicode")
     (destination / "global.json").write_text(json.dumps(dict(sdk=dict(version=dotnet_sdk, allowPrerelease=True, rollForward="disable")), indent=2))

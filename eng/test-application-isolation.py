@@ -74,10 +74,6 @@ def main():
         sources = config.getroot().find("packageSources")
         if sources is None:
             raise RuntimeError("Repository package sources are missing.")
-        # The repository's relative local source (eng/lextudio-feed, TextCore) must still name its synced feed here.
-        for element in sources:
-            if element.get("key") == "lextudio-local":
-                element.set("value", str((repo / "eng" / "lextudio-feed").resolve()))
         ET.SubElement(sources, "add", key="ApplicationIsolationSource", value=str(feed))
         config.write(destination / "NuGet.config", encoding="utf-8", xml_declaration=True)
         if kind == "contracts":

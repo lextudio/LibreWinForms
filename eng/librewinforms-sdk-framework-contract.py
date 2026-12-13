@@ -468,10 +468,6 @@ def main():
         ET.SubElement(sources, "clear")
         for index, feed in enumerate([str(args.package_source), *args.dependency_source]):
             ET.SubElement(sources, "add", key=f"Contract{index}", value=feed)
-        # LibreWinForms.ProGPU depends on TextCore, which only the synced lextudio feed has.
-        lextudio = args.repo_root / "eng" / "lextudio-feed"
-        if lextudio.is_dir():
-            ET.SubElement(sources, "add", key="lextudio-local", value=str(lextudio))
         ET.ElementTree(config).write(scratch / "NuGet.Config", encoding="utf-8", xml_declaration=True)
         copy_text(scratch / "NuGet.Config", evidence / "NuGet.Config")
         environment = os.environ.copy()
