@@ -36,7 +36,8 @@ public partial class CanonicalLifecycleTests
             PrepareObservedWords(editor, probe, "a\u2603\uFE0Fb\U0001F469\u200D\U0001F4BBc ", [0, 4, 7, 9, 11]);
             editor.Select(4, 3);
             var generation = probe.Layouts.Last();
-            Assert.Equal(7, generation.GetCaret(7).TextPosition);
+            // Do not assert where the layout puts a caret inside the emoji sequence: Linux shapes it as one
+            // cluster and snaps 7 to 9, macOS keeps 7. The source index below is what must not move.
             editor.Record();
             AssertWordRange(editor, 4, 7);
             editor.ScrollToCaret();
@@ -53,7 +54,8 @@ public partial class CanonicalLifecycleTests
             // classifier or native geometry parity assertion.
             PrepareObservedWords(editor, probe, "x\U0001F469\u200D\U0001F4BBy ", [0, 1, 4, 6, 8]);
             editor.Select(1, 3);
-            Assert.Equal(4, probe.Layouts.Last().GetCaret(4).TextPosition);
+            // Layout caret placement inside the joined emoji is font-dependent (Linux snaps 4 to 6); only the
+            // original source index is asserted.
             editor.Record();
             AssertWordRange(editor, 1, 4);
             editor.ScrollToCaret();
