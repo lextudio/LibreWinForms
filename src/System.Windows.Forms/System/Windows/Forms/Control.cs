@@ -5051,6 +5051,7 @@ public unsafe partial class Control :
 #if LIBREWINFORMS_PORTABLE
         if (IsHandleCreated)
         {
+            RetirePortableWindowInput();
             OnHandleDestroyed(EventArgs.Empty);
         }
 
@@ -11159,6 +11160,11 @@ public unsafe partial class Control :
             if (!visibilityCommitted && !IsDisposed)
                 SetState(States.Visible, !value);
             throw;
+        }
+
+        if (!value && IsHandleCreated)
+        {
+            RetirePortableWindowInput();
         }
 
         using (new LayoutTransaction(_parent, this, PropertyNames.Visible))
