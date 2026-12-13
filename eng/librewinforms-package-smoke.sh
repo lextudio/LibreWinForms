@@ -44,12 +44,6 @@ trap 'rm -rf "${work_root}"' EXIT
 project_dir="${work_root}/project"
 mkdir -p "${project_dir}"
 
-# LibreWinForms.ProGPU depends on TextCore, which only the synced lextudio feed has.
-lextudio_feed="${repo_root}/eng/lextudio-feed"
-if command -v cygpath >/dev/null 2>&1; then
-  lextudio_feed="$(cygpath -m "${lextudio_feed}")"
-fi
-
 cat >"${project_dir}/NuGet.config" <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>
@@ -57,7 +51,6 @@ cat >"${project_dir}/NuGet.config" <<EOF
     <clear />
     <add key="LibreWinForms" value="${package_output}" />
     <add key="LibreWPF" value="${bridge_output}" />
-    <add key="lextudio-local" value="${lextudio_feed}" />
     <add key="NuGet" value="https://api.nuget.org/v3/index.json" protocolVersion="3" />
   </packageSources>
 </configuration>

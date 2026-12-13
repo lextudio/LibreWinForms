@@ -199,10 +199,6 @@ def main():
     with tempfile.TemporaryDirectory(prefix="librewinforms-sdk-language.") as temporary:
         scratch = Path(temporary)
         feeds = "".join(f'    <add key="Smoke{index}" value={quoteattr(feed)} />\n' for index, feed in enumerate(args.source))
-        # LibreWinForms.ProGPU depends on TextCore, which only the synced lextudio feed has.
-        lextudio = Path(__file__).resolve().parents[1] / "eng" / "lextudio-feed"
-        if lextudio.is_dir():
-            feeds += f'    <add key="lextudio-local" value={quoteattr(str(lextudio))} />\n'
         (scratch / "NuGet.config").write_text(
             f"<configuration>\n  <packageSources>\n    <clear />\n{feeds}  </packageSources>\n</configuration>\n",
             encoding="utf-8")

@@ -11,7 +11,6 @@ on:
 
 permissions:
   contents: read
-  packages: read
 
 env:
   LIBREWINFORMS_QUALIFIED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -106,12 +105,6 @@ jobs:
       - name: Verify exact producer source
         shell: bash
         run: test "$(git rev-parse HEAD)" = "${LIBREWINFORMS_QUALIFIED_COMMIT}"
-
-      - name: Download the pinned lextudio packages
-        shell: bash
-        env:
-          LEXTUDIO_PACKAGES_TOKEN: ${{ github.token }}
-        run: ./eng/sync-lextudio-feed.sh
 
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
@@ -345,12 +338,6 @@ jobs:
         shell: bash
         run: test "$(git rev-parse HEAD)" = "${LIBREWINFORMS_QUALIFIED_COMMIT}"
 
-      - name: Download the pinned lextudio packages
-        shell: bash
-        env:
-          LEXTUDIO_PACKAGES_TOKEN: ${{ github.token }}
-        run: ./eng/sync-lextudio-feed.sh
-
       - name: Validate offline popup desktop harness contracts
         run: python3 eng/tests/test_popup_desktop_harness.py
 
@@ -520,12 +507,6 @@ jobs:
         shell: bash
         run: test "$(git rev-parse HEAD)" = "${LIBREWINFORMS_QUALIFIED_COMMIT}"
 
-      - name: Download the pinned lextudio packages
-        shell: bash
-        env:
-          LEXTUDIO_PACKAGES_TOKEN: ${{ github.token }}
-        run: ./eng/sync-lextudio-feed.sh
-
       - name: Install Linux display and software WebGPU adapter
         if: runner.os == 'Linux'
         shell: bash
@@ -591,12 +572,6 @@ jobs:
       - name: Verify exact producer source
         shell: bash
         run: test "$(git rev-parse HEAD)" = "${LIBREWINFORMS_QUALIFIED_COMMIT}"
-
-      - name: Download the pinned lextudio packages
-        shell: bash
-        env:
-          LEXTUDIO_PACKAGES_TOKEN: ${{ github.token }}
-        run: ./eng/sync-lextudio-feed.sh
 
       - name: Compile macOS popup native helper without desktop execution
         shell: bash
@@ -667,12 +642,6 @@ jobs:
       - name: Verify exact producer source
         shell: bash
         run: test "$(git rev-parse HEAD)" = "${LIBREWINFORMS_QUALIFIED_COMMIT}"
-
-      - name: Download the pinned lextudio packages
-        shell: bash
-        env:
-          LEXTUDIO_PACKAGES_TOKEN: ${{ github.token }}
-        run: ./eng/sync-lextudio-feed.sh
 
       - name: Validate canonical native staging and release closure contracts
         run: python3 eng/tests/test_canonical_native_staging.py
