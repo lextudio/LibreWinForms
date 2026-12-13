@@ -182,6 +182,44 @@ public unsafe partial class Control
     // Internal ownership retirement does not manufacture a public capture event.
     internal virtual void OnPortableCaptureReplaced() { }
 
+    /// <summary>
+    ///  A top-level window that is hidden or destroyed gets no more input, so the press, capture, keys and modifiers
+    ///  that only it would have seen released must not outlive it. Win32 tracks them per input queue and gets this
+    ///  for free; here a button the window held would otherwise stay down in <see cref="MouseButtons"/> until some
+    ///  later release.
+    /// </summary>
+    private void RetirePortableWindowInput()
+    {
+        if (ParentInternal is not null)
+            return;
+
+        if (_portableCapturedControl is not null || OwnsPortableButtons())
+            CancelPortableCapture(updateCursor: false);
+
+        if (_portableWindowFocused || ReferenceEquals(s_portablePointerRoot, this))
+        {
+            s_portableModifierKeys = Keys.None;
+            s_portableKeysDown?.Clear();
+        }
+
+        if (ReferenceEquals(s_portablePointerRoot, this))
+            s_portablePointerRoot = null;
+    }
+
+    private bool OwnsPortableButtons()
+    {
+        if (s_portableButtonOwners is { } owners)
+        {
+            foreach (Control? owner in owners)
+            {
+                if (ReferenceEquals(owner, this))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
     internal void CancelPortableCapture(bool updateCursor = true)
     {
         Control root = GetPortableTopLevelControl();

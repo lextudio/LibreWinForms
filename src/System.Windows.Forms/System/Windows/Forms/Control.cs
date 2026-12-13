@@ -5066,6 +5066,8 @@ public unsafe partial class Control :
                 return;
             }
 
+            // The pointer is retired; the keys only this window would have seen released go too.
+            RetirePortableWindowInput();
             try
             {
                 OnHandleDestroyed(EventArgs.Empty);
@@ -11196,6 +11198,11 @@ public unsafe partial class Control :
             if (!visibilityCommitted && !IsDisposed)
                 SetState(States.Visible, !value);
             throw;
+        }
+
+        if (!value && IsHandleCreated)
+        {
+            RetirePortableWindowInput();
         }
 
         using (new LayoutTransaction(_parent, this, PropertyNames.Visible))
