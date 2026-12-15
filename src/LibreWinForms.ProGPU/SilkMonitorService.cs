@@ -2,13 +2,17 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using LibreWinForms.Platform;
+using NativeDesktopScreenInfo = global::ProGPU.Backend.NativeDesktopScreenInfo;
 using Silk.NET.GLFW;
 using Silk.NET.Maths;
 using Silk.NET.Windowing;
 
 namespace LibreWinForms.ProGPU;
 
-/// <summary>Silk.NET-backed monitor inventory for the portable WinForms screen APIs.</summary>
+/// <summary>
+///  Monitor inventory for the portable WinForms screen APIs: from Silk.NET, or from the platform itself where
+///  <see cref="global::ProGPU.Backend.NativeDesktopScreen"/> has the answer (macOS).
+/// </summary>
 public sealed class SilkMonitorService : ILibreMonitorService
 {
     private readonly Func<IEnumerable<IMonitor>> _getMonitors;
@@ -17,6 +21,7 @@ public sealed class SilkMonitorService : ILibreMonitorService
     private readonly Func<IMonitor, Rectangle<int>?>? _getWorkArea;
     private readonly Func<IMonitor, double?>? _getNativeCoordinateScale;
     private readonly Func<IMonitor, Rectangle<int>?>? _getBounds;
+    private readonly Func<IReadOnlyList<NativeDesktopScreenInfo>>? _getNativeScreens;
 
     public SilkMonitorService()
         : this(
@@ -25,7 +30,8 @@ public sealed class SilkMonitorService : ILibreMonitorService
             TryGetGlfwMonitorContentScale,
             TryGetGlfwMonitorWorkArea,
             TryGetGlfwNativeCoordinateScale,
-            TryGetGlfwMonitorBounds)
+            TryGetGlfwMonitorBounds,
+            OperatingSystem.IsMacOS() ? GetAppKitScreens : null)
     {
     }
 
@@ -45,7 +51,20 @@ public sealed class SilkMonitorService : ILibreMonitorService
         Func<IMonitor, Rectangle<int>?>? getWorkArea,
         Func<IMonitor, double?>? getNativeCoordinateScale,
         Func<IMonitor, Rectangle<int>?>? getBounds)
+        : this(getMonitors, getMainMonitor, getDpiScale, getWorkArea, getNativeCoordinateScale, getBounds, null)
     {
+    }
+
+    internal SilkMonitorService(
+        Func<IEnumerable<IMonitor>> getMonitors,
+        Func<IMonitor?> getMainMonitor,
+        Func<IMonitor, double?>? getDpiScale,
+        Func<IMonitor, Rectangle<int>?>? getWorkArea,
+        Func<IMonitor, double?>? getNativeCoordinateScale,
+        Func<IMonitor, Rectangle<int>?>? getBounds,
+        Func<IReadOnlyList<NativeDesktopScreenInfo>>? getNativeScreens)
+    {
+        _getNativeScreens = getNativeScreens;
         _getMonitors = getMonitors ?? throw new ArgumentNullException(nameof(getMonitors));
         _getMainMonitor = getMainMonitor ?? throw new ArgumentNullException(nameof(getMainMonitor));
         _getDpiScale = getDpiScale;
@@ -56,6 +75,16 @@ public sealed class SilkMonitorService : ILibreMonitorService
 
     public IReadOnlyList<LibreMonitor> GetMonitors()
     {
+        // Where the platform answers itself, GLFW is not asked: on macOS it leaves out displays that are asleep,
+        // which behind a locked screen is all of them.
+        if (_getNativeScreens is not null)
+        {
+            IReadOnlyList<NativeDesktopScreenInfo> screens = _getNativeScreens();
+            return screens.Count != 0
+                ? [.. screens.Select(ToMonitorInfo)]
+                : throw new PlatformNotSupportedException("The platform returned an empty screen inventory.");
+        }
+
         try
         {
             IMonitor[] silkMonitors = [.. _getMonitors()];
@@ -116,6 +145,25 @@ public sealed class SilkMonitorService : ILibreMonitorService
         x = y = 0;
         return false;
     }
+
+    private static IReadOnlyList<NativeDesktopScreenInfo> GetAppKitScreens()
+        => global::ProGPU.Backend.NativeDesktopScreen.TryGetScreens(
+            global::ProGPU.Backend.NativeWindowKind.Cocoa,
+            out IReadOnlyList<NativeDesktopScreenInfo> screens) ? screens : [];
+
+    private static LibreMonitor ToMonitorInfo(NativeDesktopScreenInfo screen) => new(
+        $"display:{screen.Id}",
+        new LibreRectangle(screen.Position.X, screen.Position.Y, screen.Size.Width, screen.Size.Height),
+        new LibreRectangle(screen.WorkAreaPosition.X, screen.WorkAreaPosition.Y,
+            screen.WorkAreaSize.Width, screen.WorkAreaSize.Height),
+        screen.Scale,
+        screen.IsPrimary,
+        BitsPerPixel: 32,
+        DisplayName: screen.Name)
+    {
+        // Desktop coordinates are points, so the same scale leads from them to device pixels.
+        NativeCoordinateScale = screen.Scale
+    };
 
     public static LibreMonitor ToMonitorInfo(
         IMonitor monitor,

@@ -138,6 +138,48 @@ public sealed class SilkMonitorServiceTests
         Assert.Throws<PlatformNotSupportedException>(() => service.GetMonitors());
     }
 
+    [Fact]
+    public void GetMonitorsDoesNotAskSilkWhereThePlatformAnswersItself()
+    {
+        SilkMonitorService service = NativeService(
+            new(1, "Built-in", new(0, 0), new(1728, 1117), new(0, 33), new(1728, 1010), 2, true),
+            new(3, null, new(-1112, -10), new(1112, 834), new(-1100, 5), new(1100, 800), 1, false));
+
+        IReadOnlyList<LibreMonitor> monitors = service.GetMonitors();
+
+        Assert.Equal([
+            new("display:1", new(0, 0, 1728, 1117), new(0, 33, 1728, 1010), 2, true, 32, "Built-in") { NativeCoordinateScale = 2 },
+            new("display:3", new(-1112, -10, 1112, 834), new(-1100, 5, 1100, 800), 1, false) { NativeCoordinateScale = 1 },
+        ], monitors);
+        Assert.Equal(new LibreRectangle(0, 0, 1728, 1117),
+            LibreMonitorCoordinates.ToManaged(monitors[0], LibreWindowCoordinateMode.Logical).Bounds);
+        Assert.Equal("display:3", service.GetNearest(new(-500, 100, 50, 50)).Id);
+    }
+
+    [Fact]
+    public void GetMonitorsRejectsAnEmptyNativeInventory()
+        => Assert.Throws<PlatformNotSupportedException>(() => NativeService().GetMonitors());
+
+    [Fact]
+    public void TheDefaultServiceListsTheScreensOfMacOS()
+    {
+        if (!OperatingSystem.IsMacOS()
+            || !global::ProGPU.Backend.NativeDesktopScreen.TryGetScreens(global::ProGPU.Backend.NativeWindowKind.Cocoa, out var screens))
+        {
+            return;
+        }
+
+        Assert.Equal(
+            screens.Select(screen => ($"display:{screen.Id}", screen.Size.Width, screen.Size.Height, screen.Scale)),
+            new SilkMonitorService().GetMonitors().Select(m => (m.Id, m.Bounds.Width, m.Bounds.Height, m.DpiScale)));
+    }
+
+    private static SilkMonitorService NativeService(params global::ProGPU.Backend.NativeDesktopScreenInfo[] screens)
+        => new(
+            () => throw new InvalidOperationException("Silk was asked."),
+            () => throw new InvalidOperationException("Silk was asked."),
+            null, null, null, null, () => screens);
+
     private sealed class FakeMonitor : IMonitor
     {
         public FakeMonitor(string name, int index, Rectangle<int> bounds, VideoMode videoMode)
