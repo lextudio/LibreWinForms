@@ -24,6 +24,16 @@ public interface ILibreDispatcher
 }
 
 /// <summary>
+/// A dispatcher whose desktop can ask the whole application to quit (macOS: the Dock's Quit, log out,
+/// restart and shut down).
+/// </summary>
+public interface ILibreExitRequestSource
+{
+    /// <summary>Runs on the dispatcher thread during <see cref="ILibreDispatcher.Run"/>; returns false when a window refused.</summary>
+    Func<bool>? ExitRequested { get; set; }
+}
+
+/// <summary>
 /// Resolves the dispatcher scope owned by the calling UI thread. Backends that support only one UI
 /// thread can reject additional scopes explicitly; capable backends return an independent loop.
 /// </summary>

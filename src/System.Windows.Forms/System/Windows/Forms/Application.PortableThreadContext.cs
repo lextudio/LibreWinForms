@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 #if LIBREWINFORMS_PORTABLE
+using System.ComponentModel;
 using LibreWinForms.Platform;
 using Microsoft.Office;
 
@@ -31,6 +32,13 @@ public sealed partial class Application
             _idleHandler?.Invoke(Thread.CurrentThread, EventArgs.Empty);
         }
 
+        private static bool TryExit()
+        {
+            CancelEventArgs e = new();
+            Exit(e);
+            return !e.Cancel;
+        }
+
         protected override bool? GetMessageLoopInternal(bool mustBeActive, int loopCount)
             => loopCount > 0 ? true : null;
 
@@ -41,6 +49,11 @@ public sealed partial class Application
             switch (reason)
             {
                 case msoloop.Main:
+                    if (dispatcher is ILibreExitRequestSource exitSource)
+                    {
+                        exitSource.ExitRequested = TryExit;
+                    }
+
                     dispatcher.Run(CancellationToken.None);
                     break;
                 case msoloop.ModalAlert:

@@ -11,6 +11,36 @@ namespace LibreWinForms.ProGPU.Tests;
 [Collection(ProGpuDesktopCaptureCollection.Name)]
 public class ProGpuDispatcherTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ApplicationExitRequest_IsAnsweredFromTheLoop(bool accept)
+    {
+        using ProGpuDispatcher dispatcher = new();
+        List<bool> answers = [];
+        dispatcher.RequestApplicationExit(answers.Add).Should().BeFalse("nothing runs an application yet");
+
+        dispatcher.ExitRequested = () => accept;
+        dispatcher.RequestApplicationExit(answers.Add).Should().BeTrue();
+        answers.Should().BeEmpty("the request arrives inside native event dispatch");
+
+        dispatcher.PumpOnce();
+        answers.Should().Equal(accept);
+    }
+
+    [Fact]
+    public void ApplicationExitRequest_IsRefusedWhenClosingFails()
+    {
+        using ProGpuDispatcher dispatcher = new();
+        List<bool> answers = [];
+        dispatcher.ExitRequested = () => throw new InvalidOperationException("close failed");
+        dispatcher.RequestApplicationExit(answers.Add).Should().BeTrue();
+
+        Action pump = dispatcher.PumpOnce;
+        pump.Should().Throw<InvalidOperationException>().WithMessage("close failed");
+        answers.Should().Equal(false);
+    }
+
     [Fact]
     public void CreateServices_UsesTypedProGpuImplementations()
     {

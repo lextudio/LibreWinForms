@@ -366,7 +366,7 @@ internal sealed class SilkLibreWindow : ILibreWindow, ILibreModalWindow, IProGpu
             Size = new Vector2D<int>(Math.Max(1, nativeBounds.Width), Math.Max(1, nativeBounds.Height)),
             Position = new Vector2D<int>(nativeBounds.X, nativeBounds.Y),
             Title = options.Title,
-            WindowState = ToSilkWindowState(options.InitialState),
+            WindowState = NativeFullscreen.Resolve(ToSilkWindowState(options.InitialState)),
             TopMost = options.Options.HasFlag(LibreWindowOptions.TopMost),
             WindowBorder = ToSilkWindowBorder(ResolveBorder(options.Options)),
         };
@@ -536,7 +536,7 @@ internal sealed class SilkLibreWindow : ILibreWindow, ILibreModalWindow, IProGpu
         set
         {
             VerifyAccess();
-            _window.WindowState = ToSilkWindowState(value);
+            _window.WindowState = NativeFullscreen.Resolve(ToSilkWindowState(value));
         }
     }
 
