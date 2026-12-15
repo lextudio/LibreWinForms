@@ -4,6 +4,7 @@
 using System.Collections.Concurrent;
 using System.Runtime.ExceptionServices;
 using LibreWinForms.Platform;
+using ProGPU.Backend;
 using Silk.NET.Windowing;
 
 namespace LibreWinForms.ProGPU;
@@ -13,7 +14,7 @@ internal interface IProGpuLoopParticipant
     void Pump();
 }
 
-public sealed class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherProvider, IDisposable
+public sealed class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherProvider, ILibreExitRequestSource, IDisposable
 {
     private readonly int _threadId = Environment.CurrentManagedThreadId;
     private readonly ProGpuDispatcher _provider;
@@ -24,6 +25,8 @@ public sealed class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherP
     private readonly List<IProGpuLoopParticipant> _participants = [];
     private readonly NativeWindowRetirementQueue _nativeRetirements;
     private volatile bool _exitRequested;
+    private bool _running;
+    private bool _quitHandlerAttached;
     private bool _disposed;
 
     public ProGpuDispatcher() : this(new NativeWindowRetirementQueue())
@@ -128,7 +131,66 @@ public sealed class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherP
     {
         VerifyAccess();
         _exitRequested = false;
-        RunNested(() => !_exitRequested, cancellationToken);
+        bool outermost = !_running;
+        _running = true;
+        try
+        {
+            RunNested(() => !_exitRequested, cancellationToken);
+        }
+        finally
+        {
+            if (outermost)
+            {
+                _running = false;
+                DetachQuitHandler();
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public Func<bool>? ExitRequested { get; set; }
+
+    /// <summary>
+    /// Only while this dispatcher runs the application: hosted inside WPF, the quit request is WPF's.
+    /// Waits for the first window because creating it is what starts AppKit.
+    /// </summary>
+    private void AttachQuitHandler(bool hasWindow)
+    {
+        if (_running && hasWindow && !_quitHandlerAttached && ExitRequested is not null)
+        {
+            _quitHandlerAttached = NativeApplicationQuit.TrySetHandler(RequestApplicationExit);
+        }
+    }
+
+    private void DetachQuitHandler()
+    {
+        if (_quitHandlerAttached)
+        {
+            _quitHandlerAttached = false;
+            NativeApplicationQuit.TrySetHandler(null);
+        }
+    }
+
+    internal bool RequestApplicationExit(Action<bool> complete)
+    {
+        if (_disposed || ExitRequested is not { } exitRequested)
+        {
+            return false;
+        }
+
+        Post(() =>
+        {
+            bool accepted = false;
+            try
+            {
+                accepted = exitRequested();
+            }
+            finally
+            {
+                complete(accepted);
+            }
+        });
+        return true;
     }
 
     public void RunNested(Func<bool> continueCondition, CancellationToken cancellationToken)
@@ -228,6 +290,7 @@ public sealed class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherP
                 participants = [.. _participants];
             }
 
+            AttachQuitHandler(participants.Length > 0);
             foreach (IProGpuLoopParticipant participant in participants)
             {
                 participant.Pump();
