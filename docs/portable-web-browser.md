@@ -1,0 +1,78 @@
+# Portable WebBrowser
+
+Outside Windows there is no Internet Explorer to host as an ActiveX control, so the portable `WebBrowser` shows its
+pages in a web view of the system and reaches the document through scripts.
+
+## Structure
+
+- `WebBrowser.Portable.cs` and the `Html*.Portable.cs` files beside it replace `WebBrowser.cs`, `HtmlDocument.cs`,
+  `HtmlElement.cs`, `HtmlWindow.cs`, `HtmlHistory.cs`, the two collections, `HtmlElementEventArgs.cs` and the COM
+  shims, which the portable build does not compile (`System.Windows.Forms.csproj`). The public members are the same.
+- `WebBrowserBase` stays the base class. Its ActiveX state never leaves `Passive`: `TransitionUpTo`, `TransitionDownTo`
+  and its `WndProc` do nothing of their own in the portable build.
+- `System.Windows.Forms` sees the web view only as `ILibreWebBrowser` (`LibreWinForms.Platform`, `WebBrowser.cs`).
+  LibreWinForms has no browser of its own: an application registers one with `LibreWebBrowsers.Register` before it
+  creates the control, for example `LeXtudio.Web.WebView2.WinForms.WebBrowserOnCore.Register()`. Without one the
+  control stays empty and its members give empty values.
+- The web view is a native view in the window of the form (`LibreNativeViews`), not a control: it lies above
+  everything the form draws, and the control moves it when the control or one of its ancestors moves, resizes, hides
+  or changes its parent.
+- `WebScript.cs` holds two scripts that run in every document before its own. One makes `window.external` the
+  `ObjectForScripting`: a call goes through `prompt()`, the one way a page can wait for the application. The other
+  gives the elements of the document numbers, by which `HtmlElement` names them, and posts the events that the
+  application listens to.
+
+## What works
+
+- Navigation: `Url`, the `Navigate` overloads with posted data and headers, `GoBack`, `GoForward`, `Refresh`, `Stop`,
+  `DocumentText`, `DocumentStream`, `AllowNavigation`, and the events `Navigating` (which can cancel), `Navigated`,
+  `DocumentCompleted`, `DocumentTitleChanged`, `CanGoBackChanged`, `CanGoForwardChanged`, `EncryptionLevelChanged`
+  and `NewWindow`. `ProgressChanged` is raised when a navigation starts and when it ends.
+- State: `DocumentTitle`, `DocumentType`, `ReadyState`, `IsBusy`, `IsOffline`, `CanGoBack`, `CanGoForward`, `Version`
+  (of the browser engine), `EncryptionLevel` (`Bit128` for https, as the strength is not known).
+- `IsWebBrowserContextMenuEnabled` and `ScrollBarsEnabled`, applied to each document when it has loaded. Without
+  scroll bars the document hides what overflows; what the page had set for that comes back with them.
+- `ObjectForScripting`: public methods, properties and fields, with strings, numbers, booleans and null.
+- `HtmlDocument`, `HtmlElement`, `HtmlWindow` and `HtmlHistory`: reading and changing the document, `InvokeScript`,
+  `InvokeMember`, `ExecCommand`, and the events of elements, the document and the window.
+- `HtmlWindow.Alert`, `Confirm` and `Prompt`, and the same calls of a page, as dialogs of the application.
+
+## Differences
+
+- Every member of the `Html*` classes runs a script in the page and waits for it. While a script of the page waits
+  for the application (inside a call of `window.external` or a script dialog) no other script can run: the members
+  give empty values and change nothing. The same holds for an element or document that is gone.
+- Event handlers run after the page has gone on, so `HtmlElementEventArgs.ReturnValue` and `BubbleEvent` cannot stop
+  what the page does. Listeners end with the document they were added to.
+- `HtmlElementCollection` holds the elements as they were when it was read.
+- A new window that a page asks for, `Navigate` with `newWindow`, and the target `_blank` open in the browser of the
+  system. A named target is passed to the page (`window.open`), without posted data or headers.
+- `HtmlHistory.Go(string)` navigates to the address.
+- An address given as text is completed as Internet Explorer read it: a full path becomes a `file:` address, and a
+  text without a scheme is taken for a host and gets `http://`.
+- The web view is not clipped by the control's ancestors: a WebBrowser that a scrolling or smaller container shows
+  only in part still covers its whole rectangle in the window.
+- The control does not take the keyboard focus of Windows Forms (`CanSelect` is false): the web view takes the
+  keyboard from the system when the user clicks into it, and Tab moves neither into nor out of it.
+- `HtmlDocument.GetElementFromPoint` and the mouse positions of events count in the units of the page.
+
+## No effect: marked obsolete
+
+These members are there so that code compiles, do nothing, and carry `[Obsolete]` so that the compiler says so.
+
+- `WebBrowser`: `AllowWebBrowserDrop`, `ScriptErrorsSuppressed`, `WebBrowserShortcutsEnabled`, `StatusText` and
+  `StatusTextChanged`, `FileDownload`, `GoHome`, `GoSearch`, `Print`, `ShowPageSetupDialog`, `ShowPrintDialog`,
+  `ShowPrintPreviewDialog`, `ShowPropertiesDialog`, `ShowSaveAsDialog`.
+- `WebBrowserBase.ActiveXInstance` (always null). `AttachInterfaces`, `DetachInterfaces`, `CreateSink`, `DetachSink`
+  and `CreateWebBrowserSiteBase` are never called.
+- The COM objects `HtmlDocument.DomDocument`, `HtmlElement.DomElement`, `HtmlWindow.DomWindow` and
+  `HtmlHistory.DomHistory` are placeholders.
+- `HtmlDocument`: the setter of `Encoding`, the event `Stop`.
+- `HtmlWindow`: `Frames` (empty) and the indexers of `HtmlWindowCollection`, `Opener`, `WindowFrameElement`,
+  `IsClosed`, `Close`, `MoveTo`, `ResizeTo`, the setter of `Size`, `Open` and `OpenNew`.
+- `HtmlElementEventArgs`: the setters of `ReturnValue` and `BubbleEvent`.
+
+## Tests
+
+`CanonicalWebBrowserTests` runs the control against a web view that the test plays, in the ordinary source lane
+(`--filter-method '*PortableWebBrowser*'`). A real web view is tried by `samples/WinFormsProbe` of WebView2 Core.
