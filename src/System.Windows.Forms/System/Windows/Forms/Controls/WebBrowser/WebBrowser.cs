@@ -44,6 +44,9 @@ public partial class WebBrowser : WebBrowserBase
     private bool _isBusy;
     private bool _hasDocument;
     private bool _isShown;
+    private bool _isPlaced; // in a shown form, though maybe clipped out of sight by its containers
+    private LibreWebBrowserFocus _focusReason; // while the control is selected
+    private LibreWebBrowserFocus? _pendingFocus; // the control got the focus while its view was not shown
     private int _generation;
 
     public WebBrowser()
@@ -523,6 +526,48 @@ public partial class WebBrowser : WebBrowserBase
 
     protected override void WndProc(ref Message m) => base.WndProc(ref m);
 
+    // The web view takes the focus with the control, and from where: Tab, Shift+Tab, or anything else. As a child
+    // window of Windows, a control that its containers have scrolled out of sight can take it too.
+    internal override bool CanSelectCore() => _view is not null && _isPlaced && base.CanSelectCore();
+
+    protected override void Select(bool directed, bool forward)
+    {
+        _focusReason = !directed ? LibreWebBrowserFocus.Programmatic : forward ? LibreWebBrowserFocus.Next : LibreWebBrowserFocus.Previous;
+        try
+        {
+            base.Select(directed, forward);
+        }
+        finally
+        {
+            _focusReason = LibreWebBrowserFocus.Programmatic;
+        }
+    }
+
+    protected override void OnGotFocus(EventArgs e)
+    {
+        base.OnGotFocus(e);
+        if (_view is not { HasFocus: false } view)
+        {
+            return;
+        }
+
+        if (_isShown)
+        {
+            view.Focus(_focusReason);
+        }
+        else
+        {
+            _pendingFocus = _focusReason; // for when it shows, for example scrolled into view by its container
+        }
+    }
+
+    protected override void OnLostFocus(EventArgs e)
+    {
+        base.OnLostFocus(e);
+        _pendingFocus = null;
+        _view?.ReleaseFocus();
+    }
+
     protected override void OnParentChanged(EventArgs e)
     {
         base.OnParentChanged(e);
@@ -830,10 +875,30 @@ public partial class WebBrowser : WebBrowserBase
             isPlaced = ancestor.Visible;
         }
 
-        if (isPlaced && TopLevelControl is Form form)
+        // As a window of Windows is clipped by the windows it lies in, the view is clipped by the containers.
+        Rectangle bounds = Rectangle.Empty, clip = Rectangle.Empty;
+        if (isPlaced && TopLevelControl is Form top)
+        {
+            bounds = top.RectangleToClient(RectangleToScreen(ClientRectangle));
+            clip = new Rectangle(Point.Empty, top.ClientSize);
+            for (Control? ancestor = Parent; ancestor is not null && ancestor != top; ancestor = ancestor.Parent)
+            {
+                clip.Intersect(top.RectangleToClient(ancestor.RectangleToScreen(ancestor.ClientRectangle)));
+            }
+
+            clip.Intersect(bounds);
+        }
+
+        _isPlaced = isPlaced;
+        if (isPlaced && clip.Width > 0 && clip.Height > 0 && TopLevelControl is Form form)
         {
             _isShown = true;
-            _view.Show(form.Handle, form.RectangleToClient(RectangleToScreen(ClientRectangle)), form.ClientSize);
+            _view.Show(form.Handle, bounds, clip, form.ClientSize);
+            if (_pendingFocus is { } reason && Focused && !_view.HasFocus)
+            {
+                _pendingFocus = null;
+                _view.Focus(reason);
+            }
         }
         else if (_isShown)
         {
@@ -926,6 +991,26 @@ public partial class WebBrowser : WebBrowserBase
             owner._isBusy = true;
             owner.OnProgressChanged(new WebBrowserProgressChangedEventArgs(0, ProgressMaximum));
             return true;
+        }
+
+        public void GotFocus()
+        {
+            if (!owner.Focused && owner.CanFocus)
+            {
+                owner.Focus();
+            }
+        }
+
+        public bool MoveFocus(bool forward)
+        {
+            // On to the control after or before this one in the tab order of the form, as Tab does there.
+            if (owner.TopLevelControl is not { } top || !owner.Focused)
+            {
+                return false;
+            }
+
+            top.SelectNextControl(owner, forward, tabStopOnly: true, nested: true, wrap: true);
+            return !owner.Focused;
         }
 
         public void Navigated(string url)

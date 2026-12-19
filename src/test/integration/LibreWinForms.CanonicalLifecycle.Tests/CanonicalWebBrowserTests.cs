@@ -328,11 +328,22 @@ public partial class CanonicalLifecycleTests
         view.Place.Should().BeNull();
 
         form.Show();
-        view.Place.Should().Be((form.Handle, new Rectangle(25, 40, 200, 100), form.ClientSize));
+        view.Place.Should().Be((form.Handle, new Rectangle(25, 40, 200, 100), new Rectangle(25, 40, 200, 100), form.ClientSize));
         panel.Left = 40;
-        view.Place.Should().Be((form.Handle, new Rectangle(45, 40, 200, 100), form.ClientSize));
+        view.Place.Should().Be((form.Handle, new Rectangle(45, 40, 200, 100), new Rectangle(45, 40, 200, 100), form.ClientSize));
         browser.Size = new Size(120, 80);
-        view.Place.Should().Be((form.Handle, new Rectangle(45, 40, 120, 80), form.ClientSize));
+        view.Place.Should().Be((form.Handle, new Rectangle(45, 40, 120, 80), new Rectangle(45, 40, 120, 80), form.ClientSize));
+
+        // The containers clip the view, as the windows of Windows clip a child window.
+        browser.Bounds = new Rectangle(250, 150, 200, 100);
+        view.Place.Should().Be((form.Handle, new Rectangle(290, 180, 200, 100), new Rectangle(290, 180, 50, 50), form.ClientSize));
+        browser.Bounds = new Rectangle(-50, -20, 120, 80);
+        view.Place.Should().Be((form.Handle, new Rectangle(-10, 10, 120, 80), new Rectangle(40, 30, 70, 60), form.ClientSize));
+        browser.Location = new Point(400, 10);
+        view.Place.Should().BeNull("nothing of it is inside its container");
+        browser.CanSelect.Should().BeTrue("a child window that its container hides can still take the focus");
+        browser.Bounds = new Rectangle(5, 10, 120, 80);
+        view.Place.Should().NotBeNull();
 
         panel.Visible = false;
         view.Place.Should().BeNull();
@@ -340,6 +351,70 @@ public partial class CanonicalLifecycleTests
         view.Place.Should().NotBeNull();
         panel.Controls.Remove(browser);
         view.Place.Should().BeNull();
+    }
+
+    [Fact]
+    public void PortableWebBrowserTakesPartInTheFocusOfItsForm()
+    {
+        HeadlessPlatform platform = UseHeadlessPlatform(autoCloseWindows: false);
+        FakeWebBrowserService service = new();
+        using IDisposable registration = LibreWebBrowsers.Register(service);
+        using Form form = new() { ClientSize = new Size(400, 300), ShowIcon = false };
+        using TextBox before = new() { Bounds = new Rectangle(5, 5, 100, 20), TabIndex = 0 };
+        using WebBrowser browser = new() { Bounds = new Rectangle(5, 30, 200, 100), TabIndex = 1 };
+        using Button after = new() { Bounds = new Rectangle(5, 140, 100, 25), TabIndex = 2 };
+        FakeWebView view = service.Views[0];
+        browser.CanSelect.Should().BeFalse("its web view is not shown yet");
+        form.Controls.AddRange(before, browser, after);
+        form.ActiveControl = before;
+        form.Show();
+        platform.SendInput(LibreInputEventKind.FocusGained);
+        browser.CanSelect.Should().BeTrue();
+        before.Focused.Should().BeTrue();
+
+        // Tab and Shift+Tab bring the focus to the first and the last element of the page.
+        platform.SendInput(LibreInputEventKind.KeyDown, key: LibreKey.Tab);
+        browser.Focused.Should().BeTrue();
+        view.Focuses.Should().Equal(LibreWebBrowserFocus.Next);
+
+        // Out of the page, forward: the next control takes the focus, and the keyboard goes back to the window.
+        view.Client.MoveFocus(forward: true).Should().BeTrue();
+        after.Focused.Should().BeTrue();
+        view.Releases.Should().Be(1);
+        platform.SendInput(LibreInputEventKind.KeyDown, modifiers: LibreInputModifiers.Shift, key: LibreKey.Tab);
+        browser.Focused.Should().BeTrue();
+        view.Focuses.Should().Equal(LibreWebBrowserFocus.Next, LibreWebBrowserFocus.Previous);
+        view.Client.MoveFocus(forward: false).Should().BeTrue();
+        before.Focused.Should().BeTrue();
+
+        // A click into the page: the control takes the focus, and the page keeps what was clicked.
+        view.HasFocus = true;
+        view.Client.GotFocus();
+        browser.Focused.Should().BeTrue();
+        view.Focuses.Should().HaveCount(2);
+
+        // Code gives the focus back: the page gets its element again.
+        after.Focus();
+        view.HasFocus.Should().BeFalse();
+        browser.Focus().Should().BeTrue();
+        view.Focuses[^1].Should().Be(LibreWebBrowserFocus.Programmatic);
+
+        // Scrolled out of sight: Tab still comes to the control, and the page gets the keyboard once it shows.
+        after.Focus();
+        before.Focus();
+        browser.Top = 400;
+        view.Place.Should().BeNull();
+        int focuses = view.Focuses.Count;
+        platform.SendInput(LibreInputEventKind.KeyDown, key: LibreKey.Tab);
+        browser.Focused.Should().BeTrue();
+        view.Focuses.Should().HaveCount(focuses, "nothing of the view shows yet");
+        browser.Top = 30;
+        view.Focuses.Should().HaveCount(focuses + 1).And.EndWith(LibreWebBrowserFocus.Next);
+
+        // The only control that takes the focus: the page goes round itself.
+        before.Enabled = after.Enabled = false;
+        view.Client.MoveFocus(forward: true).Should().BeFalse();
+        browser.Focused.Should().BeTrue();
     }
 
     public sealed class WebBrowserScriptingTarget
@@ -376,7 +451,13 @@ public partial class CanonicalLifecycleTests
 
         public Func<string, string?> Answer { get; set; } = static _ => null;
 
-        public (nint Window, Rectangle Bounds, Size Client)? Place { get; private set; }
+        public (nint Window, Rectangle Bounds, Rectangle Clip, Size Client)? Place { get; private set; }
+
+        public bool HasFocus { get; set; }
+
+        public List<LibreWebBrowserFocus> Focuses { get; } = [];
+
+        public int Releases { get; private set; }
 
         public string? Html { get; private set; }
 
@@ -412,9 +493,21 @@ public partial class CanonicalLifecycleTests
             return Answer(script);
         }
 
-        public void Show(nint windowHandle, Rectangle bounds, Size client) => Place = (windowHandle, bounds, client);
+        public void Show(nint windowHandle, Rectangle bounds, Rectangle clip, Size client) => Place = (windowHandle, bounds, clip, client);
 
         public void Hide() => Place = null;
+
+        public void Focus(LibreWebBrowserFocus reason)
+        {
+            Focuses.Add(reason);
+            HasFocus = true;
+        }
+
+        public void ReleaseFocus()
+        {
+            Releases++;
+            HasFocus = false;
+        }
 
         public void Dispose() => Calls.Add("dispose");
     }

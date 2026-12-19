@@ -16,7 +16,16 @@ scripts. The sources that drove the COM browser (the event sink, the site, the `
   control stays empty and its members give empty values.
 - The web view is a native view in the window of the form (`LibreNativeViews`), not a control: it lies above
   everything the form draws, and the control moves it when the control or one of its ancestors moves, resizes, hides
-  or changes its parent.
+  or changes its parent. As a child window of Windows is clipped by the windows it lies in, the view is clipped by the
+  client areas of the control's containers (`ILibreWebBrowser.Show` takes that clip); nothing of it shows while none of
+  it is inside them. It keeps its place in the Tab order then, as such a child window does; the page gets the
+  keyboard once the view shows again.
+- The focus works as with a child window: the control is in the Tab order of the form once its view is shown. Tab
+  and Shift+Tab into it give the focus to the first and the last element of the page (`Select` tells which), other
+  ways in give the page back the element it had, and a click into the page gives the control the focus
+  (`ILibreWebBrowserClient.GotFocus`). Tab past the last element or Shift+Tab before the first moves on to the next
+  control of the form (`ILibreWebBrowserClient.MoveFocus`), or round the page when there is none. When another
+  control takes the focus, the keyboard goes back to the window (`ILibreWebBrowser.ReleaseFocus`).
 - `WebScript.cs` holds two scripts that run in every document before its own. One makes `window.external` the
   `ObjectForScripting`: a call goes through `prompt()`, the one way a page can wait for the application. The other
   gives the elements of the document numbers, by which `HtmlElement` names them, and posts the events that the
@@ -50,10 +59,8 @@ scripts. The sources that drove the COM browser (the event sink, the site, the `
 - `HtmlHistory.Go(string)` navigates to the address.
 - An address given as text is completed as Internet Explorer read it: a full path becomes a `file:` address, and a
   text without a scheme is taken for a host and gets `http://`.
-- The web view is not clipped by the control's ancestors: a WebBrowser that a scrolling or smaller container shows
-  only in part still covers its whole rectangle in the window.
-- The control does not take the keyboard focus of Windows Forms (`CanSelect` is false): the web view takes the
-  keyboard from the system when the user clicks into it, and Tab moves neither into nor out of it.
+- Controls of the form never lie above the web view, even where they come later in the z-order: only the
+  containers of the control clip it.
 - `HtmlDocument.GetElementFromPoint` and the mouse positions of events count in the units of the page.
 
 ## No effect: marked obsolete
@@ -76,4 +83,5 @@ These members are there so that code compiles, do nothing, and carry `[Obsolete]
 ## Tests
 
 `CanonicalWebBrowserTests` runs the control against a web view that the test plays, in the ordinary source lane
-(`--filter-method '*PortableWebBrowser*'`). A real web view is tried by `samples/WinFormsProbe` of WebView2 Core.
+(`--filter-method '*PortableWebBrowser*'`), the Tab order with the headless platform's keys. A real web view is tried
+by `samples/WinFormsProbe` of WebView2 Core, with Tab, Shift+Tab and clicks sent through the system's event queue.
