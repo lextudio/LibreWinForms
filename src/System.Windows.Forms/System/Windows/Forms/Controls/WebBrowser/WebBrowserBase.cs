@@ -88,8 +88,8 @@ public partial class WebBrowserBase : Control
         // Nothing: the page decides its own direction.
     }
 
-    // The web view takes the keyboard from the system, not from Windows Forms.
-    internal override bool CanSelectCore() => false;
+    // WebBrowser decides: its web view takes the focus once it is shown.
+    internal override bool CanSelectCore() => base.CanSelectCore();
 
     internal override bool AllowsKeyboardToolTip() => false;
 

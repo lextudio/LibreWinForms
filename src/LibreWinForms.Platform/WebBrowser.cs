@@ -49,6 +49,26 @@ public interface ILibreWebBrowserClient
 
     /// <summary>The answer to a script's <c>prompt</c>, or null for none. The script waits for it.</summary>
     string? Prompt(string message, string defaultText);
+
+    /// <summary>The user put the keyboard into the web view (a click): the control takes the focus of the form.</summary>
+    void GotFocus();
+
+    /// <summary>The user tabbed out of the page, forward or backward.</summary>
+    /// <returns>True when the focus has moved to another control; otherwise the view keeps it.</returns>
+    bool MoveFocus(bool forward);
+}
+
+/// <summary>How the keyboard focus comes to a web view.</summary>
+public enum LibreWebBrowserFocus
+{
+    /// <summary>Code or the system gave it: the element that had it in the page gets it again.</summary>
+    Programmatic,
+
+    /// <summary>Tab: the first element of the page gets it.</summary>
+    Next,
+
+    /// <summary>Shift+Tab: the last element of the page gets it.</summary>
+    Previous,
 }
 
 /// <summary>One web view. Calls made before it is first shown wait until then.</summary>
@@ -87,11 +107,21 @@ public interface ILibreWebBrowser : IDisposable
 
     /// <summary>
     /// Shows the view in the top-level window with the given handle. <paramref name="bounds"/> lie in the client
-    /// area of that window, whose size is <paramref name="client"/>.
+    /// area of that window, whose size is <paramref name="client"/>; only the part inside <paramref name="clip"/> (the
+    /// containers of the control) is drawn and takes input.
     /// </summary>
-    void Show(nint windowHandle, Rectangle bounds, Size client);
+    void Show(nint windowHandle, Rectangle bounds, Rectangle clip, Size client);
 
     void Hide();
+
+    /// <summary>Whether the view has the keyboard.</summary>
+    bool HasFocus { get; }
+
+    /// <summary>Gives the view the keyboard.</summary>
+    void Focus(LibreWebBrowserFocus reason);
+
+    /// <summary>Gives the keyboard back to the window when the view has it: another control has the focus now.</summary>
+    void ReleaseFocus();
 }
 
 /// <summary>The browser that <c>WebBrowser</c> controls use.</summary>
