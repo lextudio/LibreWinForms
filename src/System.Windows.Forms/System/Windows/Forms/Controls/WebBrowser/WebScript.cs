@@ -1,7 +1,6 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
-#if LIBREWINFORMS_PORTABLE
 #nullable disable
 
 using System.Globalization;
@@ -13,7 +12,7 @@ using System.Text.Json;
 namespace System.Windows.Forms
 {
     /// <summary>
-    /// Carries calls between an application and the scripts of a page as JSON, for the WebBrowser outside Windows. Values are strings, numbers,
+    /// Carries calls between an application and the scripts of a page as JSON, for the WebBrowser control. Values are strings, numbers,
     /// booleans and null. What COM does on Windows sets the rules: whole numbers arrive as Int32, undefined as null and null as DBNull; names of
     /// members are not case-sensitive, and arguments are converted to the types of the parameters.
     /// </summary>
@@ -417,4 +416,3 @@ namespace System.Windows.Forms
         }
     }
 }
-#endif
