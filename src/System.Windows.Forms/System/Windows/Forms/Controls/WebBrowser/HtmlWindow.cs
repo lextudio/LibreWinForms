@@ -1,480 +1,190 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Drawing;
-using Windows.Win32.System.Com;
-using Windows.Win32.System.Variant;
-using Windows.Win32.Web.MsHtml;
 
 namespace System.Windows.Forms;
 
-public sealed unsafe partial class HtmlWindow
+/// <summary>
+///  The window of a page: the one the control shows. Frames and other windows cannot be reached.
+/// </summary>
+public sealed class HtmlWindow
 {
-    internal static readonly object s_eventError = new();
-    internal static readonly object s_eventGotFocus = new();
-    internal static readonly object s_eventLoad = new();
-    internal static readonly object s_eventLostFocus = new();
-    internal static readonly object s_eventResize = new();
-    internal static readonly object s_eventScroll = new();
-    internal static readonly object s_eventUnload = new();
+    private const int Self = -2; // the number of the window for event listeners
 
-    private readonly HtmlShimManager _shimManager;
-    private readonly AgileComPointer<IHTMLWindow2> _htmlWindow2;
-    private readonly int _hashCode;
+    private readonly WebBrowser _browser;
+    private readonly int _generation;
+    private readonly object _placeholder = new();
 
-    internal HtmlWindow(HtmlShimManager shimManager, IHTMLWindow2* window)
+    internal HtmlWindow(WebBrowser browser, int generation)
     {
-#if DEBUG
-        _htmlWindow2 = new(window, takeOwnership: true, trackDisposal: false);
-#else
-        _htmlWindow2 = new(window, takeOwnership: true);
-#endif
-        Debug.Assert(NativeHtmlWindow is not null, "The window object should implement IHTMLWindow2");
-        using var scope = _htmlWindow2.GetInterface<IUnknown>();
-        _hashCode = HashCode.Combine((nint)scope.Value);
-
-        _shimManager = shimManager;
+        _browser = browser;
+        _generation = generation;
     }
 
-    internal AgileComPointer<IHTMLWindow2> NativeHtmlWindow => _htmlWindow2;
+    public HtmlDocument? Document => _browser.Document is { } document && document.IsOf(_browser, _generation) ? document : null;
 
-    /// <summary>
-    ///  Helper method to get IHTMLWindowX interface of interest. Throws if failure occurs.
-    /// </summary>
-    private ComScope<T> GetHtmlWindow<T>() where T : unmanaged, IComIID
-    {
-        using var htmlWindow2 = NativeHtmlWindow.GetInterface();
-        var scope = htmlWindow2.TryQuery<T>(out HRESULT hr);
-        hr.ThrowOnFailure();
-        return scope;
-    }
+    [Obsolete(WebBrowser.NoObject)]
+    public object DomWindow => _placeholder;
 
-    private HtmlShimManager ShimManager => _shimManager;
+    [Obsolete(WebBrowser.NoEffect)]
+    public HtmlWindowCollection? Frames => new();
 
-    private HtmlWindowShim WindowShim
-    {
-        get
-        {
-            HtmlWindowShim? shim = ShimManager.GetWindowShim(this);
-            if (shim is null)
-            {
-                _shimManager.AddWindowShim(this);
-                shim = ShimManager.GetWindowShim(this);
-            }
+    public HtmlHistory? History => new(_browser, _generation);
 
-            return shim!;
-        }
-    }
+    [Obsolete(WebBrowser.NoEffect)]
+    public bool IsClosed => false;
 
-    public HtmlDocument? Document
-    {
-        get
-        {
-            using var htmlWindow = NativeHtmlWindow.GetInterface();
-            using ComScope<IHTMLDocument2> htmlDoc2 = new(null);
-            htmlWindow.Value->get_document(htmlDoc2).ThrowOnFailure();
-            if (htmlDoc2.IsNull)
-            {
-                return null;
-            }
-
-            using var htmlDoc = htmlDoc2.TryQuery<IHTMLDocument>(out HRESULT hr);
-            return hr.Succeeded ? new HtmlDocument(ShimManager, htmlDoc) : null;
-        }
-    }
-
-    public object DomWindow => NativeHtmlWindow.GetManagedObject();
-
-    public HtmlWindowCollection? Frames
-    {
-        get
-        {
-            using var htmlWindow = NativeHtmlWindow.GetInterface();
-            IHTMLFramesCollection2* iHTMLFramesCollection2;
-            htmlWindow.Value->get_frames(&iHTMLFramesCollection2).ThrowOnFailure();
-            return iHTMLFramesCollection2 is not null ? new HtmlWindowCollection(ShimManager, iHTMLFramesCollection2) : null;
-        }
-    }
-
-    public HtmlHistory? History
-    {
-        get
-        {
-            using var htmlWindow = NativeHtmlWindow.GetInterface();
-            IOmHistory* iOmHistory;
-            htmlWindow.Value->get_history(&iOmHistory).ThrowOnFailure();
-            return iOmHistory is not null ? new HtmlHistory(iOmHistory) : null;
-        }
-    }
-
-    public bool IsClosed
-    {
-        get
-        {
-            using var htmlWindow = NativeHtmlWindow.GetInterface();
-            VARIANT_BOOL closed;
-            htmlWindow.Value->get_closed(&closed).ThrowOnFailure();
-            return closed;
-        }
-    }
-
-    /// <summary>
-    ///  Name of the NativeHtmlWindow
-    /// </summary>
     public string Name
     {
-        get
-        {
-            using var htmlWindow = NativeHtmlWindow.GetInterface();
-            using BSTR name = default;
-            htmlWindow.Value->get_name(&name).ThrowOnFailure();
-            return name.ToString();
-        }
-        set
-        {
-            using var htmlWindow = NativeHtmlWindow.GetInterface();
-            using BSTR newValue = new(value);
-            htmlWindow.Value->put_name(newValue).ThrowOnFailure();
-        }
+        get => _browser.ScriptText(_generation, "window.name");
+        set => _browser.Run(_generation, $"window.name = {WebScript.Quote(value)};");
     }
 
-    public HtmlWindow? Opener
-    {
-        get
-        {
-            using var htmlWindow = NativeHtmlWindow.GetInterface();
-            VARIANT variantDispatch = default;
-            htmlWindow.Value->get_opener(&variantDispatch).ThrowOnFailure();
-            using ComScope<IDispatch> dispatch = new(variantDispatch.data.pdispVal);
-            IHTMLWindow2* htmlWindow2;
-            return !dispatch.IsNull && dispatch.Value->QueryInterface(IID.Get<IHTMLWindow2>(), (void**)&htmlWindow2).Succeeded
-                ? new HtmlWindow(ShimManager, htmlWindow2)
-                : null;
-        }
-    }
+    [Obsolete(WebBrowser.NoEffect)]
+    public HtmlWindow? Opener => null;
 
-    public HtmlWindow? Parent
-    {
-        get
-        {
-            using var htmlWindow = NativeHtmlWindow.GetInterface();
-            IHTMLWindow2* iHTMLWindow2;
-            htmlWindow.Value->get_parent(&iHTMLWindow2).ThrowOnFailure();
-            return (iHTMLWindow2 is not null) ? new HtmlWindow(ShimManager, iHTMLWindow2) : null;
-        }
-    }
+    /// <summary>The window itself: it is the top one.</summary>
+    public HtmlWindow? Parent => this;
 
-    public Point Position
-    {
-        get
-        {
-            using var htmlWindow3 = GetHtmlWindow<IHTMLWindow3>();
-            int x;
-            int y;
-            htmlWindow3.Value->get_screenLeft(&x).ThrowOnFailure();
-            htmlWindow3.Value->get_screenTop(&y).ThrowOnFailure();
-            return new(x, y);
-        }
-    }
+    /// <summary>The place of the window that holds the page on the screen, as the page sees it.</summary>
+    public Point Position => new(_browser.ScriptNumber(_generation, "window.screenX"), _browser.ScriptNumber(_generation, "window.screenY"));
 
-    /// <summary>
-    ///  Gets or sets size for the window
-    /// </summary>
+    /// <summary>The size of the page's view. It follows the control and cannot be set.</summary>
     public Size Size
     {
-        get
-        {
-            using var htmlWindow = NativeHtmlWindow.GetInterface();
-            using ComScope<IHTMLDocument2> htmlDoc2 = new(null);
-            htmlWindow.Value->get_document(htmlDoc2).ThrowOnFailure();
-            using ComScope<IHTMLElement> bodyElement = new(null);
-            htmlDoc2.Value->get_body(bodyElement).ThrowOnFailure();
-
-            int offsetWidth;
-            int offsetHeight;
-            bodyElement.Value->get_offsetWidth(&offsetWidth).ThrowOnFailure();
-            bodyElement.Value->get_offsetHeight(&offsetHeight).ThrowOnFailure();
-            return new(offsetWidth, offsetHeight);
-        }
+        get => new(_browser.ScriptNumber(_generation, "window.innerWidth"), _browser.ScriptNumber(_generation, "window.innerHeight"));
+        [Obsolete(WebBrowser.NoEffect)]
         set
         {
-            ResizeTo(value.Width, value.Height);
         }
     }
 
     public string StatusBarText
     {
-        get
-        {
-            using var htmlWindow = NativeHtmlWindow.GetInterface();
-            using BSTR status = default;
-            htmlWindow.Value->get_status(&status).ThrowOnFailure();
-            return status.ToString();
-        }
-        set
-        {
-            using var htmlWindow = NativeHtmlWindow.GetInterface();
-            using BSTR newValue = new(value);
-            htmlWindow.Value->put_status(newValue).ThrowOnFailure();
-        }
+        get => _browser.ScriptText(_generation, "window.status");
+        set => _browser.Run(_generation, $"window.status = {WebScript.Quote(value)};");
     }
 
-    public Uri? Url
-    {
-        get
-        {
-            using var htmlWindow = NativeHtmlWindow.GetInterface();
-            using ComScope<IHTMLLocation> location = new(null);
-            htmlWindow.Value->get_location(location).ThrowOnFailure();
-            if (location.IsNull)
-            {
-                return null;
-            }
+    public Uri? Url => Uri.TryCreate(_browser.ScriptText(_generation, "location.href"), UriKind.Absolute, out Uri? url) ? url : null;
 
-            using BSTR href = default;
-            location.Value->get_href(&href).ThrowOnFailure();
-            string hrefString = href.ToString();
-            return string.IsNullOrEmpty(hrefString) ? null : new(hrefString);
-        }
-    }
+    [Obsolete(WebBrowser.NoEffect)]
+    public HtmlElement? WindowFrameElement => null;
 
-    public HtmlElement? WindowFrameElement
-    {
-        get
-        {
-            using var htmlWindow4 = GetHtmlWindow<IHTMLWindow4>();
-            using ComScope<IHTMLFrameBase> htmlFrameBase = new(null);
-            htmlWindow4.Value->get_frameElement(htmlFrameBase).ThrowOnFailure();
-            IHTMLElement* htmlElement;
-            return !htmlFrameBase.IsNull && htmlFrameBase.Value->QueryInterface(IID.Get<IHTMLElement>(), (void**)&htmlElement).Succeeded
-                ? new HtmlElement(ShimManager, htmlElement)
-                : null;
-        }
-    }
-
-    public void Alert(string message)
-    {
-        using var htmlWindow = NativeHtmlWindow.GetInterface();
-        using BSTR bstrMessage = new(message);
-        htmlWindow.Value->alert(bstrMessage).ThrowOnFailure();
-    }
+    public void Alert(string message) => _browser.ShowAlert(message);
 
     public void AttachEventHandler(string eventName, EventHandler eventHandler) =>
-        WindowShim.AttachEventHandler(eventName, eventHandler);
+        _browser.AddScriptHandler(_generation, Self, HtmlElement.EventType(eventName), eventHandler);
 
+    [Obsolete(WebBrowser.NoEffect)]
     public void Close()
     {
-        using var htmlWindow = NativeHtmlWindow.GetInterface();
-        htmlWindow.Value->close().ThrowOnFailure();
     }
 
-    public bool Confirm(string message)
-    {
-        using var htmlWindow = NativeHtmlWindow.GetInterface();
-        using BSTR bstrMessage = new(message);
-        VARIANT_BOOL confirmed;
-        htmlWindow.Value->confirm(bstrMessage, &confirmed).ThrowOnFailure();
-        return confirmed;
-    }
+    public bool Confirm(string message) => _browser.ShowConfirm(message);
 
     public void DetachEventHandler(string eventName, EventHandler eventHandler) =>
-        WindowShim.DetachEventHandler(eventName, eventHandler);
+        _browser.RemoveScriptHandler(_generation, Self, HtmlElement.EventType(eventName), eventHandler);
 
-    public void Focus()
-    {
-        using var htmlWindow = NativeHtmlWindow.GetInterface();
-        htmlWindow.Value->focus().ThrowOnFailure();
-    }
+    public void Focus() => _browser.Run(_generation, "window.focus();");
 
-    /// <summary>
-    ///  Moves the Window to the position requested
-    /// </summary>
+    [Obsolete(WebBrowser.NoEffect)]
     public void MoveTo(int x, int y)
     {
-        using var htmlWindow = NativeHtmlWindow.GetInterface();
-        htmlWindow.Value->moveTo(x, y).ThrowOnFailure();
     }
 
-    /// <summary>
-    ///  Moves the Window to the point requested
-    /// </summary>
+    [Obsolete(WebBrowser.NoEffect)]
     public void MoveTo(Point point)
     {
-        using var htmlWindow = NativeHtmlWindow.GetInterface();
-        htmlWindow.Value->moveTo(point.X, point.Y).ThrowOnFailure();
     }
 
-    public void Navigate(Uri url)
-    {
-        using var htmlWindow = NativeHtmlWindow.GetInterface();
-        using BSTR bstrUrl = new(url.ToString());
-        htmlWindow.Value->navigate(bstrUrl).ThrowOnFailure();
-    }
+    public void Navigate(Uri url) => Navigate(url.ToString());
 
-    /// Note: We intentionally have a string overload (apparently Mort wants one). We don't have
-    /// string overloads call Uri overloads because that breaks Uris that aren't fully qualified
-    /// (things like "www.Microsoft.com") that the underlying objects support and we don't want to
-    /// break.
-    public void Navigate(string urlString)
-    {
-        using var htmlWindow = NativeHtmlWindow.GetInterface();
-        using BSTR url = new(urlString);
-        htmlWindow.Value->navigate(url).ThrowOnFailure();
-    }
+    /// <summary>Navigates the window to an address, which may be relative to the page.</summary>
+    public void Navigate(string urlString) => _browser.Run(_generation, $"location.href = {WebScript.Quote(urlString)};");
 
-    /// Note: We intentionally have a string overload (apparently Mort wants one). We don't have
-    /// string overloads call Uri overloads because that breaks Uris that aren't fully qualified
-    /// (things like "www.Microsoft.com") that the underlying objects support and we don't want to
-    /// break.
-    public HtmlWindow? Open(string urlString, string target, string windowOptions, bool replaceEntry)
-    {
-        using var htmlWindow = NativeHtmlWindow.GetInterface();
-        using BSTR url = new(urlString);
-        using BSTR bstrTarget = new(target);
-        using BSTR options = new(windowOptions);
-        IHTMLWindow2* htmlWindow2;
-        htmlWindow.Value->open(url, bstrTarget, options, replaceEntry, &htmlWindow2).ThrowOnFailure();
-        return htmlWindow2 is not null ? new HtmlWindow(ShimManager, htmlWindow2) : null;
-    }
+    [Obsolete(WebBrowser.NoEffect)]
+    public HtmlWindow? Open(string urlString, string target, string windowOptions, bool replaceEntry) => null;
 
-    public HtmlWindow? Open(Uri url, string target, string windowOptions, bool replaceEntry) =>
-        Open(url.ToString(), target, windowOptions, replaceEntry);
+    [Obsolete(WebBrowser.NoEffect)]
+    public HtmlWindow? Open(Uri url, string target, string windowOptions, bool replaceEntry) => null;
 
-    /// Note: We intentionally have a string overload (apparently Mort wants one). We don't have
-    /// string overloads call Uri overloads because that breaks Uris that aren't fully qualified
-    /// (things like "www.Microsoft.com") that the underlying objects support and we don't want to
-    /// break.
-    public HtmlWindow? OpenNew(string urlString, string windowOptions)
-    {
-        using var htmlWindow = NativeHtmlWindow.GetInterface();
-        using BSTR url = new(urlString);
-        using BSTR target = new("_blank");
-        using BSTR options = new(windowOptions);
-        IHTMLWindow2* iHTMLWindow2;
-        htmlWindow.Value->open(url, target, options, VARIANT_BOOL.VARIANT_TRUE, &iHTMLWindow2).ThrowOnFailure();
-        return iHTMLWindow2 is not null ? new HtmlWindow(ShimManager, iHTMLWindow2) : null;
-    }
+    [Obsolete(WebBrowser.NoEffect)]
+    public HtmlWindow? OpenNew(string urlString, string windowOptions) => null;
 
-    public HtmlWindow? OpenNew(Uri url, string windowOptions) =>
-        OpenNew(url.ToString(), windowOptions);
+    [Obsolete(WebBrowser.NoEffect)]
+    public HtmlWindow? OpenNew(Uri url, string windowOptions) => null;
 
-    public string? Prompt(string message, string defaultInputValue)
-    {
-        using var htmlWindow = NativeHtmlWindow.GetInterface();
-        using BSTR bstrMessage = new(message);
-        using BSTR input = new(defaultInputValue);
-        using VARIANT result = default;
-        htmlWindow.Value->prompt(bstrMessage, input, &result).ThrowOnFailure();
-        return (string?)result.ToObject();
-    }
+    public string? Prompt(string message, string defaultInputValue) => _browser.ShowPrompt(message, defaultInputValue);
 
-    public void RemoveFocus()
-    {
-        using var htmlWindow = NativeHtmlWindow.GetInterface();
-        htmlWindow.Value->blur().ThrowOnFailure();
-    }
+    public void RemoveFocus() => _browser.Run(_generation, "window.blur();");
 
-    /// <summary>
-    ///  Resize the window to the width/height requested
-    /// </summary>
+    [Obsolete(WebBrowser.NoEffect)]
     public void ResizeTo(int width, int height)
     {
-        using var htmlWindow = NativeHtmlWindow.GetInterface();
-        htmlWindow.Value->resizeTo(width, height).ThrowOnFailure();
     }
 
-    /// <summary>
-    ///  Resize the window to the Size requested
-    /// </summary>
+    [Obsolete(WebBrowser.NoEffect)]
     public void ResizeTo(Size size)
     {
-        using var htmlWindow = NativeHtmlWindow.GetInterface();
-        htmlWindow.Value->resizeTo(size.Width, size.Height).ThrowOnFailure();
     }
 
-    /// <summary>
-    ///  Scroll the window to the position requested
-    /// </summary>
-    public void ScrollTo(int x, int y)
-    {
-        using var htmlWindow = NativeHtmlWindow.GetInterface();
-        htmlWindow.Value->scrollTo(x, y).ThrowOnFailure();
-    }
+    public void ScrollTo(int x, int y) => _browser.Run(_generation, WebScript.Js($"window.scrollTo({x}, {y});"));
 
-    /// <summary>
-    ///  Scroll the window to the point requested
-    /// </summary>
-    public void ScrollTo(Point point)
-    {
-        using var htmlWindow = NativeHtmlWindow.GetInterface();
-        htmlWindow.Value->scrollTo(point.X, point.Y).ThrowOnFailure();
-    }
-
-    //
-    // Events
-    //
+    public void ScrollTo(Point point) => ScrollTo(point.X, point.Y);
 
     public event HtmlElementErrorEventHandler? Error
     {
-        add => WindowShim.AddHandler(s_eventError, value);
-        remove => WindowShim.RemoveHandler(s_eventError, value);
+        add => _browser.AddScriptHandler(_generation, Self, "error", value);
+        remove => _browser.RemoveScriptHandler(_generation, Self, "error", value);
     }
 
     public event HtmlElementEventHandler? GotFocus
     {
-        add => WindowShim.AddHandler(s_eventGotFocus, value);
-        remove => WindowShim.RemoveHandler(s_eventGotFocus, value);
+        add => Add("focus", value);
+        remove => Remove("focus", value);
     }
 
     public event HtmlElementEventHandler? Load
     {
-        add => WindowShim.AddHandler(s_eventLoad, value);
-        remove => WindowShim.RemoveHandler(s_eventLoad, value);
+        add => Add("load", value);
+        remove => Remove("load", value);
     }
 
     public event HtmlElementEventHandler? LostFocus
     {
-        add => WindowShim.AddHandler(s_eventLostFocus, value);
-        remove => WindowShim.RemoveHandler(s_eventLostFocus, value);
+        add => Add("blur", value);
+        remove => Remove("blur", value);
     }
 
     public event HtmlElementEventHandler? Resize
     {
-        add => WindowShim.AddHandler(s_eventResize, value);
-        remove => WindowShim.RemoveHandler(s_eventResize, value);
+        add => Add("resize", value);
+        remove => Remove("resize", value);
     }
 
     public event HtmlElementEventHandler? Scroll
     {
-        add => WindowShim.AddHandler(s_eventScroll, value);
-        remove => WindowShim.RemoveHandler(s_eventScroll, value);
+        add => Add("scroll", value);
+        remove => Remove("scroll", value);
     }
 
     public event HtmlElementEventHandler? Unload
     {
-        add => WindowShim.AddHandler(s_eventUnload, value);
-        remove => WindowShim.RemoveHandler(s_eventUnload, value);
+        add => Add("unload", value);
+        remove => Remove("unload", value);
     }
 
-    public static unsafe bool operator ==(HtmlWindow? left, HtmlWindow? right)
-    {
-        if (left is null)
-        {
-            return right is null;
-        }
-
-        if (right is null)
-        {
-            return false;
-        }
-
-        // Neither are null. Compare their native pointers.
-        return left.NativeHtmlWindow.IsSameNativeObject(right.NativeHtmlWindow);
-    }
+    public static bool operator ==(HtmlWindow? left, HtmlWindow? right) =>
+        left is null ? right is null : right is not null && ReferenceEquals(left._browser, right._browser) && left._generation == right._generation;
 
     public static bool operator !=(HtmlWindow? left, HtmlWindow? right) => !(left == right);
 
-    public override int GetHashCode() => _hashCode;
+    public override int GetHashCode() => HashCode.Combine(_browser, _generation);
 
-    public override bool Equals(object? obj) => this == (HtmlWindow?)obj;
+    public override bool Equals(object? obj) => this == (obj as HtmlWindow);
+
+    private void Add(string type, HtmlElementEventHandler? handler) => _browser.AddScriptHandler(_generation, Self, type, handler);
+
+    private void Remove(string type, HtmlElementEventHandler? handler) => _browser.RemoveScriptHandler(_generation, Self, type, handler);
 }

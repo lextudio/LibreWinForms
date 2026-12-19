@@ -1,122 +1,76 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
-using System.ComponentModel;
-using Windows.Win32.Web.MsHtml;
+using System.Text.Json;
 
 namespace System.Windows.Forms;
 
+/// <summary>
+///  What a script event of a page tells. The handler runs after the page has gone on, so it cannot
+///  change what the page does with the event.
+/// </summary>
 public sealed class HtmlElementEventArgs : EventArgs
 {
-    private readonly HtmlShimManager _shimManager;
+    private readonly WebBrowser _browser;
+    private readonly int _generation;
+    private readonly int _from;
+    private readonly int _to;
+    private bool _bubbleEvent = true;
+    private bool _returnValue = true;
 
-    internal HtmlElementEventArgs(HtmlShimManager shimManager, Interop.Mshtml.IHTMLEventObj eventObj)
+    internal HtmlElementEventArgs(WebBrowser browser, int generation, JsonElement message)
     {
-        NativeHTMLEventObj = eventObj;
-        Debug.Assert(NativeHTMLEventObj is not null, "The event object should implement IHTMLEventObj");
-
-        _shimManager = shimManager;
+        _browser = browser;
+        _generation = generation;
+        EventType = message.GetProperty("type").GetString() ?? string.Empty;
+        AltKeyPressed = message.GetProperty("alt").GetBoolean();
+        CtrlKeyPressed = message.GetProperty("ctrl").GetBoolean();
+        ShiftKeyPressed = message.GetProperty("shift").GetBoolean();
+        KeyPressedCode = message.GetProperty("key").GetInt32();
+        int buttons = message.GetProperty("buttons").GetInt32();
+        MouseButtonsPressed = ((buttons & 1) != 0 ? MouseButtons.Left : MouseButtons.None)
+            | ((buttons & 2) != 0 ? MouseButtons.Right : MouseButtons.None)
+            | ((buttons & 4) != 0 ? MouseButtons.Middle : MouseButtons.None);
+        ClientMousePosition = new Point(message.GetProperty("cx").GetInt32(), message.GetProperty("cy").GetInt32());
+        OffsetMousePosition = new Point(message.GetProperty("ox").GetInt32(), message.GetProperty("oy").GetInt32());
+        MousePosition = new Point(message.GetProperty("sx").GetInt32(), message.GetProperty("sy").GetInt32());
+        _from = message.GetProperty("from").GetInt32();
+        _to = message.GetProperty("to").GetInt32();
     }
 
-    private Interop.Mshtml.IHTMLEventObj NativeHTMLEventObj { get; }
+    public MouseButtons MouseButtonsPressed { get; }
 
-    public MouseButtons MouseButtonsPressed
-    {
-        get
-        {
-            MouseButtons buttons = MouseButtons.None;
-            int nButtons = NativeHTMLEventObj.GetButton();
-            if ((nButtons & 1) != 0)
-            {
-                buttons |= MouseButtons.Left;
-            }
+    public Point ClientMousePosition { get; }
 
-            if ((nButtons & 2) != 0)
-            {
-                buttons |= MouseButtons.Right;
-            }
+    public Point OffsetMousePosition { get; }
 
-            if ((nButtons & 4) != 0)
-            {
-                buttons |= MouseButtons.Middle;
-            }
-
-            return buttons;
-        }
-    }
-
-    public Point ClientMousePosition
-    {
-        get => new(NativeHTMLEventObj.GetClientX(), NativeHTMLEventObj.GetClientY());
-    }
-
-    public Point OffsetMousePosition
-    {
-        get => new(NativeHTMLEventObj.GetOffsetX(), NativeHTMLEventObj.GetOffsetY());
-    }
-
-    public Point MousePosition
-    {
-        get => new(NativeHTMLEventObj.GetX(), NativeHTMLEventObj.GetY());
-    }
+    public Point MousePosition { get; }
 
     public bool BubbleEvent
     {
-        get => !NativeHTMLEventObj.GetCancelBubble();
-        set => NativeHTMLEventObj.SetCancelBubble(!value);
+        get => _bubbleEvent;
+        [Obsolete(WebBrowser.NoEffect)]
+        set => _bubbleEvent = value;
     }
 
-    public int KeyPressedCode => NativeHTMLEventObj.GetKeyCode();
+    public int KeyPressedCode { get; }
 
-    /// <summary>
-    ///  Indicates whether the Alt key was pressed, if this information is
-    ///  provided to the IHtmlEventObj
-    /// </summary>
-    public bool AltKeyPressed => NativeHTMLEventObj.GetAltKey();
+    public bool AltKeyPressed { get; }
 
-    /// <summary>
-    ///  Indicates whether the Ctrl key was pressed, if this information is
-    ///  provided to the IHtmlEventObj
-    /// </summary>
-    public bool CtrlKeyPressed => NativeHTMLEventObj.GetCtrlKey();
+    public bool CtrlKeyPressed { get; }
 
-    /// <summary>
-    ///  Indicates whether the Shift key was pressed, if this information is
-    ///  provided to the IHtmlEventObj
-    /// </summary>
-    public bool ShiftKeyPressed => NativeHTMLEventObj.GetShiftKey();
+    public bool ShiftKeyPressed { get; }
 
-    public string EventType => NativeHTMLEventObj.GetEventType();
+    public string EventType { get; }
 
     public bool ReturnValue
     {
-        get
-        {
-            object obj = NativeHTMLEventObj.GetReturnValue();
-            return obj is null || (bool)obj;
-        }
-        set => NativeHTMLEventObj.SetReturnValue(value);
+        get => _returnValue;
+        [Obsolete(WebBrowser.NoEffect)]
+        set => _returnValue = value;
     }
 
-    [Browsable(false)]
-    [EditorBrowsable(EditorBrowsableState.Advanced)]
-    public unsafe HtmlElement? FromElement
-    {
-        get
-        {
-            IHTMLElement.Interface htmlElement = NativeHTMLEventObj.GetFromElement();
-            return htmlElement is null ? null : new HtmlElement(_shimManager, ComHelpers.GetComPointer<IHTMLElement>(htmlElement));
-        }
-    }
+    public HtmlElement? FromElement => _from > 0 ? new HtmlElement(_browser, _generation, _from) : null;
 
-    [Browsable(false)]
-    [EditorBrowsable(EditorBrowsableState.Advanced)]
-    public unsafe HtmlElement? ToElement
-    {
-        get
-        {
-            IHTMLElement.Interface htmlElement = NativeHTMLEventObj.GetToElement();
-            return htmlElement is null ? null : new HtmlElement(_shimManager, ComHelpers.GetComPointer<IHTMLElement>(htmlElement));
-        }
-    }
+    public HtmlElement? ToElement => _to > 0 ? new HtmlElement(_browser, _generation, _to) : null;
 }

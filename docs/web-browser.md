@@ -1,15 +1,15 @@
-# Portable WebBrowser
+# WebBrowser
 
-Outside Windows there is no Internet Explorer to host as an ActiveX control, so the portable `WebBrowser` shows its
-pages in a web view of the system and reaches the document through scripts.
+LibreWinForms hosts no ActiveX control, so `WebBrowser` does not host Internet Explorer, on Windows as little as
+anywhere else: it shows its pages in a web view that the application provides and reaches the document through
+scripts. The sources that drove the COM browser (the event sink, the site, the `Html*` shims) are gone.
 
 ## Structure
 
-- `WebBrowser.Portable.cs` and the `Html*.Portable.cs` files beside it replace `WebBrowser.cs`, `HtmlDocument.cs`,
-  `HtmlElement.cs`, `HtmlWindow.cs`, `HtmlHistory.cs`, the two collections, `HtmlElementEventArgs.cs` and the COM
-  shims, which the portable build does not compile (`System.Windows.Forms.csproj`). The public members are the same.
-- `WebBrowserBase` stays the base class. Its ActiveX state never leaves `Passive`: `TransitionUpTo`, `TransitionDownTo`
-  and its `WndProc` do nothing of their own in the portable build.
+- `WebBrowser.cs` and the `Html*.cs` files beside it are the only implementation, with the public members that
+  Windows Forms has always had.
+- `WebBrowserBase` stays the base class, and `WebBrowserSiteBase` stays for derived classes to compile against.
+  Neither has an ActiveX state: what served the ActiveX control does nothing and is obsolete.
 - `System.Windows.Forms` sees the web view only as `ILibreWebBrowser` (`LibreWinForms.Platform`, `WebBrowser.cs`).
   LibreWinForms has no browser of its own: an application registers one with `LibreWebBrowsers.Register` before it
   creates the control, for example `LeXtudio.Web.WebView2.WinForms.WebBrowserOnCore.Register()`. Without one the
@@ -64,7 +64,8 @@ These members are there so that code compiles, do nothing, and carry `[Obsolete]
   `StatusTextChanged`, `FileDownload`, `GoHome`, `GoSearch`, `Print`, `ShowPageSetupDialog`, `ShowPrintDialog`,
   `ShowPrintPreviewDialog`, `ShowPropertiesDialog`, `ShowSaveAsDialog`.
 - `WebBrowserBase.ActiveXInstance` (always null). `AttachInterfaces`, `DetachInterfaces`, `CreateSink`, `DetachSink`
-  and `CreateWebBrowserSiteBase` are never called.
+  and `CreateWebBrowserSiteBase` are never called. `WebBrowserSiteBase` and `WebBrowser.WebBrowserSite` are sites
+  of nothing.
 - The COM objects `HtmlDocument.DomDocument`, `HtmlElement.DomElement`, `HtmlWindow.DomWindow` and
   `HtmlHistory.DomHistory` are placeholders.
 - `HtmlDocument`: the setter of `Encoding`, the event `Stop`.

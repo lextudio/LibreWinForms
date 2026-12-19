@@ -3,9 +3,6 @@
 
 using System.ComponentModel;
 using Windows.Win32.System.Ole;
-#if !LIBREWINFORMS_PORTABLE
-using Windows.Win32.Web.MsHtml;
-#endif
 
 namespace System.Windows.Forms;
 
@@ -15,9 +12,6 @@ public partial class Control
     {
         private readonly AgileComPointer<IOleClientSite> _clientSite;
         private string? _name;
-#if !LIBREWINFORMS_PORTABLE
-        private HtmlShimManager? _shimManager;
-#endif
 
         internal AxSourcingSite(IComponent component, AgileComPointer<IOleClientSite> clientSite, string? name)
         {
@@ -36,24 +30,9 @@ public partial class Control
         /// </summary>
         public IContainer? Container => null;
 
-        public unsafe object? GetService(Type service)
+        // Once a control sited in the document of a browser could ask for that document here.
+        public object? GetService(Type service)
         {
-#if !LIBREWINFORMS_PORTABLE
-            // Outside Windows a control is never sited in the document of a browser.
-            if (service == typeof(HtmlDocument))
-            {
-                using var clientSite = _clientSite.GetInterface();
-                using ComScope<IOleContainer> container = new(null);
-                clientSite.Value->GetContainer(container);
-                using var document = container.TryQuery<IHTMLDocument>(out HRESULT hr);
-                if (hr.Succeeded)
-                {
-                    _shimManager ??= new HtmlShimManager();
-                    return new HtmlDocument(_shimManager, document);
-                }
-            }
-#endif
-
             return null;
         }
 

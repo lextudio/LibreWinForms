@@ -28,4 +28,3 @@
 [assembly: SuppressMessage("StyleCop.CSharp.NamingRules", "SA1302:Interface names should begin with I", Justification = "External name", Scope = "type", Target = "~T:Interop.Mshtml.DHTMLTableEvents2")]
 [assembly: SuppressMessage("StyleCop.CSharp.NamingRules", "SA1302:Interface names should begin with I", Justification = "External name", Scope = "type", Target = "~T:Interop.Mshtml.DHTMLTextContainerEvents2")]
 [assembly: SuppressMessage("StyleCop.CSharp.NamingRules", "SA1302:Interface names should begin with I", Justification = "External name", Scope = "type", Target = "~T:Interop.Mshtml.DHTMLWindowEvents2")]
-[assembly: SuppressMessage("StyleCop.CSharp.NamingRules", "SA1302:Interface names should begin with I", Justification = "External name", Scope = "type", Target = "~T:Interop.SHDocVw.DWebBrowserEvents2")]

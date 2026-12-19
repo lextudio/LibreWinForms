@@ -1,698 +1,249 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
-using System.ComponentModel;
-using System.Globalization;
-using Windows.Win32.System.Com;
-using Windows.Win32.System.Variant;
-using Windows.Win32.Web.MsHtml;
+using System.Drawing;
 
 namespace System.Windows.Forms;
 
-public sealed unsafe partial class HtmlDocument
+/// <summary>
+///  The document of a page. Every member runs a script in the page and waits for it; once another
+///  document is shown, or while no script can run, it gives an empty value and changes nothing.
+/// </summary>
+public sealed class HtmlDocument
 {
-    internal static object s_eventClick = new();
-    internal static object s_eventContextMenuShowing = new();
-    internal static object s_eventFocusing = new();
-    internal static object s_eventLosingFocus = new();
-    internal static object s_eventMouseDown = new();
-    internal static object s_eventMouseLeave = new();
-    internal static object s_eventMouseMove = new();
-    internal static object s_eventMouseOver = new();
-    internal static object s_eventMouseUp = new();
-    internal static object s_eventStop = new();
+    private const int Self = -1; // the number of the document for event listeners
 
-    private readonly AgileComPointer<IHTMLDocument2> _htmlDocument2;
-    private readonly HtmlShimManager _shimManager;
-    private readonly int _hashCode;
+    private readonly WebBrowser _browser;
+    private readonly int _generation;
+    private readonly object _placeholder = new();
+    private HtmlWindow? _window;
 
-    internal HtmlDocument(HtmlShimManager shimManager, IHTMLDocument* doc)
+    internal HtmlDocument(WebBrowser browser, int generation)
     {
-        IHTMLDocument2* htmlDoc2;
-        doc->QueryInterface(IID.Get<IHTMLDocument2>(), (void**)&htmlDoc2).ThrowOnFailure();
-#if DEBUG
-        _htmlDocument2 = new(htmlDoc2, takeOwnership: true, trackDisposal: false);
-#else
-        _htmlDocument2 = new(htmlDoc2, takeOwnership: true);
-#endif
-        Debug.Assert(NativeHtmlDocument2 is not null, "The document should implement IHtmlDocument2");
-        using var scope = _htmlDocument2.GetInterface<IUnknown>();
-        _hashCode = HashCode.Combine((nint)scope.Value);
-
-        _shimManager = shimManager;
+        _browser = browser;
+        _generation = generation;
     }
 
-    internal AgileComPointer<IHTMLDocument2> NativeHtmlDocument2 => _htmlDocument2;
+    internal bool IsOf(WebBrowser browser, int generation) => ReferenceEquals(_browser, browser) && _generation == generation;
 
-    /// <summary>
-    ///  Helper method to get IHTMLDocumentX interface of interest. Throws if failure occurs.
-    /// </summary>
-    private ComScope<T> GetHtmlDocument<T>() where T : unmanaged, IComIID
-    {
-        using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-        var scope = htmlDoc2.TryQuery<T>(out HRESULT hr);
-        hr.ThrowOnFailure();
-        return scope;
-    }
+    public HtmlElement? ActiveElement => _browser.Element(_generation, "document.activeElement");
 
-    private HtmlDocumentShim DocumentShim
-    {
-        get
-        {
-            HtmlDocumentShim? shim = ShimManager.GetDocumentShim(this);
-            if (shim is null)
-            {
-                _shimManager.AddDocumentShim(this);
-                shim = ShimManager.GetDocumentShim(this);
-            }
-
-            return shim!;
-        }
-    }
-
-    private HtmlShimManager ShimManager => _shimManager;
-
-    public HtmlElement? ActiveElement
-    {
-        get
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            IHTMLElement* iHtmlElement;
-            htmlDoc2.Value->get_activeElement(&iHtmlElement).ThrowOnFailure();
-            return iHtmlElement is not null ? new HtmlElement(ShimManager, iHtmlElement) : null;
-        }
-    }
-
-    public HtmlElement? Body
-    {
-        get
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            IHTMLElement* iHtmlElement;
-            htmlDoc2.Value->get_body(&iHtmlElement).ThrowOnFailure();
-            return iHtmlElement is not null ? new HtmlElement(ShimManager, iHtmlElement) : null;
-        }
-    }
+    public HtmlElement? Body => _browser.Element(_generation, "document.body");
 
     public string Domain
     {
-        get
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            using BSTR domain = default;
-            htmlDoc2.Value->get_domain(&domain).ThrowOnFailure();
-            return domain.ToString();
-        }
-        set
-        {
-            try
-            {
-                using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-                using BSTR newValue = new(value);
-                htmlDoc2.Value->put_domain(newValue).ThrowOnFailure();
-            }
-            catch (ArgumentException)
-            {
-                // Give a better message describing the error
-                throw new ArgumentException(SR.HtmlDocumentInvalidDomain);
-            }
-        }
+        get => Text("document.domain");
+        set => _browser.Run(_generation, $"document.domain = {WebScript.Quote(value)};");
     }
 
     public string Title
     {
-        get
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            using BSTR title = default;
-            htmlDoc2.Value->get_title(&title).ThrowOnFailure();
-            return title.ToString();
-        }
-        set
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            using BSTR newValue = new(value);
-            htmlDoc2.Value->put_title(newValue).ThrowOnFailure();
-        }
+        get => Text("document.title");
+        set => _browser.Run(_generation, $"document.title = {WebScript.Quote(value)};");
     }
 
-    public Uri? Url
-    {
-        get
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            using ComScope<IHTMLLocation> htmlLocation = new(null);
-            htmlDoc2.Value->get_location(htmlLocation).ThrowOnFailure();
-            if (htmlLocation.IsNull)
-            {
-                return null;
-            }
+    public Uri? Url => Uri.TryCreate(Text("location.href"), UriKind.Absolute, out Uri? url) ? url : null;
 
-            using BSTR href = default;
-            htmlLocation.Value->get_href(&href).ThrowOnFailure();
-            string hrefString = href.ToString();
-            return string.IsNullOrEmpty(hrefString) ? null : new Uri(hrefString);
-        }
-    }
-
-    public HtmlWindow? Window
-    {
-        get
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            IHTMLWindow2* iHTMLWindow2;
-            htmlDoc2.Value->get_parentWindow(&iHTMLWindow2).ThrowOnFailure();
-            return iHTMLWindow2 is not null ? new HtmlWindow(ShimManager, iHTMLWindow2) : null;
-        }
-    }
+    public HtmlWindow? Window => _window ??= new HtmlWindow(_browser, _generation);
 
     public Color BackColor
     {
-        get
-        {
-            try
-            {
-                using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-                using VARIANT color = default;
-                htmlDoc2.Value->get_bgColor(&color).ThrowOnFailure();
-                return ColorFromVARIANT(color);
-            }
-            catch (Exception ex) when (!ex.IsCriticalException())
-            {
-                return Color.Empty;
-            }
-        }
-        set
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            int color = value.R << 16 | value.G << 8 | value.B;
-            var variantColor = (VARIANT)color;
-            htmlDoc2.Value->put_bgColor(variantColor).ThrowOnFailure();
-        }
+        get => GetColor("bgColor");
+        set => SetColor("bgColor", value);
     }
 
     public Color ForeColor
     {
-        get
-        {
-            try
-            {
-                using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-                using VARIANT color = default;
-                htmlDoc2.Value->get_fgColor(&color).ThrowOnFailure();
-                return ColorFromVARIANT(color);
-            }
-            catch (Exception ex) when (!ex.IsCriticalException())
-            {
-                return Color.Empty;
-            }
-        }
-        set
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            int color = value.R << 16 | value.G << 8 | value.B;
-            var variantColor = (VARIANT)color;
-            htmlDoc2.Value->put_fgColor(variantColor).ThrowOnFailure();
-        }
+        get => GetColor("fgColor");
+        set => SetColor("fgColor", value);
     }
 
     public Color LinkColor
     {
-        get
-        {
-            try
-            {
-                using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-                using VARIANT color = default;
-                htmlDoc2.Value->get_linkColor(&color).ThrowOnFailure();
-                return ColorFromVARIANT(color);
-            }
-            catch (Exception ex) when (!ex.IsCriticalException())
-            {
-                return Color.Empty;
-            }
-        }
-        set
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            int color = value.R << 16 | value.G << 8 | value.B;
-            var variantColor = (VARIANT)color;
-            htmlDoc2.Value->put_linkColor(variantColor).ThrowOnFailure();
-        }
+        get => GetColor("linkColor");
+        set => SetColor("linkColor", value);
     }
 
     public Color ActiveLinkColor
     {
-        get
-        {
-            try
-            {
-                using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-                using VARIANT color = default;
-                htmlDoc2.Value->get_alinkColor(&color).ThrowOnFailure();
-                return ColorFromVARIANT(color);
-            }
-            catch (Exception ex) when (!ex.IsCriticalException())
-            {
-                return Color.Empty;
-            }
-        }
-        set
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            int color = value.R << 16 | value.G << 8 | value.B;
-            var variantColor = (VARIANT)color;
-            htmlDoc2.Value->put_alinkColor(variantColor).ThrowOnFailure();
-        }
+        get => GetColor("alinkColor");
+        set => SetColor("alinkColor", value);
     }
 
     public Color VisitedLinkColor
     {
-        get
-        {
-            try
-            {
-                using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-                using VARIANT color = default;
-                htmlDoc2.Value->get_vlinkColor(&color).ThrowOnFailure();
-                return ColorFromVARIANT(color);
-            }
-            catch (Exception ex) when (!ex.IsCriticalException())
-            {
-                return Color.Empty;
-            }
-        }
-        set
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            int color = value.R << 16 | value.G << 8 | value.B;
-            var variantColor = (VARIANT)color;
-            htmlDoc2.Value->put_vlinkColor(variantColor).ThrowOnFailure();
-        }
+        get => GetColor("vlinkColor");
+        set => SetColor("vlinkColor", value);
     }
 
-    public bool Focused
-    {
-        get
-        {
-            using var htmlDoc4 = GetHtmlDocument<IHTMLDocument4>();
-            VARIANT_BOOL focused = default;
-            htmlDoc4.Value->hasFocus(&focused).ThrowOnFailure();
-            return focused;
-        }
-    }
+    public bool Focused => _browser.ScriptFlag(_generation, "document.hasFocus()");
 
-    public object DomDocument => NativeHtmlDocument2.GetManagedObject();
+    [Obsolete(WebBrowser.NoObject)]
+    public object DomDocument => _placeholder;
 
     public string Cookie
     {
-        get
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            using BSTR cookie = default;
-            htmlDoc2.Value->get_cookie(&cookie).ThrowOnFailure();
-            return cookie.ToString();
-        }
-        set
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            using BSTR newValue = new(value);
-            htmlDoc2.Value->put_cookie(newValue).ThrowOnFailure();
-        }
+        get => Text("document.cookie");
+        set => _browser.Run(_generation, $"document.cookie = {WebScript.Quote(value)};");
     }
 
     public bool RightToLeft
     {
-        get
-        {
-            using var htmlDoc3 = GetHtmlDocument<IHTMLDocument3>();
-            using BSTR dir = default;
-            htmlDoc3.Value->get_dir(&dir).ThrowOnFailure();
-            return dir.ToString() == "rtl";
-        }
-        set
-        {
-            using var htmlDoc3 = GetHtmlDocument<IHTMLDocument3>();
-            using BSTR newValue = new(value ? "rtl" : "ltr");
-            htmlDoc3.Value->put_dir(newValue).ThrowOnFailure();
-        }
+        get => string.Equals(Text("document.dir"), "rtl", StringComparison.OrdinalIgnoreCase);
+        set => _browser.Run(_generation, $"document.dir = '{(value ? "rtl" : "ltr")}';");
     }
 
+    /// <summary>The encoding of the document. A document that is shown cannot be read again in another one.</summary>
     public string Encoding
     {
-        get
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            using BSTR charset = default;
-            htmlDoc2.Value->get_charset(&charset).ThrowOnFailure();
-            return charset.ToString();
-        }
+        get => Text("document.characterSet");
+        [Obsolete(WebBrowser.NoEffect)]
         set
         {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            using BSTR newValue = new(value);
-            htmlDoc2.Value->put_charset(newValue).ThrowOnFailure();
         }
     }
 
-    public string DefaultEncoding
-    {
-        get
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            using BSTR charset = default;
-            htmlDoc2.Value->get_defaultCharset(&charset).ThrowOnFailure();
-            return charset.ToString();
-        }
-    }
+    public string DefaultEncoding => Text("document.characterSet");
 
-    public HtmlElementCollection All
-    {
-        get
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            IHTMLElementCollection* iHTMLElementCollection;
-            htmlDoc2.Value->get_all(&iHTMLElementCollection).ThrowOnFailure();
-            return iHTMLElementCollection is not null ? new HtmlElementCollection(ShimManager, iHTMLElementCollection) : new HtmlElementCollection(ShimManager);
-        }
-    }
+    public HtmlElementCollection All => _browser.Elements(_generation, "document.querySelectorAll('*')");
 
-    public HtmlElementCollection Links
-    {
-        get
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            IHTMLElementCollection* iHTMLElementCollection;
-            htmlDoc2.Value->get_links(&iHTMLElementCollection).ThrowOnFailure();
-            return iHTMLElementCollection is not null ? new HtmlElementCollection(ShimManager, iHTMLElementCollection) : new HtmlElementCollection(ShimManager);
-        }
-    }
+    public HtmlElementCollection Links => _browser.Elements(_generation, "document.links");
 
-    public HtmlElementCollection Images
-    {
-        get
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            IHTMLElementCollection* iHTMLElementCollection;
-            htmlDoc2.Value->get_images(&iHTMLElementCollection).ThrowOnFailure();
-            return iHTMLElementCollection is not null ? new HtmlElementCollection(ShimManager, iHTMLElementCollection) : new HtmlElementCollection(ShimManager);
-        }
-    }
+    public HtmlElementCollection Images => _browser.Elements(_generation, "document.images");
 
-    public HtmlElementCollection Forms
-    {
-        get
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            IHTMLElementCollection* iHTMLElementCollection;
-            htmlDoc2.Value->get_forms(&iHTMLElementCollection).ThrowOnFailure();
-            return iHTMLElementCollection is not null ? new HtmlElementCollection(ShimManager, iHTMLElementCollection) : new HtmlElementCollection(ShimManager);
-        }
-    }
+    public HtmlElementCollection Forms => _browser.Elements(_generation, "document.forms");
 
-    public void Write(string text)
-    {
-        using SafeArrayScope<object> scope = new(1);
-        if (scope.IsNull)
-        {
-            return;
-        }
+    public void Write(string text) => _browser.Run(_generation, $"document.write({WebScript.Quote(text)});");
 
-        scope[0] = text;
+    public void ExecCommand(string command, bool showUI, object value) => _browser.Run(
+        _generation,
+        $"document.execCommand({WebScript.Quote(command)}, {(showUI ? "true" : "false")}, {(value is null ? "null" : WebScript.Quote(Convert.ToString(value, Globalization.CultureInfo.InvariantCulture)!))});");
 
-        using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-        htmlDoc2.Value->write(scope);
-    }
+    public void Focus() => _browser.Run(_generation, "window.focus();");
 
-    /// <summary>
-    ///  Executes a command on the document
-    /// </summary>
-    public void ExecCommand(string command, bool showUI, object value)
-    {
-        using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-        using BSTR bstrCommand = new(command);
-        using var variantValue = VARIANT.FromObject(value);
-        VARIANT_BOOL varBool = default;
-        htmlDoc2.Value->execCommand(bstrCommand, showUI, variantValue, &varBool).ThrowOnFailure();
-    }
+    public HtmlElement? GetElementById(string id) => _browser.Element(_generation, $"document.getElementById({WebScript.Quote(id)})");
 
-    [EditorBrowsable(EditorBrowsableState.Advanced)]
-    public void Focus()
-    {
-        using var htmlDoc4 = GetHtmlDocument<IHTMLDocument4>();
-        htmlDoc4.Value->focus().ThrowOnFailure();
-        // Seems to have a problem in really setting focus the first time
-        htmlDoc4.Value->focus().ThrowOnFailure();
-    }
+    /// <summary>The element at a point of the page, in the units of the page.</summary>
+    public HtmlElement? GetElementFromPoint(Point point) => _browser.Element(_generation, WebScript.Js($"document.elementFromPoint({point.X}, {point.Y})"));
 
-    public HtmlElement? GetElementById(string id)
-    {
-        using var htmlDoc3 = GetHtmlDocument<IHTMLDocument3>();
-        using BSTR bstrId = new(id);
-        IHTMLElement* iHTMLElement;
-        htmlDoc3.Value->getElementById(bstrId, &iHTMLElement).ThrowOnFailure();
-        return iHTMLElement is not null ? new HtmlElement(ShimManager, iHTMLElement) : null;
-    }
+    public HtmlElementCollection GetElementsByTagName(string tagName) =>
+        _browser.Elements(_generation, $"document.getElementsByTagName({WebScript.Quote(tagName)})");
 
-    public HtmlElement? GetElementFromPoint(Point point)
-    {
-        using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-        IHTMLElement* iHTMLElement;
-        htmlDoc2.Value->elementFromPoint(point.X, point.Y, &iHTMLElement).ThrowOnFailure();
-        return iHTMLElement is not null ? new HtmlElement(ShimManager, iHTMLElement) : null;
-    }
-
-    public HtmlElementCollection GetElementsByTagName(string tagName)
-    {
-        using var htmlDoc3 = GetHtmlDocument<IHTMLDocument3>();
-        using BSTR bstrTagName = new(tagName);
-        IHTMLElementCollection* iHTMLElementCollection;
-        htmlDoc3.Value->getElementsByTagName(bstrTagName, &iHTMLElementCollection).ThrowOnFailure();
-        return iHTMLElementCollection is not null ? new HtmlElementCollection(ShimManager, iHTMLElementCollection) : new HtmlElementCollection(ShimManager);
-    }
-
+    /// <summary>Empties the document for <see cref="Write"/>. The entry in the history stays as it is.</summary>
     public HtmlDocument? OpenNew(bool replaceInHistory)
     {
-        using var name = (VARIANT)(replaceInHistory ? "replace" : string.Empty);
-        using BSTR url = new("text/html");
-
-        using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-        using ComScope<IDispatch> dispatch = new(null);
-        htmlDoc2.Value->open(url, name, VARIANT.Empty, VARIANT.Empty, dispatch).ThrowOnFailure();
-        if (dispatch.IsNull)
-        {
-            return null;
-        }
-
-        using var htmlDoc = dispatch.TryQuery<IHTMLDocument>(out HRESULT hr);
-        return hr.Succeeded ? new HtmlDocument(ShimManager, htmlDoc) : null;
+        _browser.Run(_generation, "document.open();");
+        return this;
     }
 
-    public HtmlElement? CreateElement(string elementTag)
-    {
-        using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-        using BSTR bstrElementTag = new(elementTag);
-        IHTMLElement* iHTMLElement;
-        htmlDoc2.Value->createElement(bstrElementTag, &iHTMLElement).ThrowOnFailure();
-        return iHTMLElement is not null ? new HtmlElement(ShimManager, iHTMLElement) : null;
-    }
-
-    public unsafe object? InvokeScript(string scriptName, object[]? args)
-    {
-        try
-        {
-            using var htmlDoc2 = NativeHtmlDocument2.GetInterface();
-            using ComScope<IDispatch> scriptDispatch = new(null);
-            HRESULT hr = htmlDoc2.Value->get_Script(scriptDispatch);
-            if (hr.Failed || scriptDispatch.IsNull)
-            {
-                return null;
-            }
-
-            int dispid = PInvokeCore.DISPID_UNKNOWN;
-            fixed (char* n = scriptName)
-            {
-                hr = scriptDispatch.Value->GetIDsOfNames(IID.NULL(), (PWSTR*)&n, 1, PInvokeCore.GetThreadLocale(), &dispid);
-                if (!hr.Succeeded || dispid == PInvokeCore.DISPID_UNKNOWN)
-                {
-                    return null;
-                }
-            }
-
-            if (args is not null)
-            {
-                // Reverse the arg order so that they read naturally after IDispatch.
-                Array.Reverse(args);
-            }
-
-            using VARIANTVector vectorArgs = new(args);
-            fixed (VARIANT* pVariants = vectorArgs.Variants)
-            {
-                DISPPARAMS dispParams = new()
-                {
-                    rgvarg = pVariants,
-                    cArgs = (uint)vectorArgs.Variants.Length,
-                    rgdispidNamedArgs = null,
-                    cNamedArgs = 0
-                };
-
-                VARIANT result = default;
-                EXCEPINFO excepInfo = default;
-                hr = scriptDispatch.Value->Invoke(
-                    dispid,
-                    IID.NULL(),
-                    PInvokeCore.GetThreadLocale(),
-                    DISPATCH_FLAGS.DISPATCH_METHOD,
-                    &dispParams,
-                    &result,
-                    &excepInfo,
-                    null);
-
-                if (hr == HRESULT.S_OK)
-                {
-                    return result.ToObject();
-                }
-            }
-
-            return null;
-        }
-        catch (Exception ex) when (!ex.IsCriticalException())
-        {
-        }
-
-        return null;
-    }
+    public HtmlElement? CreateElement(string elementTag) => _browser.Element(_generation, $"document.createElement({WebScript.Quote(elementTag)})");
 
     public object? InvokeScript(string scriptName) => InvokeScript(scriptName, null);
 
-    public void AttachEventHandler(string eventName, EventHandler eventHandler)
+    /// <summary>Calls a function of the page with strings, numbers, booleans and null; null when it cannot be called.</summary>
+    public object? InvokeScript(string scriptName, object[]? args)
     {
-        HtmlDocumentShim? shim = DocumentShim;
-        shim?.AttachEventHandler(eventName, eventHandler);
+        return _browser.Evaluate(_generation, WebScript.GetInvocation(scriptName, args ?? [])) is { Length: > 0 } answer
+            ? WebScript.GetResult(answer)
+            : null;
     }
 
-    public void DetachEventHandler(string eventName, EventHandler eventHandler)
-    {
-        HtmlDocumentShim? shim = DocumentShim;
-        shim?.DetachEventHandler(eventName, eventHandler);
-    }
+    public void AttachEventHandler(string eventName, EventHandler eventHandler) =>
+        _browser.AddScriptHandler(_generation, Self, HtmlElement.EventType(eventName), eventHandler);
+
+    public void DetachEventHandler(string eventName, EventHandler eventHandler) =>
+        _browser.RemoveScriptHandler(_generation, Self, HtmlElement.EventType(eventName), eventHandler);
 
     public event HtmlElementEventHandler? Click
     {
-        add => DocumentShim.AddHandler(s_eventClick, value);
-        remove => DocumentShim.RemoveHandler(s_eventClick, value);
+        add => Add("click", value);
+        remove => Remove("click", value);
     }
 
     public event HtmlElementEventHandler? ContextMenuShowing
     {
-        add => DocumentShim.AddHandler(s_eventContextMenuShowing, value);
-        remove => DocumentShim.RemoveHandler(s_eventContextMenuShowing, value);
+        add => Add("contextmenu", value);
+        remove => Remove("contextmenu", value);
     }
 
     public event HtmlElementEventHandler? Focusing
     {
-        add => DocumentShim.AddHandler(s_eventFocusing, value);
-        remove => DocumentShim.RemoveHandler(s_eventFocusing, value);
+        add => Add("focusin", value);
+        remove => Remove("focusin", value);
     }
 
     public event HtmlElementEventHandler? LosingFocus
     {
-        add => DocumentShim.AddHandler(s_eventLosingFocus, value);
-        remove => DocumentShim.RemoveHandler(s_eventLosingFocus, value);
+        add => Add("focusout", value);
+        remove => Remove("focusout", value);
     }
 
     public event HtmlElementEventHandler? MouseDown
     {
-        add => DocumentShim.AddHandler(s_eventMouseDown, value);
-        remove => DocumentShim.RemoveHandler(s_eventMouseDown, value);
+        add => Add("mousedown", value);
+        remove => Remove("mousedown", value);
     }
 
-    /// <summary>
-    ///  Occurs when the mouse leaves the document
-    /// </summary>
     public event HtmlElementEventHandler? MouseLeave
     {
-        add => DocumentShim.AddHandler(s_eventMouseLeave, value);
-        remove => DocumentShim.RemoveHandler(s_eventMouseLeave, value);
+        add => Add("mouseout", value);
+        remove => Remove("mouseout", value);
     }
 
     public event HtmlElementEventHandler? MouseMove
     {
-        add => DocumentShim.AddHandler(s_eventMouseMove, value);
-        remove => DocumentShim.RemoveHandler(s_eventMouseMove, value);
+        add => Add("mousemove", value);
+        remove => Remove("mousemove", value);
     }
 
     public event HtmlElementEventHandler? MouseOver
     {
-        add => DocumentShim.AddHandler(s_eventMouseOver, value);
-        remove => DocumentShim.RemoveHandler(s_eventMouseOver, value);
+        add => Add("mouseover", value);
+        remove => Remove("mouseover", value);
     }
 
     public event HtmlElementEventHandler? MouseUp
     {
-        add => DocumentShim.AddHandler(s_eventMouseUp, value);
-        remove => DocumentShim.RemoveHandler(s_eventMouseUp, value);
+        add => Add("mouseup", value);
+        remove => Remove("mouseup", value);
     }
 
+    /// <summary>Never raised.</summary>
+    [Obsolete(WebBrowser.NoEffect)]
     public event HtmlElementEventHandler? Stop
     {
-        add => DocumentShim.AddHandler(s_eventStop, value);
-        remove => DocumentShim.RemoveHandler(s_eventStop, value);
+        add { }
+        remove { }
     }
 
-    private static Color ColorFromVARIANT(VARIANT vColor)
-    {
-        try
-        {
-            if (vColor.Type == VARENUM.VT_BSTR)
-            {
-                string strColor = (string)vColor.ToObject()!;
-                int index = strColor.IndexOf('#');
-                if (index >= 0)
-                {
-                    // The string is of the form: #ff00a0. Skip past the #
-                    string hexColor = strColor[(index + 1)..];
-
-                    // The actual color is non-transparent. So set alpha = 255.
-                    return Color.FromArgb(255, Color.FromArgb(int.Parse(hexColor, NumberStyles.HexNumber, CultureInfo.InvariantCulture)));
-                }
-                else
-                {
-                    return Color.FromName(strColor);
-                }
-            }
-            else if (vColor.Type is VARENUM.VT_I4 or VARENUM.VT_INT)
-            {
-                // The actual color is non-transparent. So set alpha = 255.
-                return Color.FromArgb(255, Color.FromArgb(vColor.data.intVal));
-            }
-        }
-        catch (Exception ex) when (!ex.IsCriticalException())
-        {
-        }
-
-        return Color.Empty;
-    }
-
-    public static unsafe bool operator ==(HtmlDocument? left, HtmlDocument? right)
-    {
-        if (left is null)
-        {
-            return right is null;
-        }
-
-        if (right is null)
-        {
-            return false;
-        }
-
-        // Neither are null. Compare their native pointers.
-        return left.NativeHtmlDocument2.IsSameNativeObject(right.NativeHtmlDocument2);
-    }
+    public static bool operator ==(HtmlDocument? left, HtmlDocument? right) =>
+        left is null ? right is null : right is not null && right.IsOf(left._browser, left._generation);
 
     public static bool operator !=(HtmlDocument? left, HtmlDocument? right) => !(left == right);
 
-    public override int GetHashCode() => _hashCode;
+    public override int GetHashCode() => HashCode.Combine(_browser, _generation);
 
-    public override bool Equals(object? obj) => this == (HtmlDocument?)obj;
+    public override bool Equals(object? obj) => this == (obj as HtmlDocument);
+
+    private void Add(string type, HtmlElementEventHandler? handler) => _browser.AddScriptHandler(_generation, Self, type, handler);
+
+    private void Remove(string type, HtmlElementEventHandler? handler) => _browser.RemoveScriptHandler(_generation, Self, type, handler);
+
+    private string Text(string expression) => _browser.ScriptText(_generation, expression);
+
+    private Color GetColor(string property)
+    {
+        string text = Text($"document.{property}");
+        try
+        {
+            return text.Length == 0 ? Color.Empty : ColorTranslator.FromHtml(text);
+        }
+        catch (Exception e) when (e is ArgumentException or FormatException or InvalidOperationException)
+        {
+            return Color.Empty; // a name that only browsers know
+        }
+    }
+
+    private void SetColor(string property, Color color) =>
+        _browser.Run(_generation, WebScript.Js($"document.{property} = '#{color.R:x2}{color.G:x2}{color.B:x2}';"));
 }
