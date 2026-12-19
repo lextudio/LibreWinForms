@@ -362,6 +362,43 @@ public interface ILibreWindow : IDisposable
     void Close();
 }
 
+/// <summary>
+///  A top-level window that views of the system can be put into: a web view, a map, a video. This is the one place
+///  where a native object leaves the platform layer, because such a view cannot be drawn by WinForms.
+/// </summary>
+public interface ILibreNativeViewWindow
+{
+    /// <summary>
+    ///  The native object that takes child views: the NSWindow on macOS, whose content view they go into. Zero
+    ///  where the system has no such views, and once the window is gone.
+    /// </summary>
+    nint NativeViewHost { get; }
+}
+
+/// <summary>Finds where a control can put a view of the system.</summary>
+public static class LibreNativeViews
+{
+    /// <summary>The native object that takes child views in a top-level window.</summary>
+    /// <param name="windowHandle">The <c>Handle</c> of the form.</param>
+    /// <param name="host">See <see cref="ILibreNativeViewWindow.NativeViewHost"/>.</param>
+    /// <returns>False where no platform is registered, the handle is no top-level window, or it has no such object.</returns>
+    public static bool TryGetHost(nint windowHandle, out nint host)
+    {
+        host = 0;
+        return LibrePlatform.IsRegistered && TryGetHost(LibrePlatform.Current.Handles, windowHandle, out host);
+    }
+
+    /// <summary>As <see cref="TryGetHost(nint, out nint)"/>, in the windows of the given registry.</summary>
+    public static bool TryGetHost(ILibreHandleRegistry handles, nint windowHandle, out nint host)
+    {
+        ArgumentNullException.ThrowIfNull(handles);
+        host = handles.TryGet(new LibreHandle(windowHandle, LibreHandleKind.Window), out ILibreNativeViewWindow? window)
+            ? window.NativeViewHost
+            : 0;
+        return host != 0;
+    }
+}
+
 /// <summary>Creates top-level windows without exposing Silk.NET or OS-specific handles.</summary>
 public interface ILibreWindowService
 {

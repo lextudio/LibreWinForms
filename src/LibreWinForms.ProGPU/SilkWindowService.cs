@@ -260,7 +260,7 @@ public sealed class SilkWindowService : ILibreWindowService, ILibreExternalWindo
         => !owner.IsNull && owner.Kind == LibreHandleKind.Window;
 }
 
-internal sealed class SilkLibreWindow : ILibreWindow, ILibreModalWindow, IProGpuLoopParticipant, INativePopupAdmissionHost, INativeCharacterTarget, IProGpuDragInputWindow, INativePointerTarget
+internal sealed class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, ILibreModalWindow, IProGpuLoopParticipant, INativePopupAdmissionHost, INativeCharacterTarget, IProGpuDragInputWindow, INativePointerTarget
 {
     private readonly SilkWindowService _service;
     private readonly ProGpuDispatcher _dispatcher;
@@ -435,6 +435,9 @@ internal sealed class SilkLibreWindow : ILibreWindow, ILibreModalWindow, IProGpu
     internal ProGpuDispatcher Dispatcher => _dispatcher;
 
     internal bool IsDisposed => _disposed;
+
+    nint ILibreNativeViewWindow.NativeViewHost =>
+        OperatingSystem.IsMacOS() && !_disposed ? _window.Native?.Cocoa ?? 0 : 0;
 
     bool IProGpuDragInputWindow.IsDisposed => _disposed;
     bool IProGpuDragInputWindow.CheckAccess() => _dispatcher.CheckAccess();
