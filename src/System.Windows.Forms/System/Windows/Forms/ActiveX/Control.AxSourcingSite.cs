@@ -3,7 +3,9 @@
 
 using System.ComponentModel;
 using Windows.Win32.System.Ole;
+#if !LIBREWINFORMS_PORTABLE
 using Windows.Win32.Web.MsHtml;
+#endif
 
 namespace System.Windows.Forms;
 
@@ -13,7 +15,9 @@ public partial class Control
     {
         private readonly AgileComPointer<IOleClientSite> _clientSite;
         private string? _name;
+#if !LIBREWINFORMS_PORTABLE
         private HtmlShimManager? _shimManager;
+#endif
 
         internal AxSourcingSite(IComponent component, AgileComPointer<IOleClientSite> clientSite, string? name)
         {
@@ -34,6 +38,8 @@ public partial class Control
 
         public unsafe object? GetService(Type service)
         {
+#if !LIBREWINFORMS_PORTABLE
+            // Outside Windows a control is never sited in the document of a browser.
             if (service == typeof(HtmlDocument))
             {
                 using var clientSite = _clientSite.GetInterface();
@@ -46,6 +52,7 @@ public partial class Control
                     return new HtmlDocument(_shimManager, document);
                 }
             }
+#endif
 
             return null;
         }

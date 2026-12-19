@@ -55,6 +55,30 @@
     <PackageReference Include="System.Windows.Extensions" />
   </ItemGroup>
 
+  <!-- Outside Windows there is no Internet Explorer to host: WebBrowser and the Html classes come from the
+       *.Portable.cs files beside these. -->
+  <ItemGroup Condition="'$(LibreWinFormsUseProGpuSystemDrawing)' == 'true'">
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\WebBrowser.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\WebBrowser.WebBrowserEvent.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\WebBrowser.WebBrowserSite.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\HtmlDocument.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\HtmlDocument.HTMLDocumentEvents2.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\HtmlDocument.HtmlDocumentShim.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\HtmlElement.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\HtmlElement.HTMLElementEvents2.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\HtmlElement.HtmlElementShim.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\HtmlElementCollection.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\HtmlElementEventArgs.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\HtmlHistory.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\HtmlShim.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\HtmlShimManager.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\HtmlToClrEventProxy.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\HtmlWindow.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\HtmlWindow.HTMLWindowEvents2.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\HtmlWindow.HtmlWindowShim.cs" />
+    <Compile Remove="System\Windows\Forms\Controls\WebBrowser\HtmlWindowCollection.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <Compile Include="..\Common\src\Obsoletions.cs" Link="Common\Obsoletions.cs" />
     <Compile Include="..\Common\src\RTLAwareMessageBox.cs" Link="Common\RTLAwareMessageBox.cs" />

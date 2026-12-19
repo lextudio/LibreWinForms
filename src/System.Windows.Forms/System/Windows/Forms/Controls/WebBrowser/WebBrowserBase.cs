@@ -90,6 +90,9 @@ public unsafe partial class WebBrowserBase : Control
     /// </summary>
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+#if LIBREWINFORMS_PORTABLE
+    [Obsolete("There is no ActiveX control outside Windows: the value is always null.")]
+#endif
     public object? ActiveXInstance => _activeXInstance;
 
     //
@@ -362,6 +365,10 @@ public unsafe partial class WebBrowserBase : Control
     /// </remarks>
     protected override unsafe void WndProc(ref Message m)
     {
+#if LIBREWINFORMS_PORTABLE
+        // Outside Windows there is no ActiveX window to pass messages on to.
+        base.WndProc(ref m);
+#else
         switch (m.MsgInternal)
         {
             // Things we explicitly ignore and pass to the ActiveX's windproc
@@ -458,6 +465,7 @@ public unsafe partial class WebBrowserBase : Control
 
                 break;
         }
+#endif
     }
 
     protected override void OnParentChanged(EventArgs e)
@@ -582,6 +590,10 @@ public unsafe partial class WebBrowserBase : Control
 
     internal void TransitionUpTo(WebBrowserHelper.AXState state)
     {
+#if LIBREWINFORMS_PORTABLE
+        // Outside Windows there is no ActiveX control to bring up or down: WebBrowser shows a web view of the system.
+        _ = state;
+#else
         if (GetAXHostState(WebBrowserHelper.s_inTransition))
         {
             return;
@@ -622,10 +634,15 @@ public unsafe partial class WebBrowserBase : Control
         {
             SetAXHostState(WebBrowserHelper.s_inTransition, false);
         }
+#endif
     }
 
     internal void TransitionDownTo(WebBrowserHelper.AXState state)
     {
+#if LIBREWINFORMS_PORTABLE
+        // Outside Windows there is no ActiveX control to bring up or down: WebBrowser shows a web view of the system.
+        _ = state;
+#else
         if (!GetAXHostState(WebBrowserHelper.s_inTransition))
         {
             SetAXHostState(WebBrowserHelper.s_inTransition, true);
@@ -664,6 +681,7 @@ public unsafe partial class WebBrowserBase : Control
                 SetAXHostState(WebBrowserHelper.s_inTransition, false);
             }
         }
+#endif
     }
 
     internal unsafe bool DoVerb(OLEIVERB verb)
