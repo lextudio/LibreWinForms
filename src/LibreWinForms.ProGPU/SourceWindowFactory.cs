@@ -13,9 +13,36 @@ internal static class SourceWindowFactory
         => isMacOS && options.HasFlag(LibreWindowOptions.Popup);
 
     internal static IWindow Create(bool ownedCocoaPopup, WindowOptions options, Action wakeHost)
-        => Create(ownedCocoaPopup, options, wakeHost,
+    {
+        EnsureSilkPlatformsRegistered();
+        return Create(ownedCocoaPopup, options, wakeHost,
             static options => Silk.NET.Windowing.Window.Create(options),
             static (options, wake) => NativePopupWindow.CreateCocoaPopupWindow(options, wake));
+    }
+
+    private static readonly Lock s_silkPlatformsLock = new();
+    private static bool s_silkPlatformsRegistered;
+
+    // Silk.NET finds its GLFW windowing and input platforms by loading their assemblies by name and creating the platform
+    // by reflection, which NativeAOT cannot do ("Couldn't find a suitable window platform"). Where dynamic code is not
+    // supported (NativeAOT) register them explicitly, once, before the first window; elsewhere keep Silk's own discovery,
+    // as LibreWPF's window host does (SilkPlatformRegistration). A failed registration is tried again on the next use.
+    // SilkMonitorService calls it too: monitors can be queried before the first window.
+    internal static void EnsureSilkPlatformsRegistered()
+    {
+        if (System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported)
+            return;
+
+        lock (s_silkPlatformsLock)
+        {
+            if (s_silkPlatformsRegistered)
+                return;
+
+            Silk.NET.Windowing.Glfw.GlfwWindowing.RegisterPlatform();
+            Silk.NET.Input.Glfw.GlfwInput.RegisterPlatform();
+            s_silkPlatformsRegistered = true;
+        }
+    }
 
     // Typed factory seam: tests record the actual selected options without
     // creating native windows, input contexts or GPU devices.
