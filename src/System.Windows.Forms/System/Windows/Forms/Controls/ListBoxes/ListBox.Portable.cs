@@ -67,9 +67,10 @@ public partial class ListBox
             checked(viewport.Y + (index - GetPortableTopIndex()) * height), viewport.Width, height);
     }
 
-    private void EnsurePortableSelectedRowVisible()
+    private void EnsurePortableSelectedRowVisible() => EnsurePortableRowVisible(SelectedIndex);
+
+    internal void EnsurePortableRowVisible(int selected)
     {
-        int selected = SelectedIndex;
         int top = GetPortableTopIndex();
         int rows = GetPortableVisibleRowCount();
         if (selected >= 0)

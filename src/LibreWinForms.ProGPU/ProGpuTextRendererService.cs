@@ -261,8 +261,11 @@ public sealed class ProGpuTextRendererService : ILibreTextRendererService, ILibr
         using StringFormat stringFormat = CreateStringFormat(format);
         (int left, int right) = GetTextMargins(graphics, font, format);
         // DrawTextEx measures in the space remaining after both margins. Its
-        // minimum content width is one, not an unconstrained paragraph.
-        float width = proposedSize.Width == int.MaxValue
+        // minimum content width is one, not an unconstrained paragraph. Only
+        // text that wraps is measured in that space: without a word break the
+        // result is the length of the line, whatever the proposed width is.
+        bool wraps = format.HasFlag(LibreTextFormat.WordBreak) && !format.HasFlag(LibreTextFormat.SingleLine);
+        float width = !wraps || proposedSize.Width == int.MaxValue
             ? float.MaxValue
             : Math.Max(1L, (long)proposedSize.Width - left - right);
         // DT_CALCRECT extends the bottom to the last line, even without

@@ -202,6 +202,9 @@ public partial class ListBox
 
             int currentIndex = CurrentIndex;
 
+#if LIBREWINFORMS_PORTABLE
+            _owningListBox.EnsurePortableRowVisible(currentIndex);
+#else
             if (_owningListBox.SelectedIndex == -1) // no item selected
             {
                 PInvokeCore.SendMessage(_owningListBox, PInvoke.LB_SETCARETINDEX, (WPARAM)currentIndex);
@@ -238,6 +241,7 @@ public partial class ListBox
 
                 break;
             }
+#endif
         }
 
         internal override unsafe void SelectItem()
@@ -249,7 +253,11 @@ public partial class ListBox
 
             _owningListBox.SelectedIndex = CurrentIndex;
 
+#if LIBREWINFORMS_PORTABLE
+            _owningListBox.Invalidate();
+#else
             PInvoke.InvalidateRect(_owningListBox, lpRect: null, bErase: false);
+#endif
             RaiseAutomationEvent(UIA_EVENT_ID.UIA_AutomationFocusChangedEventId);
             RaiseAutomationEvent(UIA_EVENT_ID.UIA_SelectionItem_ElementSelectedEventId);
         }

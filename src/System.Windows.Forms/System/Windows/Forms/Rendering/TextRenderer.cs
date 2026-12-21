@@ -642,7 +642,7 @@ public static class TextRenderer
     }
 
     private static Graphics GetPortableGraphics(IDeviceContext deviceContext)
-        => deviceContext as Graphics
+        => (deviceContext is PaintEventArgs e ? e.GraphicsInternal : deviceContext as Graphics)
             ?? throw new PlatformNotSupportedException(
                 "Portable TextRenderer requires a managed Graphics device context. Native HDC-backed contexts require a platform adapter.");
 

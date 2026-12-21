@@ -292,7 +292,11 @@ public partial class ListViewItem
                 return;
             }
 
+#if LIBREWINFORMS_PORTABLE
+            _owningListView.AccessibilityObject.SystemIAccessible.TrySelect(flags, _owningItem.Index + 1);
+#else
             _owningListView.AccessibilityObject.SystemIAccessible.TrySelect(flags, GetChildId());
+#endif
 
             // In Everett, the ListBox accessible children did not have any selection capability.
             // In Whidbey, they delegate the selection capability to OLEACC.

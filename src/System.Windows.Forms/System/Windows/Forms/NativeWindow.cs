@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 #if LIBREWINFORMS_PORTABLE
 using System.Runtime.ExceptionServices;
 using LibreWinForms.Platform;
+using ProGPU.Backend;
 #endif
 
 namespace System.Windows.Forms;
@@ -1279,11 +1280,12 @@ public unsafe partial class NativeWindow : MarshalByRefObject, IWin32Window, IHa
         }
     }
 
-    private sealed class PortableWindowEvents : ILibreWindowEvents, ILibreTextInputEvents
+    private sealed class PortableWindowEvents : ILibreWindowEvents, ILibreTextInputEvents, ICocoaAccessibilitySource
     {
         private readonly NativeWindow _owner;
         // The box showing a composition, which keeps it until told it is over even if the focus has moved.
         private WeakReference<TextBoxBase>? _composing;
+        private PortableAccessibilitySource? _accessibility;
 
         internal PortableWindowEvents(NativeWindow owner) => _owner = owner;
 
@@ -1353,6 +1355,7 @@ public unsafe partial class NativeWindow : MarshalByRefObject, IWin32Window, IHa
             if (_owner is Control.ControlNativeWindow controlWindow && controlWindow.GetControl() is { } control)
             {
                 control.PaintPortableFrame(frame);
+                _accessibility?.Invalidate();
             }
         }
 
@@ -1400,6 +1403,38 @@ public unsafe partial class NativeWindow : MarshalByRefObject, IWin32Window, IHa
 
             target?.SetPortableComposition(text, caret);
         }
+
+        // The window service attaches this object to the native window for as long as that lives.
+        public void SetNotificationSink(Action<string, CocoaAccessibilityNotification>? sink)
+        {
+            _accessibility?.Dispose();
+            _accessibility = null;
+            if (sink is not null && _owner is Control.ControlNativeWindow window && window.GetControl() is { } root)
+            {
+                _accessibility = new PortableAccessibilitySource(root);
+                _accessibility.SetNotificationSink(sink);
+            }
+        }
+
+        public long Revision => _accessibility?.Revision ?? 0;
+
+        public IReadOnlyList<CocoaAccessibilityNode> CreateNodes() => _accessibility?.CreateNodes() ?? [];
+
+        public bool PerformPress(string id) => _accessibility?.PerformPress(id) == true;
+
+        public bool TrySetValue(string id, string value) => _accessibility?.TrySetValue(id, value) == true;
+
+        public bool TryRequestFocus(string id) => _accessibility?.TryRequestFocus(id) == true;
+
+        public bool TryIncrement(string id) => _accessibility?.TryIncrement(id) == true;
+
+        public bool TryDecrement(string id) => _accessibility?.TryDecrement(id) == true;
+
+        public bool TryBringIntoView(string id) => _accessibility?.TryBringIntoView(id) == true;
+
+        public bool TrySetSelected(string id, bool selected) => _accessibility?.TrySetSelected(id, selected) == true;
+
+        public bool TrySetExpanded(string id, bool expanded) => _accessibility?.TrySetExpanded(id, expanded) == true;
     }
 #endif
 

@@ -316,12 +316,14 @@ public partial class TreeView : Control
             CreateParams cp = base.CreateParams;
             cp.ClassName = PInvoke.WC_TREEVIEW;
 
+#if !LIBREWINFORMS_PORTABLE
             // Keep the scrollbar if we are just updating styles...
             if (IsHandleCreated)
             {
                 int currentStyle = unchecked((int)((long)PInvokeCore.GetWindowLong(this, WINDOW_LONG_PTR_INDEX.GWL_STYLE)));
                 cp.Style |= currentStyle & (int)(WINDOW_STYLE.WS_HSCROLL | WINDOW_STYLE.WS_VSCROLL);
             }
+#endif
 
             switch (_borderStyle)
             {
@@ -2669,6 +2671,9 @@ public partial class TreeView : Control
     internal override void UpdateStylesCore()
     {
         base.UpdateStylesCore();
+#if LIBREWINFORMS_PORTABLE
+        Invalidate();
+#else
         if (IsHandleCreated && CheckBoxes)
         {
             if (StateImageList is not null)
@@ -2682,6 +2687,7 @@ public partial class TreeView : Control
                 }
             }
         }
+#endif
     }
 
     private void UpdateTreeViewExtendedStyles()

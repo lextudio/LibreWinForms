@@ -23,6 +23,19 @@ public partial class ListView : IPortableMessageTarget
     /// </summary>
     private PortableListControl PortableList => _portableList ??= new PortableListControl(this);
 
+    internal IEnumerable<ListViewItem> GetPortableVisibleItems()
+    {
+        foreach (int index in PortableList.GetVisibleItems())
+        {
+            if (index < Items.Count && Items[index] is { } item)
+            {
+                yield return item;
+            }
+        }
+    }
+
+    internal Rectangle GetPortableColumnHeaderBounds(ColumnHeader column) => PortableList.GetColumnHeaderBounds(column.Index);
+
     private void AbandonHeaderTracking()
     {
         _listViewState[LISTVIEWSTATE_headerControlTracking] = false;

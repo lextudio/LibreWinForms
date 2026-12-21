@@ -596,9 +596,14 @@ public abstract partial class UpDownBase : ContainerControl
 
             backRect.Width++;
             backRect.Height++;
+#if LIBREWINFORMS_PORTABLE
+            using Pen pen = new(backColor, width);
+            e.GraphicsInternal.DrawRectangle(pen, backRect);
+#else
             using DeviceContextHdcScope hdc = new(e);
             using CreatePenScope hpen = new(backColor, width);
             hdc.DrawRectangle(backRect, hpen);
+#endif
         }
 
         if (!Enabled && BorderStyle != BorderStyle.None && !_upDownEdit.ShouldSerializeBackColor())

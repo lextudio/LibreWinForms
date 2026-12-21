@@ -35,6 +35,9 @@ public partial class ComboBox
             get
             {
                 int currentIndex = GetCurrentIndex();
+#if LIBREWINFORMS_PORTABLE
+                return _owningComboBox.GetPortableDropDownItemBounds(currentIndex);
+#else
                 var listHandle = _owningComboBox.GetListHandle();
                 RECT itemRect = default;
 
@@ -53,6 +56,7 @@ public partial class ComboBox
                 RECT translated = itemRect;
                 PInvokeCore.MapWindowPoints(listHandle, HWND.Null, ref translated);
                 return translated;
+#endif
             }
         }
 
@@ -182,7 +186,11 @@ public partial class ComboBox
                 return;
             }
 
+#if LIBREWINFORMS_PORTABLE
+            _owningComboBox.EnsurePortableDropDownItemVisible(GetCurrentIndex());
+#else
             PInvokeCore.SendMessage(_owningComboBox, PInvoke.CB_SETTOPINDEX, (WPARAM)GetCurrentIndex());
+#endif
         }
 
         internal override void SetFocus()
@@ -200,7 +208,9 @@ public partial class ComboBox
             }
 
             _owningComboBox.SelectedIndex = GetCurrentIndex();
+#if !LIBREWINFORMS_PORTABLE
             PInvoke.InvalidateRect(_owningComboBox.GetListHandle(), lpRect: null, bErase: false);
+#endif
         }
 
         internal override void AddToSelection()

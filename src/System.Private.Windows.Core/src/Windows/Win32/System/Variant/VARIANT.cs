@@ -60,6 +60,14 @@ internal unsafe partial struct VARIANT : IDisposable
         //     - VT_BSTR (SysFreeString)
         //     - VT_DISPATCH / VT_UNKOWN (->Release(), if not VT_BYREF)
 
+#if LIBREWINFORMS_PORTABLE
+        if (!OperatingSystem.IsWindows())
+        {
+            ClearManaged();
+            return;
+        }
+
+#endif
         fixed (void* t = &this)
         {
             PInvokeCore.PropVariantClear((PROPVARIANT*)t);
@@ -69,6 +77,33 @@ internal unsafe partial struct VARIANT : IDisposable
         Anonymous.Anonymous.Anonymous = default;
     }
 
+#if LIBREWINFORMS_PORTABLE
+    /// <summary>
+    ///  Frees what .NET itself can put into a variant where there is no OLE: strings, memory blocks and interface pointers.
+    /// </summary>
+    private void ClearManaged()
+    {
+        if (!Byref)
+        {
+            switch (vt)
+            {
+                case VT_BSTR:
+                    Marshal.FreeBSTR((nint)data.bstrVal.Value);
+                    break;
+                case VT_LPWSTR or VT_LPSTR or VT_CLSID:
+                    Marshal.FreeCoTaskMem((nint)data.byref);
+                    break;
+                case VT_UNKNOWN or VT_DISPATCH when data.punkVal is not null:
+                    data.punkVal->Release();
+                    break;
+            }
+        }
+
+        Anonymous.Anonymous.vt = VT_EMPTY;
+        Anonymous.Anonymous.Anonymous = default;
+    }
+
+#endif
     public void Dispose() => Clear();
 
     public object? ToObject()

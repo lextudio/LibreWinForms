@@ -9,7 +9,9 @@ internal static partial class PInvoke
     public static void NotifyWinEvent<T>(uint @event, T hwnd, int idObject, int idChild)
         where T : IHandle<HWND>
     {
+#if !LIBREWINFORMS_PORTABLE
         NotifyWinEvent(@event, hwnd.Handle, idObject, idChild);
         GC.KeepAlive(hwnd.Wrapper);
+#endif
     }
 }

@@ -111,12 +111,7 @@ public partial class ListView
                     PaintGroup(graphics, block);
                 }
 
-                int count = block.IsCollapsed ? 0 : block.Items?.Count ?? Count;
-                int top = block.Top + block.HeaderHeight;
-                int firstLine = _vertical ? (area.Top - top) / _cell.Height : area.Left / _cell.Width;
-                int lastLine = _vertical ? (area.Bottom - 1 - top) / _cell.Height : (area.Right - 1) / _cell.Width;
-                int first = Math.Max(0, firstLine) * _itemsPerLine;
-                int last = (int)Math.Min(count, ((long)lastLine + 1) * _itemsPerLine);
+                (int first, int last) = GetItemsIn(block, area);
                 if (Virtual && first < last && _cacheHint != (first, last - 1))
                 {
                     _cacheHint = (first, last - 1);
@@ -135,6 +130,72 @@ public partial class ListView
                     PaintItem(graphics, index);
                 }
             }
+        }
+
+        /// <summary>The places in a block, from the first to before the last, whose lines cross an area of the content.</summary>
+        private (int First, int Last) GetItemsIn(Block block, Rectangle area)
+        {
+            int count = block.IsCollapsed ? 0 : block.Items?.Count ?? Count;
+            int top = block.Top + block.HeaderHeight;
+            int firstLine = _vertical ? (area.Top - top) / _cell.Height : area.Left / _cell.Width;
+            int lastLine = _vertical ? (area.Bottom - 1 - top) / _cell.Height : (area.Right - 1) / _cell.Width;
+            return (Math.Max(0, firstLine) * _itemsPerLine, (int)Math.Min(count, ((long)lastLine + 1) * _itemsPerLine));
+        }
+
+        /// <summary>The indexes of the items that can be seen, in the order of the view.</summary>
+        internal List<int> GetVisibleItems()
+        {
+            EnsureLayout();
+            List<int> result = [];
+            Rectangle view = Viewport;
+            if (_hasPositions)
+            {
+                for (int i = 0; i < Count; i++)
+                {
+                    if (ToClient(GetCell(i)).IntersectsWith(view))
+                    {
+                        result.Add(i);
+                    }
+                }
+
+                return result;
+            }
+
+            Rectangle area = new(ToContent(view.Location), view.Size);
+            foreach (Block block in _blocks)
+            {
+                (int first, int last) = GetItemsIn(block, area);
+                for (int ordinal = first; ordinal < last && block.GetIndex(ordinal) < Count; ordinal++)
+                {
+                    result.Add(block.GetIndex(ordinal));
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>The header of a column in client coordinates, or empty when there is none.</summary>
+        internal Rectangle GetColumnHeaderBounds(int column)
+        {
+            EnsureLayout();
+            Rectangle header = HeaderBounds;
+            int x = -_scroll.X;
+            foreach (int current in _columnOrder)
+            {
+                if (current >= _columnWidths.Count)
+                {
+                    break;
+                }
+
+                if (current == column)
+                {
+                    return Rectangle.Intersect(header, new Rectangle(x, header.Top, _columnWidths[current], header.Height));
+                }
+
+                x += _columnWidths[current];
+            }
+
+            return Rectangle.Empty;
         }
 
         private void PaintItem(Graphics graphics, int index)

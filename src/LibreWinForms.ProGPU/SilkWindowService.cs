@@ -286,6 +286,7 @@ internal sealed class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, IL
     private NativeCharacterSequence? _characters;
     private GlfwCharacterInput? _characterInput;
     private TextCoreTextInput? _textCoreInput;
+    private SilkWindowAccessibility? _accessibility;
     // The input method took a key on X11: the text the window makes of it is not typed.
     private bool _isKeyTakenByTextCore;
     private volatile WgpuContext? _wgpuContext;
@@ -915,6 +916,8 @@ internal sealed class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, IL
         Release(() => _service.Unregister(this));
         Release(() => _dispatcher.Unregister(this));
         Release(() => { _textCoreInput?.Dispose(); _textCoreInput = null; });
+        // AppKit keeps the elements of the view: they must not ask a window that is gone.
+        Release(() => { _accessibility?.Dispose(); _accessibility = null; });
         // Hide without destroying a surface that failed GPU cleanup may still own.
         Release(_modalLifetime.Retire);
         // Logical source teardown is complete, but the native view can still be
@@ -1693,6 +1696,9 @@ internal sealed class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, IL
                 () => ((INativePointerTarget)this).NativePointScale);
             _textCoreInput?.Attach();
         }
+
+        _accessibility = SilkWindowAccessibility.TryAttach(NativeHandle, _events,
+            () => ((INativePointerTarget)this).NativePointScale);
 
         ApplyCursor();
         foreach (IKeyboard keyboard in _input.Keyboards)

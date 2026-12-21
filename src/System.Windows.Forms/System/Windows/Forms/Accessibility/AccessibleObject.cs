@@ -96,13 +96,18 @@ public unsafe partial class AccessibleObject :
     private static readonly AccessibleObject s_parentFlag = new();
     private bool _inCallback;
 
-    private readonly AccessibleDispatchAdapter _dispatchAdapter;
+    // Created when automation asks for it: it loads the type library of IAccessible, which only Windows has.
+    private AccessibleDispatchAdapter DispatchAdapter => field ??= new(this);
 
     /// <summary>
     ///  The <see cref="UIA.IAccessible"/> as passed in or generated from requesting the standard implementation
     ///  from Windows. Used for default <see cref="UIA.IAccessible"/> behavior.
     /// </summary>
+#if LIBREWINFORMS_PORTABLE
+    internal PortableSystemAccessible? SystemIAccessible { get; private set; }
+#else
     internal AgileComPointer<UIA.IAccessible>? SystemIAccessible { get; private set; }
+#endif
 
     private protected static VARIANT CHILDID_SELF { get; } = (VARIANT)(int)PInvoke.CHILDID_SELF;
 
@@ -122,7 +127,9 @@ public unsafe partial class AccessibleObject :
 
     internal const int RuntimeIDFirstItem = 0x2a;
 
-    public AccessibleObject() => _dispatchAdapter = new(this);
+    public AccessibleObject()
+    {
+    }
 
     /// <devdoc>
     ///  This constructor is used ONLY for wrapping system IAccessible objects
@@ -131,7 +138,9 @@ public unsafe partial class AccessibleObject :
     private AccessibleObject(AgileComPointer<UIA.IAccessible> accessible)
         : this()
     {
+#if !LIBREWINFORMS_PORTABLE
         SystemIAccessible = accessible;
+#endif
         _isSystemWrapper = true;
     }
 
@@ -287,7 +296,11 @@ public unsafe partial class AccessibleObject :
     ///  accessibility object standpoint).
     /// </devdoc>
     public virtual AccessibleObject? Parent =>
+#if LIBREWINFORMS_PORTABLE
+        _inCallback && IsInternal ? s_parentFlag : SystemIAccessible?.Parent;
+#else
         _inCallback && IsInternal ? s_parentFlag : TryGetAccessibleObject(GetSystemAccessibleParent());
+#endif
 
     /// <summary>
     ///  Unwraps and returns the system IAccessible.
@@ -441,7 +454,11 @@ public unsafe partial class AccessibleObject :
             return State.HasFlag(AccessibleStates.Focused) ? this : null;
         }
 
+#if LIBREWINFORMS_PORTABLE
+        return SystemIAccessible?.GetFocused(this);
+#else
         return TryGetAccessibleObject(GetSystemIAccessibleFocus());
+#endif
     }
 
     private VARIANT GetSystemIAccessibleFocus()
@@ -552,12 +569,19 @@ public unsafe partial class AccessibleObject :
             return this;
         }
 
+#if LIBREWINFORMS_PORTABLE
+        if (SystemIAccessible is { } system)
+        {
+            return system.HitTest(this, x, y);
+        }
+#else
         using var accessible = SystemIAccessible.TryGetIAccessible(out HRESULT result);
         if (result.Succeeded)
         {
             result = accessible.Value->accHitTest(x, y, out VARIANT child);
             return result.Failed || result == HRESULT.S_FALSE ? null : TryGetAccessibleObject(child);
         }
+#endif
 
         return Bounds.Contains(x, y) ? this : null;
     }
@@ -1155,9 +1179,13 @@ public unsafe partial class AccessibleObject :
         {
             // If all we were doing was wrapping a provided IAccessible, there is no need to marshal
             // our wrapper.
+#if LIBREWINFORMS_PORTABLE
+            *ppAccessible = null;
+#else
             *ppAccessible = SystemIAccessible is { } accessible
                 ? accessible.GetInterface().Value
                 : null;
+#endif
         }
         else
         {
@@ -2623,6 +2651,11 @@ public unsafe partial class AccessibleObject :
             }
         }
 
+#if LIBREWINFORMS_PORTABLE
+        return SystemIAccessible is not { } system ? null
+            : GetSysChild(navdir, out AccessibleObject? target) ? target
+            : system.Navigate(navdir);
+#else
         using var accessible = SystemIAccessible.TryGetIAccessible(out HRESULT result);
         if (result.Failed)
         {
@@ -2638,6 +2671,7 @@ public unsafe partial class AccessibleObject :
             result = accessible.Value->accNavigate((int)navdir, CHILDID_SELF, out VARIANT endUpAt);
             return TryGetAccessibleObject(endUpAt);
         }
+#endif
     }
 
     /// <summary>
@@ -2645,11 +2679,15 @@ public unsafe partial class AccessibleObject :
     /// </summary>
     public virtual void Select(AccessibleSelection flags)
     {
+#if LIBREWINFORMS_PORTABLE
+        SystemIAccessible.TrySelect(flags, (int)PInvoke.CHILDID_SELF);
+#else
         using var accessible = SystemIAccessible.TryGetIAccessible(out HRESULT result);
         if (result.Succeeded)
         {
             result = accessible.Value->accSelect((int)flags, CHILDID_SELF);
         }
+#endif
     }
 
     private VARIANT AsChildIdVariant(AccessibleObject? obj)
@@ -2679,11 +2717,13 @@ public unsafe partial class AccessibleObject :
     private static IDispatch* GetIDispatch(AccessibleObject? obj)
     {
         // We are always wrapping SystemIAccessible.
+#if !LIBREWINFORMS_PORTABLE
         if (obj is not null && obj._isSystemWrapper && obj.SystemIAccessible is { } accessible)
         {
             // We're just a simple system wrapper, return the pointer.
             return accessible.GetInterface<IDispatch>().Value;
         }
+#endif
 
         return ComHelpers.TryGetComPointer<IDispatch>(obj);
     }
@@ -2724,6 +2764,9 @@ public unsafe partial class AccessibleObject :
 
     protected unsafe void UseStdAccessibleObjects(IntPtr handle, int objid)
     {
+#if LIBREWINFORMS_PORTABLE
+        SystemIAccessible = Control.FromHandle(handle) is { } control ? new(control, objid) : null;
+#else
         UIA.IAccessible* accessible = null;
         HRESULT result = PInvoke.CreateStdAccessibleObject(
             (HWND)handle,
@@ -2767,6 +2810,7 @@ public unsafe partial class AccessibleObject :
             _systemIEnumVariant = new(enumVariant, takeOwnership: true);
 #endif
         }
+#endif
 
         GC.KeepAlive(this);
     }
@@ -2890,6 +2934,7 @@ public unsafe partial class AccessibleObject :
 #else
             new(accessible, takeOwnership: true);
 #endif
+#if !LIBREWINFORMS_PORTABLE
         // Check to see if this object already wraps the given pointer.
         if (SystemIAccessible is { } systemAccessible
             && systemAccessible.IsSameNativeObject(agileAccessible))
@@ -2897,6 +2942,7 @@ public unsafe partial class AccessibleObject :
             agileAccessible.Dispose();
             return this;
         }
+#endif
 
         return new AccessibleObject(agileAccessible);
     }
@@ -3232,6 +3278,9 @@ public unsafe partial class AccessibleObject :
 
     internal virtual bool RaiseAutomationEvent(UIA_EVENT_ID eventId)
     {
+#if LIBREWINFORMS_PORTABLE
+        PortableAccessibilitySource.Notify(this, eventId);
+#endif
         if (PInvoke.UiaClientsAreListening() && !AppContextSwitches.NoClientNotifications)
         {
             using var provider = ComHelpers.GetComScope<IRawElementProviderSimple>(this);
@@ -3244,6 +3293,9 @@ public unsafe partial class AccessibleObject :
 
     internal virtual bool RaiseAutomationPropertyChangedEvent(UIA_PROPERTY_ID propertyId, VARIANT oldValue, VARIANT newValue)
     {
+#if LIBREWINFORMS_PORTABLE
+        PortableAccessibilitySource.Notify(this, UIA_EVENT_ID.UIA_AutomationPropertyChangedEventId);
+#endif
         if (PInvoke.UiaClientsAreListening() && !AppContextSwitches.NoClientNotifications)
         {
             using var provider = ComHelpers.GetComScope<IRawElementProviderSimple>(this);
@@ -3307,13 +3359,13 @@ public unsafe partial class AccessibleObject :
     }
 
     HRESULT IDispatch.Interface.GetTypeInfoCount(uint* pctinfo)
-        => ((IDispatch.Interface)_dispatchAdapter).GetTypeInfoCount(pctinfo);
+        => ((IDispatch.Interface)DispatchAdapter).GetTypeInfoCount(pctinfo);
 
     HRESULT IDispatch.Interface.GetTypeInfo(uint iTInfo, uint lcid, ITypeInfo** ppTInfo)
-        => ((IDispatch.Interface)_dispatchAdapter).GetTypeInfo(iTInfo, lcid, ppTInfo);
+        => ((IDispatch.Interface)DispatchAdapter).GetTypeInfo(iTInfo, lcid, ppTInfo);
 
     HRESULT IDispatch.Interface.GetIDsOfNames(Guid* riid, PWSTR* rgszNames, uint cNames, uint lcid, int* rgDispId)
-        => ((IDispatch.Interface)_dispatchAdapter).GetIDsOfNames(riid, rgszNames, cNames, lcid, rgDispId);
+        => ((IDispatch.Interface)DispatchAdapter).GetIDsOfNames(riid, rgszNames, cNames, lcid, rgDispId);
 
     HRESULT IDispatch.Interface.Invoke(
         int dispIdMember,
@@ -3324,10 +3376,10 @@ public unsafe partial class AccessibleObject :
         VARIANT* pVarResult,
         EXCEPINFO* pExcepInfo,
         uint* pArgErr)
-        => ((IDispatch.Interface)_dispatchAdapter).Invoke(dispIdMember, riid, lcid, dwFlags, pDispParams, pVarResult, pExcepInfo, pArgErr);
+        => ((IDispatch.Interface)DispatchAdapter).Invoke(dispIdMember, riid, lcid, dwFlags, pDispParams, pVarResult, pExcepInfo, pArgErr);
 
     HRESULT IDispatchEx.Interface.GetDispID(BSTR bstrName, uint grfdex, int* pid)
-        => ((IDispatchEx.Interface)_dispatchAdapter).GetDispID(bstrName, grfdex, pid);
+        => ((IDispatchEx.Interface)DispatchAdapter).GetDispID(bstrName, grfdex, pid);
 
     HRESULT IDispatchEx.Interface.InvokeEx(
         int id,
@@ -3337,23 +3389,23 @@ public unsafe partial class AccessibleObject :
         VARIANT* pvarRes,
         EXCEPINFO* pei,
         ComIServiceProvider* pspCaller)
-        => ((IDispatchEx.Interface)_dispatchAdapter).InvokeEx(id, lcid, wFlags, pdp, pvarRes, pei, pspCaller);
+        => ((IDispatchEx.Interface)DispatchAdapter).InvokeEx(id, lcid, wFlags, pdp, pvarRes, pei, pspCaller);
 
     HRESULT IDispatchEx.Interface.DeleteMemberByName(BSTR bstrName, uint grfdex)
-        => ((IDispatchEx.Interface)_dispatchAdapter).DeleteMemberByName(bstrName, grfdex);
+        => ((IDispatchEx.Interface)DispatchAdapter).DeleteMemberByName(bstrName, grfdex);
 
     HRESULT IDispatchEx.Interface.DeleteMemberByDispID(int id)
-        => ((IDispatchEx.Interface)_dispatchAdapter).DeleteMemberByDispID(id);
+        => ((IDispatchEx.Interface)DispatchAdapter).DeleteMemberByDispID(id);
 
     HRESULT IDispatchEx.Interface.GetMemberProperties(int id, uint grfdexFetch, FDEX_PROP_FLAGS* pgrfdex)
-        => ((IDispatchEx.Interface)_dispatchAdapter).GetMemberProperties(id, grfdexFetch, pgrfdex);
+        => ((IDispatchEx.Interface)DispatchAdapter).GetMemberProperties(id, grfdexFetch, pgrfdex);
 
     HRESULT IDispatchEx.Interface.GetMemberName(int id, BSTR* pbstrName)
-        => ((IDispatchEx.Interface)_dispatchAdapter).GetMemberName(id, pbstrName);
+        => ((IDispatchEx.Interface)DispatchAdapter).GetMemberName(id, pbstrName);
 
     HRESULT IDispatchEx.Interface.GetNextDispID(uint grfdex, int id, int* pid)
-        => ((IDispatchEx.Interface)_dispatchAdapter).GetNextDispID(grfdex, id, pid);
+        => ((IDispatchEx.Interface)DispatchAdapter).GetNextDispID(grfdex, id, pid);
 
     HRESULT IDispatchEx.Interface.GetNameSpaceParent(IUnknown** ppunk)
-        => ((IDispatchEx.Interface)_dispatchAdapter).GetNameSpaceParent(ppunk);
+        => ((IDispatchEx.Interface)DispatchAdapter).GetNameSpaceParent(ppunk);
 }

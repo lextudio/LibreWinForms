@@ -10,6 +10,7 @@ internal static partial class PInvoke
     /// <inheritdoc cref="UiaDisconnectProvider(IRawElementProviderSimple*)"/>
     public static unsafe void UiaDisconnectProvider(IRawElementProviderSimple.Interface? provider, bool skipOSCheck = false)
     {
+#if !LIBREWINFORMS_PORTABLE
         if (provider is not null && (skipOSCheck || OsVersion.IsWindows8OrGreater()))
         {
             using var providerScope = ComHelpers.GetComScope<IRawElementProviderSimple>(provider);
@@ -23,5 +24,6 @@ internal static partial class PInvoke
 
             Debug.Assert(result == HRESULT.S_OK || result == HRESULT.E_INVALIDARG, $"UiaDisconnectProvider failed with {result}");
         }
+#endif
     }
 }

@@ -536,6 +536,39 @@ public partial class TreeView
         return result;
     }
 
+    /// <summary>The row before or after a node, or after the closest node above it that is not in a collapsed one.</summary>
+    internal TreeNode? GetPortableVisibleNeighbor(TreeNode node, int direction)
+    {
+        TreeNode row = node;
+        for (TreeNode? parent = node.Parent; parent is not null; parent = parent.Parent)
+        {
+            if (!parent.IsExpanded)
+            {
+                row = parent;
+            }
+        }
+
+        return GetPortableAdjacentNode(row, direction);
+    }
+
+    /// <summary>The nodes whose rows can be seen now.</summary>
+    internal IEnumerable<TreeNode> GetPortableNodesInView()
+    {
+        Rectangle client = ClientRectangle;
+        foreach (PortableNodeLayout layout in EnumeratePortableLayouts())
+        {
+            if (layout.RowBounds.Top >= client.Bottom)
+            {
+                yield break;
+            }
+
+            if (layout.RowBounds.Bottom > client.Top)
+            {
+                yield return layout.Node;
+            }
+        }
+    }
+
     private TreeNode? GetPortableAdjacentNode(TreeNode node, int direction)
     {
         TreeNode? previous = null;

@@ -2452,6 +2452,10 @@ public unsafe partial class Control :
                 return false;
             }
 
+#if LIBREWINFORMS_PORTABLE
+            // The platforms do not tell which windows of others are above.
+            return false;
+#else
             Control? parent = ParentInternal;
             if (parent is not null)
             {
@@ -2481,6 +2485,7 @@ public unsafe partial class Control :
 
             using Graphics g = CreateGraphics();
             return working.IsEmpty(g);
+#endif
         }
     }
 
@@ -4439,6 +4444,13 @@ public unsafe partial class Control :
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected void AccessibilityNotifyClients(AccessibleEvents accEvent, int objectID, int childID)
     {
+#if LIBREWINFORMS_PORTABLE
+        if (IsHandleCreated && PortableAccessibilitySource.HasClients)
+        {
+            PortableAccessibilitySource.Notify(AccessibilityObject, accEvent, childID);
+        }
+#endif
+
         if (IsHandleCreated && AppContextSwitches.NoClientNotifications)
         {
             PInvoke.NotifyWinEvent((uint)accEvent, this, objectID, childID + 1);

@@ -62,4 +62,19 @@ public sealed class ProGpuTextMeasurementHeightTests
         font.Size.Should().Be(24);
         font.Unit.Should().Be(GraphicsUnit.Pixel);
     }
+
+    [Theory]
+    [InlineData(LibreTextFormat.NoPadding | LibreTextFormat.NoPrefix)]
+    [InlineData(LibreTextFormat.SingleLine)]
+    [InlineData(LibreTextFormat.SingleLine | LibreTextFormat.WordBreak)]
+    public void MeasurementIgnoresTheProposedWidthWithoutWrapping(LibreTextFormat format)
+    {
+        // DrawTextEx: a line that is not broken is as long as its text. Size.Empty is the usual way to ask for that.
+        ProGpuTextRendererService service = new();
+        using Font font = new(FontFamily.GenericSansSerif, 24, FontStyle.Regular, GraphicsUnit.Pixel);
+        Size unlimited = service.MeasureText(null, "Alpha Beta", font, new Size(int.MaxValue, int.MaxValue), format);
+        unlimited.Width.Should().BeGreaterThan(50);
+        service.MeasureText(null, "Alpha Beta", font, Size.Empty, format).Should().Be(unlimited);
+        service.MeasureText(null, "Alpha Beta", font, new Size(20, 5), format).Should().Be(unlimited);
+    }
 }

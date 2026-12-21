@@ -1387,7 +1387,7 @@ public static unsafe partial class ControlPaint
 #if LIBREWINFORMS_PORTABLE
         // GDI+ right and bottom DrawRectangle borders are one pixel greater than GDI.
         bounds = new Rectangle(bounds.X, bounds.Y, bounds.Width - 1, bounds.Height - 1);
-        if (context.TryGetGraphics(create: true) is Graphics graphics)
+        if ((context is PaintEventArgs e ? e.GraphicsInternal : context.TryGetGraphics(create: true)) is Graphics graphics)
         {
             if (style == ButtonBorderStyle.Solid)
             {
