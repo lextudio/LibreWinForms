@@ -30,6 +30,10 @@ internal static class SourceWindowFactory
     // SilkMonitorService calls it too: monitors can be queried before the first window.
     internal static void EnsureSilkPlatformsRegistered()
     {
+        // Without a RID-specific build, Silk.NET misses GLFW's runtimes/linux-<arch>/native folder on some distributions
+        // (Ubuntu) and reports "GlfwPlatform - not applicable". LibreWPF's window host registers the same resolver.
+        GlfwLibraryResolver.EnsureRegistered();
+
         if (System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported)
             return;
 
