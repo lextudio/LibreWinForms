@@ -13,6 +13,8 @@ public unsafe partial class Control
     [ThreadStatic]
     private static Keys s_portableModifierKeys;
 
+    internal static bool IsPortableKeyDown(Keys key) => s_portableKeysDown?.Contains(key) == true;
+
     [ThreadStatic]
     private static HashSet<Keys>? s_portableKeysDown;
 
@@ -391,6 +393,11 @@ public unsafe partial class Control
         _portableFocusedControl = target;
         _portableControlFocusNotified = true;
         target.InvokeGotFocus(target, EventArgs.Empty);
+        // The handlers can have moved it again, which tells about the new place.
+        if (_portableFocusedControl == target)
+        {
+            PortableAccessibilitySource.NotifyFocus(target);
+        }
     }
 
     private void SetPortableFocus(Control target)

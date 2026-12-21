@@ -75,7 +75,11 @@ public partial class TabPage
 
         private int CurrentIndex => OwningTabControl?.TabPages.IndexOf(_owningTabPage) ?? -1;
 
+#if LIBREWINFORMS_PORTABLE
+        private PortableSystemAccessible? SystemIAccessibleInternal
+#else
         private AgileComPointer<IAccessible>? SystemIAccessibleInternal
+#endif
             => OwningTabControl?.AccessibilityObject.SystemIAccessible;
 
         public override void DoDefaultAction()

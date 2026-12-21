@@ -10,10 +10,15 @@ internal static partial class PInvoke
     /// <inheritdoc cref="UiaHostProviderFromHwnd(HWND, IRawElementProviderSimple**)"/>
     public static unsafe HRESULT UiaHostProviderFromHwnd<T>(T hwnd, out IRawElementProviderSimple* ppProvider) where T : IHandle<HWND>
     {
+#if LIBREWINFORMS_PORTABLE
+        ppProvider = null;
+        return HRESULT.E_NOTIMPL;
+#else
         IRawElementProviderSimple* provider;
         HRESULT result = UiaHostProviderFromHwnd(hwnd.Handle, &provider);
         GC.KeepAlive(hwnd.Wrapper);
         ppProvider = provider;
         return result;
+#endif
     }
 }

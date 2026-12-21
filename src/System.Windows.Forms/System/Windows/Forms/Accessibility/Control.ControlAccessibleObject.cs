@@ -462,6 +462,13 @@ public partial class Control
 
         public void NotifyClients(AccessibleEvents accEvent, int objectID, int childID)
         {
+#if LIBREWINFORMS_PORTABLE
+            if (!HandleInternal.IsNull)
+            {
+                PortableAccessibilitySource.Notify(this, accEvent, childID);
+            }
+#endif
+
             if (HandleInternal.IsNull || AppContextSwitches.NoClientNotifications)
             {
                 return;

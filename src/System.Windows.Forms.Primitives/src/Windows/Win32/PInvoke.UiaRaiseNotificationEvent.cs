@@ -15,6 +15,7 @@ internal static partial class PInvoke
         AutomationNotificationProcessing notificationProcessing,
         string? displayString)
     {
+#if !LIBREWINFORMS_PORTABLE
         if (OsVersion.IsWindows10_1709OrGreater())
         {
             using var providerScope = ComHelpers.GetComScope<IRawElementProviderSimple>(provider);
@@ -26,6 +27,7 @@ internal static partial class PInvoke
                 bstrText,
                 default);
         }
+#endif
 
         return HRESULT.E_FAIL;
     }

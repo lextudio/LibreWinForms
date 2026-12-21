@@ -720,6 +720,9 @@ public partial class TreeNode : MarshalByRefObject, ICloneable, ISerializable
                 return null;
             }
 
+#if LIBREWINFORMS_PORTABLE
+            return tv.GetPortableVisibleNeighbor(this, 1);
+#else
             TreeNode? node = FirstVisibleParent;
 
             if (node is not null)
@@ -737,6 +740,7 @@ public partial class TreeNode : MarshalByRefObject, ICloneable, ISerializable
             }
 
             return null;
+#endif
         }
     }
 
@@ -872,6 +876,9 @@ public partial class TreeNode : MarshalByRefObject, ICloneable, ISerializable
         {
             // TVGN_PREVIOUSVISIBLE can only be sent if the specified node is visible.
             // So before sending, we check if this node is visible. If not, we find the first visible parent.
+#if LIBREWINFORMS_PORTABLE
+            return TreeView is { IsDisposed: false } tree ? tree.GetPortableVisibleNeighbor(this, -1) : null;
+#else
             TreeNode? node = FirstVisibleParent;
             TreeView? tv = TreeView;
 
@@ -895,6 +902,7 @@ public partial class TreeNode : MarshalByRefObject, ICloneable, ISerializable
             }
 
             return null;
+#endif
         }
     }
 

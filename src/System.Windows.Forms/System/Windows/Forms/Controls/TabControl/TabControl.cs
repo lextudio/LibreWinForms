@@ -951,6 +951,11 @@ public partial class TabControl : Control
 
     private int AddTabPage(TabPage tabPage)
     {
+#if LIBREWINFORMS_PORTABLE
+        // The page has to be there for the relayout, which happens at once.
+        Insert(TabCount, tabPage);
+        return AddNativeTabPage(tabPage);
+#else
         int index = AddNativeTabPage(tabPage);
         if (index >= 0)
         {
@@ -958,6 +963,7 @@ public partial class TabControl : Control
         }
 
         return index;
+#endif
     }
 
     private int AddNativeTabPage(TabPage tabPage)
@@ -965,14 +971,7 @@ public partial class TabControl : Control
 #if LIBREWINFORMS_PORTABLE
         // There is no native item to insert; the header is laid out from _tabPages. Relayout
         // straight away instead of posting TabBaseReLayout to a USER32 queue.
-        // AddTabPage calls this before the page joins _tabPages (it is appended there next);
-        // OnHandleCreated calls it for pages already registered.
         int index = _tabPages.IndexOf(tabPage);
-        if (index < 0)
-        {
-            index = TabCount;
-        }
-
         SelectPortableFirstInsertedTab(index);
         WmTabBaseReLayout();
         return index;

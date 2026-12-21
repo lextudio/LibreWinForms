@@ -33,8 +33,12 @@ public partial class ComboBox
         {
             get
             {
+#if LIBREWINFORMS_PORTABLE
+                return _owningComboBox.PortableDropDownBounds;
+#else
                 PInvokeCore.GetWindowRect(_owningComboBox.GetListNativeWindow(), out var rect);
                 return rect;
+#endif
             }
         }
 

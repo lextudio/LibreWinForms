@@ -186,7 +186,12 @@ public partial class ListView
         internal override IRawElementProviderFragment.Interface? GetFocus()
             => !this.IsOwnerHandleCreated(out ListView? owningListView)
                 ? null
+#if LIBREWINFORMS_PORTABLE
+                // While all items go away, the control can still name one that is no longer in the list.
+                : ((owningListView.FocusedItem is { ListView: not null } item ? item.AccessibilityObject : null) ?? owningListView.FocusedGroup?.AccessibilityObject);
+#else
                 : (owningListView.FocusedItem?.AccessibilityObject ?? owningListView.FocusedGroup?.AccessibilityObject);
+#endif
 
         internal override int GetMultiViewProviderCurrentView()
             => this.TryGetOwnerAs(out ListView? owningListView) ? (int)owningListView.View : base.GetMultiViewProviderCurrentView();

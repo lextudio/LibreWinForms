@@ -315,11 +315,17 @@ public abstract partial class UpDownBase
                     vsr.SetParameters(VisualStyleElement.Spin.Up.Pressed);
                 }
 
+#if LIBREWINFORMS_PORTABLE
+                vsr.DrawBackground(
+                    e.GraphicsInternal,
+                    new Rectangle(0, 0, _parent._defaultButtonsWidth, half_height));
+#else
                 using DeviceContextHdcScope hdc = new(e);
                 vsr.DrawBackground(
                     hdc,
                     new Rectangle(0, 0, _parent._defaultButtonsWidth, half_height),
                     HWNDInternal);
+#endif
 
                 if (!Enabled)
                 {
@@ -336,10 +342,16 @@ public abstract partial class UpDownBase
                         : VisualStyleElement.Spin.Down.Normal);
                 }
 
+#if LIBREWINFORMS_PORTABLE
+                vsr.DrawBackground(
+                    e.GraphicsInternal,
+                    new Rectangle(0, half_height, _parent._defaultButtonsWidth, half_height));
+#else
                 vsr.DrawBackground(
                     hdc,
                     new Rectangle(0, half_height, _parent._defaultButtonsWidth, half_height),
                     HWNDInternal);
+#endif
             }
             else
             {
@@ -365,9 +377,14 @@ public abstract partial class UpDownBase
                 Point pt1 = new(clientRect.Left, clientRect.Bottom - 1);
                 Point pt2 = new(clientRect.Right, clientRect.Bottom - 1);
 
+#if LIBREWINFORMS_PORTABLE
+                using Pen pen = new(color);
+                e.GraphicsInternal.DrawLine(pen, pt1, pt2);
+#else
                 using DeviceContextHdcScope hdc = new(e);
                 using CreatePenScope hpen = new(color);
                 hdc.DrawLine(hpen, pt1, pt2);
+#endif
             }
 
             // Raise the paint event, just in case this inner class goes public some day

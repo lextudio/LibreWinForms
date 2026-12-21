@@ -389,7 +389,12 @@ public partial class RadioButton : ButtonBase
         // Just like the Win32 RadioButton, fire a click if the user arrows onto the control.
         if (MouseButtons == MouseButtons.None)
         {
-            if (PInvoke.GetKeyState((int)Keys.Tab) >= 0)
+#if LIBREWINFORMS_PORTABLE
+            bool tabbedInto = IsPortableKeyDown(Keys.Tab);
+#else
+            bool tabbedInto = PInvoke.GetKeyState((int)Keys.Tab) < 0;
+#endif
+            if (!tabbedInto)
             {
                 // Entered the radio button by using arrow keys.
                 // Paint in raised state.

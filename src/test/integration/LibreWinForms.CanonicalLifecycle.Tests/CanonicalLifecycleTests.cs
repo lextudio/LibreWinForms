@@ -6902,6 +6902,9 @@ public partial class CanonicalLifecycleTests
                 LibreKey.Unknown, null, default, default, LibrePointerButton.None));
         }
 
+        /// <summary>What the last window told its native window about itself.</summary>
+        internal ILibreWindowEvents LastWindowEvents => _lastWindow!.Events;
+
         internal void SendInput(
             LibreInputEventKind kind,
             LibreInputModifiers modifiers = LibreInputModifiers.None,

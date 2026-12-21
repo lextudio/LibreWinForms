@@ -1385,7 +1385,7 @@ public static unsafe partial class ControlPaint
         ArgumentNullException.ThrowIfNull(context);
 
 #if LIBREWINFORMS_PORTABLE
-        if (context.TryGetGraphics(create: true) is Graphics graphics)
+        if ((context is PaintEventArgs e ? e.GraphicsInternal : context.TryGetGraphics(create: true)) is Graphics graphics)
         {
             if (style == ButtonBorderStyle.Solid && !color.HasTransparency()
                 && bounds.Width > 0 && bounds.Height > 0)

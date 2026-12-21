@@ -34,7 +34,11 @@ public partial class LinkLabel
                     }
 
                     Region? region = _owningLink.VisualRegion;
+#if LIBREWINFORMS_PORTABLE
+                    using Graphics graphics = _owningLinkLabel.CreateGraphics();
+#else
                     using Graphics graphics = Graphics.FromHwnd(_owningLink.Owner.Handle);
+#endif
 
                     // Make sure we have a region for this link
                     if (region is null)

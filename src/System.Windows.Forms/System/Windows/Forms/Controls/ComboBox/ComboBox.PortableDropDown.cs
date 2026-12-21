@@ -22,6 +22,31 @@ public partial class ComboBox
     internal bool IsPortableDropDownOwner(ToolStripDropDown popup)
         => ReferenceEquals(_portableDropDown, popup) && IsPortableDropDownVisible;
 
+    /// <summary>The list of the open drop-down on the screen, or empty.</summary>
+    internal Rectangle PortableDropDownBounds => IsPortableDropDownVisible
+        ? _portableDropDown!.List.RectangleToScreen(_portableDropDown.List.ClientRectangle)
+        : Rectangle.Empty;
+
+    internal Rectangle GetPortableDropDownItemBounds(int index)
+        => IsPortableDropDownVisible && index >= 0 && index < _portableDropDown!.List.Items.Count
+            ? _portableDropDown.List.RectangleToScreen(_portableDropDown.List.GetItemRectangle(index))
+            : Rectangle.Empty;
+
+    /// <summary>Whether a list is the open drop-down of a combo box, which <paramref name="commit"/> closes with its selection.</summary>
+    internal static bool IsPortableDropDownList(ListBox list, [NotNullWhen(true)] out Action? commit)
+    {
+        commit = list.ParentInternal is PortableComboBoxDropDown popup ? popup.Commit : null;
+        return commit is not null;
+    }
+
+    internal void EnsurePortableDropDownItemVisible(int index)
+    {
+        if (IsPortableDropDownVisible && index < _portableDropDown!.List.Items.Count)
+        {
+            _portableDropDown.List.EnsurePortableRowVisible(index);
+        }
+    }
+
     private void SetPortableDropDown(bool visible)
     {
         // CB_SHOWDROPDOWN has no effect on CBS_SIMPLE. It does not create a

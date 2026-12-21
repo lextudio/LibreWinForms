@@ -241,6 +241,9 @@ public partial class GroupBox : Control
         get => base.Text;
         set
         {
+#if LIBREWINFORMS_PORTABLE
+            base.Text = value;
+#else
             // the GroupBox controls immediately draws when the WM_SETTEXT comes through, but
             // does so in the wrong font, so we suspend that behavior, and then
             // invalidate.
@@ -261,6 +264,7 @@ public partial class GroupBox : Control
                     PInvokeCore.SendMessage(this, PInvokeCore.WM_SETREDRAW, (WPARAM)(BOOL)true);
                 }
             }
+#endif
 
             Invalidate(true);
         }
