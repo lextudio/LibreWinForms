@@ -142,10 +142,17 @@ public sealed class ProGpuClipboardService : ILibreClipboardService
             or InvalidOperationException;
 
     private static unsafe string? ReadGlfwText()
-        => GlfwProvider.GLFW.Value.GetClipboardString(window: null);
+    {
+        // The clipboard can be used before the first window.
+        SourceWindowFactory.EnsureSilkPlatformsRegistered();
+        return GlfwProvider.GLFW.Value.GetClipboardString(window: null);
+    }
 
     private static unsafe void WriteGlfwText(string text)
-        => GlfwProvider.GLFW.Value.SetClipboardString(window: null, text);
+    {
+        SourceWindowFactory.EnsureSilkPlatformsRegistered();
+        GlfwProvider.GLFW.Value.SetClipboardString(window: null, text);
+    }
 
     private sealed class TextDataTransfer(string text) : ILibreDataTransfer
     {
