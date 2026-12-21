@@ -13,7 +13,9 @@ using System.Windows.Forms.VisualStyles;
 using Windows.Win32.System.Variant;
 using Windows.Win32.UI.Accessibility;
 using Windows.Win32.UI.Input.KeyboardAndMouse;
+#if !LIBREWINFORMS_PORTABLE
 using static System.Windows.Forms.ListViewGroup;
+#endif
 using static System.Windows.Forms.ListViewItem;
 using NMHEADERW = Windows.Win32.UI.Controls.NMHEADERW;
 using NMLVLINK = Windows.Win32.UI.Controls.NMLVLINK;
@@ -222,7 +224,11 @@ public partial class ListView : Control
         _listViewState = new Collections.Specialized.BitVector32(listViewStateFlags);
 
         _listViewState1 = new Collections.Specialized.BitVector32(LISTVIEWSTATE1_useCompatibleStateImageBehavior);
+#if LIBREWINFORMS_PORTABLE
+        SetStyle(ControlStyles.UserPaint | ControlStyles.Opaque | ControlStyles.AllPaintingInWmPaint, true);
+#else
         SetStyle(ControlStyles.UserPaint, false);
+#endif
         SetStyle(ControlStyles.StandardClick, false);
         SetStyle(ControlStyles.UseTextForAccessibility, false);
 
@@ -516,6 +522,7 @@ public partial class ListView : Control
 
                     _listViewState[LISTVIEWSTATE_checkBoxes] = value;
 
+#if !LIBREWINFORMS_PORTABLE
                     if ((!value && StateImageList is not null && IsHandleCreated) ||
                         (!value && Alignment == ListViewAlignment.Left && IsHandleCreated) ||
                         (value && View == View.List && IsHandleCreated) ||
@@ -532,6 +539,7 @@ public partial class ListView : Control
                         RecreateHandleInternal();
                     }
                     else
+#endif
                     {
                         UpdateExtendedStyles();
                     }
@@ -558,7 +566,7 @@ public partial class ListView : Control
                         if (CheckBoxes)
                         {
                             // We want custom checkboxes.
-                            PInvokeCore.SendMessage(this, PInvoke.LVM_SETIMAGELIST, (WPARAM)PInvoke.LVSIL_STATE, (LPARAM)_imageListState.Handle);
+                            PInvokeCore.SendMessage(this, PInvoke.LVM_SETIMAGELIST, (WPARAM)PInvoke.LVSIL_STATE, (LPARAM)GetNativeHandle(_imageListState));
                         }
                         else
                         {
@@ -592,6 +600,22 @@ public partial class ListView : Control
     }
 
     internal ToolTip KeyboardToolTip { get; } = new();
+
+    // The list control offers groups, tiles and insertion marks with version 6 of comctl32. The portable one always does.
+    internal static bool SupportsVisualStyles
+#if LIBREWINFORMS_PORTABLE
+        => true;
+#else
+        => Application.ComCtlSupportsVisualStyles;
+#endif
+
+    private static nint GetNativeHandle(ImageList? imageList)
+#if LIBREWINFORMS_PORTABLE
+        // The portable list control reads the images themselves.
+        => 0;
+#else
+        => imageList?.Handle ?? 0;
+#endif
 
     /// <summary>
     ///  The currently checked list items.
@@ -853,7 +877,7 @@ public partial class ListView : Control
         {
             // it never hurts to check that our house is in order
             Debug.Assert(!_listViewState[LISTVIEWSTATE_flipViewToLargeIconAndSmallIcon] || View == View.SmallIcon, "we need this bit only in SmallIcon view");
-            Debug.Assert(!_listViewState[LISTVIEWSTATE_flipViewToLargeIconAndSmallIcon] || Application.ComCtlSupportsVisualStyles, "we need this bit only when loading ComCtl 6.0");
+            Debug.Assert(!_listViewState[LISTVIEWSTATE_flipViewToLargeIconAndSmallIcon] || SupportsVisualStyles, "we need this bit only when loading ComCtl 6.0");
 
             return _listViewState[LISTVIEWSTATE_flipViewToLargeIconAndSmallIcon];
         }
@@ -861,7 +885,7 @@ public partial class ListView : Control
         {
             // it never hurts to check that our house is in order
             Debug.Assert(!value || View == View.SmallIcon, "we need this bit only in SmallIcon view");
-            Debug.Assert(!value || Application.ComCtlSupportsVisualStyles, "we need this bit only when loading ComCtl 6.0");
+            Debug.Assert(!value || SupportsVisualStyles, "we need this bit only when loading ComCtl 6.0");
 
             _listViewState[LISTVIEWSTATE_flipViewToLargeIconAndSmallIcon] = value;
         }
@@ -959,7 +983,7 @@ public partial class ListView : Control
                 this,
                 PInvoke.LVM_SETIMAGELIST,
                 (WPARAM)PInvoke.LVSIL_GROUPHEADER,
-                (LPARAM)(value is null ? 0 : value.Handle));
+                (LPARAM)GetNativeHandle(value));
         }
     }
 
@@ -988,7 +1012,7 @@ public partial class ListView : Control
     // this essentially means that the version of CommCtl supports list view grouping
     // and that the user wants to make use of list view groups
     internal bool GroupsEnabled
-        => ShowGroups && _groups is not null && _groups.Count > 0 && Application.ComCtlSupportsVisualStyles && !VirtualMode;
+        => ShowGroups && _groups is not null && _groups.Count > 0 && SupportsVisualStyles && !VirtualMode;
 
     /// <summary>
     ///  Column headers can either be invisible, clickable, or non-clickable.
@@ -1223,7 +1247,7 @@ public partial class ListView : Control
                 this,
                 PInvoke.LVM_SETIMAGELIST,
                 (WPARAM)PInvoke.LVSIL_NORMAL,
-                (LPARAM)(value?.Handle ?? 0));
+                (LPARAM)GetNativeHandle(value));
             if (AutoArrange && !_listViewState1[LISTVIEWSTATE1_disposingImageLists])
             {
                 UpdateListViewItemsLocations();
@@ -1458,7 +1482,7 @@ public partial class ListView : Control
                 return;
             }
 
-            PInvokeCore.SendMessage(this, PInvoke.LVM_SETIMAGELIST, (WPARAM)PInvoke.LVSIL_SMALL, (LPARAM)(value?.Handle ?? 0));
+            PInvokeCore.SendMessage(this, PInvoke.LVM_SETIMAGELIST, (WPARAM)PInvoke.LVSIL_SMALL, (LPARAM)GetNativeHandle(value));
 
             if (View == View.SmallIcon)
             {
@@ -1566,7 +1590,7 @@ public partial class ListView : Control
                     PInvokeCore.SendMessage(this,
                         PInvoke.LVM_SETIMAGELIST,
                         (WPARAM)PInvoke.LVSIL_STATE,
-                        (LPARAM)(value?.Handle ?? 0));
+                        (LPARAM)GetNativeHandle(value));
                 }
             }
             else
@@ -1603,7 +1627,7 @@ public partial class ListView : Control
                         this,
                         PInvoke.LVM_SETIMAGELIST,
                         (WPARAM)PInvoke.LVSIL_STATE,
-                        (_imageListState is null || _imageListState.Images.Count == 0) ? 0 : _imageListState.Handle);
+                        (_imageListState is null || _imageListState.Images.Count == 0) ? 0 : GetNativeHandle(_imageListState));
                 }
 
                 // Comctl should handle auto-arrange for us, but doesn't
@@ -1617,7 +1641,7 @@ public partial class ListView : Control
 
     // Getting a rectangle for a sub item only works for a ListView in "Details" and "Tile" views.
     // Additionally, a ListView in the "Tile" view does not show ListViewSubItems when visual styles are disabled.
-    internal bool SupportsListViewSubItems => View == View.Details || (View == View.Tile && Application.ComCtlSupportsVisualStyles);
+    internal bool SupportsListViewSubItems => View == View.Details || (View == View.Tile && SupportsVisualStyles);
 
     internal override bool SupportsUiaProviders => true;
 
@@ -1834,8 +1858,7 @@ public partial class ListView : Control
 
             _viewStyle = value;
 
-#if !LIBREWINFORMS_PORTABLE
-            if (IsHandleCreated && Application.ComCtlSupportsVisualStyles)
+            if (IsHandleCreated && SupportsVisualStyles)
             {
                 PInvokeCore.SendMessage(this, PInvoke.LVM_SETVIEW, (WPARAM)(int)_viewStyle);
                 UpdateGroupView();
@@ -1850,7 +1873,6 @@ public partial class ListView : Control
             {
                 UpdateStyles();
             }
-#endif
 
 #if !LIBREWINFORMS_PORTABLE
             if (IsHandleCreated && _viewStyle == View.Details)
@@ -2265,7 +2287,11 @@ public partial class ListView : Control
             case (ListViewAlignment)PInvoke.LVA_SNAPTOGRID:
                 if (IsHandleCreated)
                 {
+#if LIBREWINFORMS_PORTABLE
+                    PInvokeCore.SendMessage(this, PInvoke.LVM_ARRANGE, (WPARAM)(int)value);
+#else
                     PInvokeCore.PostMessage(this, PInvoke.LVM_ARRANGE, (WPARAM)(int)value);
+#endif
                 }
 
                 break;
@@ -2491,7 +2517,7 @@ public partial class ListView : Control
 
     private unsafe int CompensateColumnHeaderResize(Message m, bool columnResizeCancelled)
     {
-        if (Application.ComCtlSupportsVisualStyles
+        if (SupportsVisualStyles
             && View == View.Details
             && !columnResizeCancelled
             && Items.Count > 0)
@@ -2517,7 +2543,7 @@ public partial class ListView : Control
         //  2. Otherwise, we need to add 18 pixels.
         // If the list view does not have a small image list then we need to add 2 pixels.
 
-        if (Application.ComCtlSupportsVisualStyles &&
+        if (SupportsVisualStyles &&
             View == View.Details &&
             !columnResizeCancelled &&
             Items.Count > 0)
@@ -3705,7 +3731,7 @@ public partial class ListView : Control
             return;
         }
 
-        nint handle = (GroupImageList is null) ? 0 : GroupImageList.Handle;
+        nint handle = GetNativeHandle(GroupImageList);
         PInvokeCore.SendMessage(this, PInvoke.LVM_SETIMAGELIST, (WPARAM)PInvoke.LVSIL_GROUPHEADER, handle);
     }
 
@@ -4010,7 +4036,7 @@ public partial class ListView : Control
             return;
         }
 
-        if (IsHandleCreated && Items.Count == 0 && View == View.SmallIcon && Application.ComCtlSupportsVisualStyles)
+        if (IsHandleCreated && Items.Count == 0 && View == View.SmallIcon && SupportsVisualStyles)
         {
             FlipViewToLargeIconAndSmallIcon = true;
         }
@@ -4281,6 +4307,13 @@ public partial class ListView : Control
             case Keys.PageDown:
             case Keys.Home:
             case Keys.End:
+#if LIBREWINFORMS_PORTABLE
+            // The native control asks for these through WM_GETDLGCODE.
+            case Keys.Left:
+            case Keys.Right:
+            case Keys.Up:
+            case Keys.Down:
+#endif
                 return true;
         }
 
@@ -4310,7 +4343,7 @@ public partial class ListView : Control
             return;
         }
 
-        nint handle = (LargeImageList is null) ? 0 : LargeImageList.Handle;
+        nint handle = GetNativeHandle(LargeImageList);
         PInvokeCore.SendMessage(this, PInvoke.LVM_SETIMAGELIST, (WPARAM)PInvoke.LVSIL_NORMAL, (LPARAM)handle);
 
         ForceCheckBoxUpdate();
@@ -4364,6 +4397,11 @@ public partial class ListView : Control
     /// </summary>
     protected override void OnMouseLeave(EventArgs e)
     {
+#if LIBREWINFORMS_PORTABLE
+        // WM_MOUSELEAVE does this on Windows.
+        _prevHoveredItem = null;
+        _portableList?.PointerLeave();
+#endif
         _hoveredAlready = false;
         base.OnMouseLeave(e);
     }
@@ -4517,9 +4555,6 @@ public partial class ListView : Control
         // The solution is to send LVM_UPDATE to the native list view EVEN if the list view is not in SmallIcon or LargeIcon.
         if (!VirtualMode && IsHandleCreated && AutoArrange)
         {
-#if LIBREWINFORMS_PORTABLE
-            Invalidate();
-#else
             BeginUpdate();
             try
             {
@@ -4529,8 +4564,11 @@ public partial class ListView : Control
             {
                 EndUpdate();
             }
-#endif
         }
+
+#if LIBREWINFORMS_PORTABLE
+        _portableList?.InvalidateMeasurements();
+#endif
 
         // If font changes and we have headers, they need to be explicitly invalidated.
         InvalidateColumnHeaders();
@@ -4543,12 +4581,6 @@ public partial class ListView : Control
 
         base.OnHandleCreated(e);
 
-#if LIBREWINFORMS_PORTABLE
-        // A portable backend handle is not a native common-controls ListView.
-        // Keep the canonical managed collections authoritative.
-        ListViewHandleDestroyed = true;
-        Invalidate();
-#else
         int version = (int)PInvokeCore.SendMessage(this, PInvoke.CCM_GETVERSION);
         if (version < 5)
         {
@@ -4569,12 +4601,14 @@ public partial class ListView : Control
 
         // LVS_NOSCROLL does not work well when the list view is in View.Details or in View.List modes.
         // we have to set this style after the list view was created and before we position the native list view items.
+#if !LIBREWINFORMS_PORTABLE
         if (!Scrollable)
         {
             int style = (int)PInvokeCore.GetWindowLong(this, WINDOW_LONG_PTR_INDEX.GWL_STYLE);
             style |= (int)PInvoke.LVS_NOSCROLL;
             PInvokeCore.SetWindowLong(this, WINDOW_LONG_PTR_INDEX.GWL_STYLE, style);
         }
+#endif
 
         // In VirtualMode we have to tell the list view to ask for the list view item's state image index.
         if (VirtualMode)
@@ -4584,7 +4618,7 @@ public partial class ListView : Control
             PInvokeCore.SendMessage(this, PInvoke.LVM_SETCALLBACKMASK, (WPARAM)(uint)callbackMask);
         }
 
-        if (Application.ComCtlSupportsVisualStyles)
+        if (SupportsVisualStyles)
         {
             PInvokeCore.SendMessage(this, PInvoke.LVM_SETVIEW, (WPARAM)(uint)_viewStyle);
             UpdateGroupView();
@@ -4658,7 +4692,7 @@ public partial class ListView : Control
             Sort();
         }
 
-        if (Application.ComCtlSupportsVisualStyles && (InsertionMark.Index > 0))
+        if (SupportsVisualStyles && (InsertionMark.Index > 0))
         {
             InsertionMark.UpdateListView();
         }
@@ -4678,12 +4712,14 @@ public partial class ListView : Control
             }
         }
 
+#if !LIBREWINFORMS_PORTABLE
         // We need to wait for the next message loop
         // to apply dark mode on demand.
         BeginInvoke(ApplyDarkModeOnDemand);
 #endif
     }
 
+#if !LIBREWINFORMS_PORTABLE
     private void ApplyDarkModeOnDemand()
     {
         if (Application.IsDarkModeEnabled
@@ -4726,12 +4762,10 @@ public partial class ListView : Control
         }
     }
 
+#endif
+
     protected override void OnHandleDestroyed(EventArgs e)
     {
-#if LIBREWINFORMS_PORTABLE
-        ListViewHandleDestroyed = true;
-        base.OnHandleDestroyed(e);
-#else
         // don't save the list view items state when in virtual mode : it is the responsibility of the
         // user to cache the list view items in virtual mode
         if (!Disposing && !VirtualMode)
@@ -4767,6 +4801,8 @@ public partial class ListView : Control
         }
 
         base.OnHandleDestroyed(e);
+#if LIBREWINFORMS_PORTABLE
+        DestroyPortableList();
 #endif
     }
 
@@ -4790,12 +4826,28 @@ public partial class ListView : Control
         {
             focusedAccessibleObject.RaiseAutomationEvent(UIA_EVENT_ID.UIA_AutomationFocusChangedEventId);
         }
+
+#if LIBREWINFORMS_PORTABLE
+        // There is no WM_SETFOCUS here, whose handler gives the focus to the first item.
+        if (IsHandleCreated && !ListViewHandleDestroyed)
+        {
+            if (FocusedItem is null && Items.Count > 0)
+            {
+                Items[0].Focused = true;
+            }
+
+            Invalidate();
+        }
+#endif
     }
 
     protected override void OnLostFocus(EventArgs e)
     {
         NotifyAboutLostFocus(FocusedItem);
         base.OnLostFocus(e);
+#if LIBREWINFORMS_PORTABLE
+        Invalidate();
+#endif
     }
 
     /// <summary>
@@ -4967,6 +5019,7 @@ public partial class ListView : Control
 
     private unsafe void PositionHeader()
     {
+#if !LIBREWINFORMS_PORTABLE
         HWND headerWindow = PInvoke.GetWindow(this, GET_WINDOW_CMD.GW_CHILD);
         if (!headerWindow.IsNull)
         {
@@ -4993,6 +5046,7 @@ public partial class ListView : Control
 
             GC.KeepAlive(this);
         }
+#endif
     }
 
     private void RealizeAllSubItems()
@@ -5027,22 +5081,22 @@ public partial class ListView : Control
         // Realize state information
         if (_imageListLarge is not null)
         {
-            PInvokeCore.SendMessage(this, PInvoke.LVM_SETIMAGELIST, (WPARAM)PInvoke.LVSIL_NORMAL, (LPARAM)_imageListLarge.Handle);
+            PInvokeCore.SendMessage(this, PInvoke.LVM_SETIMAGELIST, (WPARAM)PInvoke.LVSIL_NORMAL, (LPARAM)GetNativeHandle(_imageListLarge));
         }
 
         if (_imageListSmall is not null)
         {
-            PInvokeCore.SendMessage(this, PInvoke.LVM_SETIMAGELIST, (WPARAM)PInvoke.LVSIL_SMALL, (LPARAM)_imageListSmall.Handle);
+            PInvokeCore.SendMessage(this, PInvoke.LVM_SETIMAGELIST, (WPARAM)PInvoke.LVSIL_SMALL, (LPARAM)GetNativeHandle(_imageListSmall));
         }
 
         if (_imageListState is not null)
         {
-            PInvokeCore.SendMessage(this, PInvoke.LVM_SETIMAGELIST, (WPARAM)PInvoke.LVSIL_STATE, (LPARAM)_imageListState.Handle);
+            PInvokeCore.SendMessage(this, PInvoke.LVM_SETIMAGELIST, (WPARAM)PInvoke.LVSIL_STATE, (LPARAM)GetNativeHandle(_imageListState));
         }
 
         if (_imageListGroup is not null)
         {
-            PInvokeCore.SendMessage(this, PInvoke.LVM_SETIMAGELIST, (WPARAM)PInvoke.LVSIL_GROUPHEADER, (LPARAM)_imageListGroup.Handle);
+            PInvokeCore.SendMessage(this, PInvoke.LVM_SETIMAGELIST, (WPARAM)PInvoke.LVSIL_GROUPHEADER, (LPARAM)GetNativeHandle(_imageListGroup));
         }
     }
 
@@ -5185,6 +5239,10 @@ public partial class ListView : Control
 
     private unsafe void SetBackgroundImage()
     {
+#if LIBREWINFORMS_PORTABLE
+        // The portable list control draws the image itself, without a temporary file.
+        Invalidate();
+#else
         // needed for OleInitialize
         Application.OleRequired();
 
@@ -5261,6 +5319,7 @@ public partial class ListView : Control
 
         // now force the paint
         Refresh();
+#endif
     }
 
     internal unsafe void SetColumnInfo(LVCOLUMNW_MASK mask, ColumnHeader ch)
@@ -5448,9 +5507,11 @@ public partial class ListView : Control
 
         _toolTipCaption = toolTip.GetToolTip(this);
 
+#if !LIBREWINFORMS_PORTABLE
         // Native ListView expects tooltip HWND as a wParam and ignores lParam
         HWND oldHandle = (HWND)PInvokeCore.SendMessage(this, PInvoke.LVM_SETTOOLTIPS, toolTip);
         PInvoke.DestroyWindow(oldHandle);
+#endif
     }
 
     internal void SetItemImage(int itemIndex, int imageIndex)
@@ -5589,7 +5650,7 @@ public partial class ListView : Control
             return;
         }
 
-        nint handle = (SmallImageList is null) ? 0 : SmallImageList.Handle;
+        nint handle = GetNativeHandle(SmallImageList);
         PInvokeCore.SendMessage(this, PInvoke.LVM_SETIMAGELIST, (WPARAM)PInvoke.LVSIL_SMALL, (LPARAM)handle);
 
         ForceCheckBoxUpdate();
@@ -5608,10 +5669,14 @@ public partial class ListView : Control
         ApplyUpdateCachedItems();
         if (IsHandleCreated && _listItemSorter is not null)
         {
+#if LIBREWINFORMS_PORTABLE
+            PortableList.Sort((x, y) => CompareFunc(x, y, 0));
+#else
             NativeMethods.ListViewCompareCallback callback = new(CompareFunc);
             IntPtr callbackPointer = Marshal.GetFunctionPointerForDelegate(callback);
             PInvokeCore.SendMessage(this, PInvoke.LVM_SORTITEMS, (WPARAM)0, (LPARAM)callbackPointer);
             GC.KeepAlive(callback);
+#endif
         }
     }
 
@@ -5622,7 +5687,7 @@ public partial class ListView : Control
             return;
         }
 
-        nint handle = (StateImageList is null) ? 0 : StateImageList.Handle;
+        nint handle = GetNativeHandle(StateImageList);
         PInvokeCore.SendMessage(this, PInvoke.LVM_SETIMAGELIST, (WPARAM)PInvoke.LVSIL_STATE, (LPARAM)handle);
     }
 
@@ -5877,7 +5942,7 @@ public partial class ListView : Control
     // ListViewGroupCollection::Clear needs to remove the items from the Default group
     internal void UpdateGroupView()
     {
-        if (IsHandleCreated && Application.ComCtlSupportsVisualStyles && !VirtualMode)
+        if (IsHandleCreated && SupportsVisualStyles && !VirtualMode)
         {
             int retval = (int)PInvokeCore.SendMessage(this, PInvoke.LVM_ENABLEGROUPVIEW, (WPARAM)(BOOL)GroupsEnabled);
             Debug.Assert(retval != -1, "Error enabling group view");
@@ -5887,7 +5952,7 @@ public partial class ListView : Control
     // updates the win32 list view w/ our tile info - columns + tile size
     private unsafe void UpdateTileView()
     {
-        Debug.Assert(Application.ComCtlSupportsVisualStyles, "this function works only when ComCtl 6.0 and higher is loaded");
+        Debug.Assert(SupportsVisualStyles, "this function works only when ComCtl 6.0 and higher is loaded");
         Debug.Assert(_viewStyle == View.Tile, "this function should be called only in Tile view");
 
         LVTILEVIEWINFO tileViewInfo = new()
@@ -6477,6 +6542,12 @@ public partial class ListView : Control
     internal void RecreateHandleInternal()
     {
 #if LIBREWINFORMS_PORTABLE
+        // The portable list control reads the styles from this control; there is no window to create again.
+        if (IsHandleCreated)
+        {
+            PortableList.Recreate();
+        }
+
         PerformLayout();
         Invalidate();
 #else
@@ -6528,8 +6599,11 @@ public partial class ListView : Control
 
                     if (!cancelEdit)
                     {
+#if !LIBREWINFORMS_PORTABLE
+                        // The portable editor is a TextBox with its own accessible object.
                         _labelEdit = new ListViewLabelEditNativeWindow(this);
                         _labelEdit.AssignHandle(PInvokeCore.SendMessage(this, PInvoke.LVM_GETEDITCONTROL));
+#endif
                     }
 
                     break;
@@ -6561,6 +6635,12 @@ public partial class ListView : Control
 
             case PInvoke.LVN_ENDLABELEDITW:
                 {
+#if LIBREWINFORMS_PORTABLE
+                    if (!_listViewState[LISTVIEWSTATE_inLabelEdit])
+                    {
+                        break;
+                    }
+#else
                     Debug.Assert(_labelEdit is not null, "There is no active label edit to end");
                     if (_labelEdit is null)
                     {
@@ -6569,6 +6649,7 @@ public partial class ListView : Control
 
                     _labelEdit.ReleaseHandle();
                     _labelEdit = null;
+#endif
 
                     _listViewState[LISTVIEWSTATE_inLabelEdit] = false;
                     NMLVDISPINFOW* dispInfo = (NMLVDISPINFOW*)(nint)m.LParamInternal;
@@ -6781,6 +6862,8 @@ public partial class ListView : Control
                 break;
 
             case PInvoke.LVN_KEYDOWN:
+#if !LIBREWINFORMS_PORTABLE
+                // UI Automation moves the focus between groups; the portable list control does it itself.
                 if (GroupsEnabled)
                 {
                     NMLVKEYDOWN* lvkd = (NMLVKEYDOWN*)(nint)m.LParamInternal;
@@ -6806,6 +6889,7 @@ public partial class ListView : Control
                         }
                     }
                 }
+#endif
 
                 if (CheckBoxes && !VirtualMode)
                 {
@@ -7173,7 +7257,7 @@ public partial class ListView : Control
                 WmPrint(ref m);
                 break;
             case PInvokeCore.WM_TIMER:
-                if (m.WParamInternal != LVTOOLTIPTRACKING || !Application.ComCtlSupportsVisualStyles)
+                if (m.WParamInternal != LVTOOLTIPTRACKING || !SupportsVisualStyles)
                 {
                     base.WndProc(ref m);
                 }

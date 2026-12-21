@@ -268,7 +268,11 @@ public partial class ListViewItem
             if (_owningListView.IsHandleCreated)
             {
                 _owningListView.SelectedIndices.Add(CurrentIndex);
+#if LIBREWINFORMS_PORTABLE
+                _owningListView.Invalidate();
+#else
                 PInvoke.InvalidateRect(_owningListView, lpRect: null, bErase: false);
+#endif
             }
 
             RaiseAutomationEvent(UIA_EVENT_ID.UIA_AutomationFocusChangedEventId);

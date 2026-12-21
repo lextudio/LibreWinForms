@@ -385,13 +385,15 @@ public partial class ColumnHeader : Component, ICloneable
     {
         get
         {
-#if !LIBREWINFORMS_PORTABLE
             // Since we can't keep our private width in sync with the real width because
             // we don't get notified when the user changes it, we need to get this info
             // from the underlying control every time we're asked.
             // The underlying control will only report the correct width if it's in Report view
             if (ListView is not null && ListView.IsHandleCreated && !ListView.Disposing && ListView.View == View.Details)
             {
+#if LIBREWINFORMS_PORTABLE
+                _width = ListView.GetPortableColumnWidth(Index) ?? _width;
+#else
                 // Make sure this column has already been added to the ListView, else just return width
                 HWND hwndHdr = (HWND)PInvokeCore.SendMessage(ListView, PInvoke.LVM_GETHEADER);
                 if (!hwndHdr.IsNull)
@@ -402,8 +404,8 @@ public partial class ColumnHeader : Component, ICloneable
                         _width = (int)PInvokeCore.SendMessage(ListView, PInvoke.LVM_GETCOLUMNWIDTH, (WPARAM)Index);
                     }
                 }
-            }
 #endif
+            }
 
             return _width;
         }

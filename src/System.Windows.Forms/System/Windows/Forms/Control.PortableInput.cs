@@ -765,7 +765,7 @@ public unsafe partial class Control
                     if (!target.GetStyle(ControlStyles.UserMouse)
                         && (!target.ProcessPortableMouseDownDefault(down, downContext) || !downContext.IsCurrent))
                         return;
-                    target.OnMouseDown(down);
+                    target.InvokePortableMouseDown(down);
                     // The native WndProc samples this style after MouseDown,
                     // not at the later release. A callback may change it, but
                     // cannot classify a newer reentrant press on this one's behalf.
@@ -907,6 +907,9 @@ public unsafe partial class Control
             && IsCurrentPortablePointerTarget(target, target._window.PortableHandle))
             _portableCompletedNativeClick = nativePress;
     }
+
+    internal virtual void InvokePortableMouseDown(MouseEventArgs e)
+        => OnMouseDown(e);
 
     internal virtual void InvokePortableMouseUp(MouseEventArgs e, bool? nativeDoubleClick,
         bool nativeClickEligible, Func<bool>? isCurrentRelease)
