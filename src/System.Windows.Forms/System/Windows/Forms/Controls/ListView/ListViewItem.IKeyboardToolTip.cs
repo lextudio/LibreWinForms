@@ -43,16 +43,16 @@ public partial class ListViewItem : IKeyboardToolTip
 
                 break;
             case View.Details:
-                neighboringRectangles.Add(AccessibilityObject.Bounds);
+                neighboringRectangles.Add(GetScreenBounds());
 
                 if (Index > 0)
                 {
-                    neighboringRectangles.Add(_listView.Items[Index - 1].AccessibilityObject.Bounds);
+                    neighboringRectangles.Add(_listView.Items[Index - 1].GetScreenBounds());
                 }
 
                 if (Index < _listView.Items.Count - 1)
                 {
-                    neighboringRectangles.Add(_listView.Items[Index + 1].AccessibilityObject.Bounds);
+                    neighboringRectangles.Add(_listView.Items[Index + 1].GetScreenBounds());
                 }
 
                 break;
@@ -67,7 +67,7 @@ public partial class ListViewItem : IKeyboardToolTip
 
     bool IKeyboardToolTip.IsBeingTabbedTo() => Control.AreCommonNavigationalKeysDown();
 
-    bool IKeyboardToolTip.IsHoveredWithMouse() => _listView?.AccessibilityObject.Bounds.Contains(Control.MousePosition) ?? false;
+    bool IKeyboardToolTip.IsHoveredWithMouse() => _listView is not null && GetScreenBounds(_listView).Contains(Control.MousePosition);
 
     void IKeyboardToolTip.OnHooked(ToolTip toolTip) => OnKeyboardToolTipHook(toolTip);
 
@@ -78,6 +78,17 @@ public partial class ListViewItem : IKeyboardToolTip
     internal virtual void OnKeyboardToolTipHook(ToolTip toolTip) { }
 
     internal virtual void OnKeyboardToolTipUnhook(ToolTip toolTip) { }
+
+#if LIBREWINFORMS_PORTABLE
+    // Accessible objects need the COM type libraries of Windows.
+    private Rectangle GetScreenBounds() => _listView?.RectangleToScreen(Bounds) ?? Rectangle.Empty;
+
+    private static Rectangle GetScreenBounds(ListView listView) => listView.RectangleToScreen(listView.ClientRectangle);
+#else
+    private Rectangle GetScreenBounds() => AccessibilityObject.Bounds;
+
+    private static Rectangle GetScreenBounds(ListView listView) => listView.AccessibilityObject.Bounds;
+#endif
 
     private Rectangle GetNativeRectangle(int index)
     {
@@ -93,7 +104,7 @@ public partial class ListViewItem : IKeyboardToolTip
         }
 
         Rectangle itemBounds = _listView.GetItemRect(index, ItemBoundsPortion.Label);
-        Rectangle listviewBounds = _listView.AccessibilityObject.Bounds;
+        Rectangle listviewBounds = GetScreenBounds(_listView);
         Point point = new(listviewBounds.X + itemBounds.X, listviewBounds.Y + itemBounds.Y);
 
         return _listView.View switch

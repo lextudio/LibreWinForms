@@ -264,7 +264,7 @@ public partial class ListView
                 // sizes until it changes from large icon, so we flip it twice here...
                 if (_owner.View == View.SmallIcon)
                 {
-                    if (Application.ComCtlSupportsVisualStyles)
+                    if (ListView.SupportsVisualStyles)
                     {
                         _owner.FlipViewToLargeIconAndSmallIcon = true;
                     }

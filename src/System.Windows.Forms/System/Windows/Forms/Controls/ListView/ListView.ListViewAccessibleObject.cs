@@ -25,8 +25,12 @@ public partial class ListView
             {
                 if (this.IsOwnerHandleCreated(out ListView? owningListView))
                 {
+#if LIBREWINFORMS_PORTABLE
+                    return owningListView.RectangleToScreen(owningListView.ClientRectangle);
+#else
                     PInvokeCore.GetWindowRect(owningListView, out var rect);
                     return rect;
+#endif
                 }
 
                 return Rectangle.Empty;
