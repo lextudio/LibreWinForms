@@ -4,6 +4,7 @@
 using System.Diagnostics.CodeAnalysis;
 using FluentAssertions;
 using LibreWinForms.Platform;
+using OpenAvalon.Desktop;
 using ProGPU.Backend;
 using Tmds.DBus.Protocol;
 using Xunit;
@@ -340,7 +341,8 @@ public class XdgPortalFileDialogTests
             true,
             true);
 
-        Dictionary<string, VariantValue> options = TmdsXdgFileChooserPortal.BuildOptions(request, "token_1");
+        Dictionary<string, VariantValue> options = DesktopFilePortal.BuildOptions(
+            DesktopFileDialogMapping.ToDesktop(request), "token_1");
 
         options["handle_token"].GetString().Should().Be("token_1");
         options["modal"].GetBool().Should().BeTrue();
@@ -362,7 +364,7 @@ public class XdgPortalFileDialogTests
         };
         Tmds.DBus.Protocol.Array<Struct<string, string>> choices = new()
         {
-            Struct.Create("librewinforms_read_only", "true"),
+            Struct.Create("openavalon_read_only", "true"),
         };
         Dictionary<string, VariantValue> values = new()
         {
@@ -371,10 +373,10 @@ public class XdgPortalFileDialogTests
             ["choices"] = choices,
         };
 
-        XdgFileChooserResult result = TmdsXdgFileChooserPortal.ParseResult(
-            XdgPortalResponse.Success,
+        DesktopFilePortalResult result = DesktopFilePortal.ParseResult(
+            DesktopFilePortalResult.Success,
             values,
-            [new LibreFileDialogFilter("Markdown", ["*.md"])]);
+            [new DesktopFileDialogFilter("Markdown", ["*.md"])]);
 
         result.Uris.Should().Equal("file:///tmp/readme.md");
         result.FilterIndex.Should().Be(1);
