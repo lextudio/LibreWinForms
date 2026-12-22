@@ -369,8 +369,8 @@ public interface ILibreWindow : IDisposable
 public interface ILibreNativeViewWindow
 {
     /// <summary>
-    ///  The native object that takes child views: the NSWindow on macOS, whose content view they go into. Zero
-    ///  where the system has no such views, and once the window is gone.
+    ///  The native object that takes child views: the NSWindow on macOS, whose content view they go into, and the window
+    ///  (HWND) on Windows. Zero where the system has no such views, and once the window is gone.
     /// </summary>
     nint NativeViewHost { get; }
 }

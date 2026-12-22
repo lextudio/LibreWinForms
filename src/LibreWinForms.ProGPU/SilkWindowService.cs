@@ -290,6 +290,7 @@ internal sealed class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, IL
     private GlfwCharacterInput? _characterInput;
     private TextCoreTextInput? _textCoreInput;
     private SilkWindowAccessibility? _accessibility;
+    private WindowsChildFocus? _childFocus;
     // The input method took a key on X11: the text the window makes of it is not typed.
     private bool _isKeyTakenByTextCore;
     private volatile WgpuContext? _wgpuContext;
@@ -438,7 +439,10 @@ internal sealed class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, IL
     internal bool IsDisposed => _disposed;
 
     nint ILibreNativeViewWindow.NativeViewHost =>
-        OperatingSystem.IsMacOS() && !_disposed ? _window.Native?.Cocoa ?? 0 : 0;
+        _disposed ? 0
+            : OperatingSystem.IsMacOS() ? _window.Native?.Cocoa ?? 0
+            : OperatingSystem.IsWindows() ? _window.Native?.Win32?.Hwnd ?? 0
+            : 0;
 
     bool IProGpuDragInputWindow.IsDisposed => _disposed;
     bool IProGpuDragInputWindow.CheckAccess() => _dispatcher.CheckAccess();
@@ -920,6 +924,7 @@ internal sealed class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, IL
         Release(() => _service.Unregister(this));
         Release(() => _dispatcher.Unregister(this));
         Release(() => { _textCoreInput?.Dispose(); _textCoreInput = null; });
+        Release(() => { _childFocus?.Dispose(); _childFocus = null; });
         // AppKit keeps the elements of the view: they must not ask a window that is gone.
         Release(() => { _accessibility?.Dispose(); _accessibility = null; });
         // Hide without destroying a surface that failed GPU cleanup may still own.
@@ -1521,8 +1526,29 @@ internal sealed class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, IL
             }
         };
         _window.StateChanged += OnStateChanged;
-        _window.FocusChanged += focused => EmitInput(focused ? LibreInputEventKind.FocusGained : LibreInputEventKind.FocusLost);
+        _window.FocusChanged += OnFocusChanged;
         _window.Closing += OnClosing;
+    }
+
+    private void OnFocusChanged(bool focused)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            if (focused)
+            {
+                _childFocus?.Release();
+            }
+            else if (!_disposed && _window.Native?.Win32?.Hwnd is { } window && window != 0)
+            {
+                _childFocus ??= new WindowsChildFocus(window, () => EmitInput(LibreInputEventKind.FocusLost));
+                if (_childFocus.TryHold())
+                {
+                    return; // a view inside the window has the focus: the form is still active
+                }
+            }
+        }
+
+        EmitInput(focused ? LibreInputEventKind.FocusGained : LibreInputEventKind.FocusLost);
     }
 
     private void OnStateChanged(WindowState state)
