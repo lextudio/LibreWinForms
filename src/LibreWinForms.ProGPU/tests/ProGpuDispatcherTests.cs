@@ -92,6 +92,10 @@ public class ProGpuDispatcherTests
         {
             services.FileDialogs.Should().BeOfType<MacOsAppKitFileDialogService>();
         }
+        else if (OperatingSystem.IsWindows())
+        {
+            services.FileDialogs.Should().BeOfType<WindowsLibreFileDialogService>();
+        }
         else
         {
             services.FileDialogs.Should().BeSameAs(UnsupportedLibreFileDialogService.Instance);

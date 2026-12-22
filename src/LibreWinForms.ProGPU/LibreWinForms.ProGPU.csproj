@@ -15,6 +15,8 @@
   <ItemGroup>
     <Compile Remove="tests\**\*.cs" />
     <Compile Include="..\Common\src\TextRendererMargins.cs" Link="Common\TextRendererMargins.cs" />
+    <!-- The desktop services shared with Windows Presentation Foundation. -->
+    <Compile Include="..\Common\src\Desktop\**\*.cs" LinkBase="Desktop" />
     <None Remove="tests\**\*" />
     <ProjectReference Include="..\LibreWinForms.Platform\LibreWinForms.Platform.csproj" />
     <ProjectReference Include="$(LibreWinFormsDrawingRoot)System.Drawing.Common\System.Drawing.Common.csproj" />
@@ -30,8 +32,8 @@
     <PackageReference Include="Silk.NET.Windowing.Glfw" />
     <PackageReference Include="Tmds.DBus.Generator" PrivateAssets="all" />
     <PackageReference Include="Tmds.DBus.Protocol" />
-    <AdditionalFiles Include="Portal\org.freedesktop.portal.FileChooser.xml"
-                     Namespace="LibreWinForms.ProGPU.Portal.Generated"
+    <AdditionalFiles Include="..\Common\src\Desktop\Portal\org.freedesktop.portal.FileChooser.xml"
+                     Namespace="OpenAvalon.Desktop.Portal.Generated"
                      DBusGeneratorMode="Proxy" />
   </ItemGroup>
 

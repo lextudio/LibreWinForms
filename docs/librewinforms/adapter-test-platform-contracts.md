@@ -9,7 +9,7 @@ adapter. Its failed assertion bypassed service disposal and left the shared
 desktop-capture registration alive, causing four subsequent registration failures.
 Three other failures exercised Linux-only XDG/Wayland entry points on macOS.
 
-The tests now assert the actual Linux/AppKit/unsupported service selection and
+The tests now assert the actual Linux/AppKit/Windows/unsupported service selection and
 dispose platform services even if an assertion fails. Tests that create those
 global drawing registrations share the existing serialized collection. Product
 service selection, native ownership, and OS admission guards are unchanged.

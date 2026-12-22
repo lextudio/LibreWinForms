@@ -63,7 +63,7 @@ public static class ProGpuPlatform
         ArgumentNullException.ThrowIfNull(nativeFonts);
         ArgumentNullException.ThrowIfNull(nativeGraphics);
         // Before anything starts GLFW, which reads XMODIFIERS once.
-        TextCoreTextInput.PrepareX11BeforeGlfw();
+        global::OpenAvalon.Desktop.DesktopTextInput.PrepareX11BeforeGlfw(x11Session: true);
         ProGpuDispatcher dispatcher = new();
         ManagedLibreHandleRegistry handles = new();
         ProGpuTimerService timers = new(dispatcher);
@@ -89,7 +89,9 @@ public static class ProGpuPlatform
                 new ZenityLibreFileDialogService(dispatcher))
             : OperatingSystem.IsMacOS()
                 ? new MacOsAppKitFileDialogService(dispatcher, handles)
-                : UnsupportedLibreFileDialogService.Instance;
+                : OperatingSystem.IsWindows()
+                    ? new WindowsLibreFileDialogService(dispatcher, handles)
+                    : UnsupportedLibreFileDialogService.Instance;
         ProGpuDesktopCaptureService captureBridge = new(desktopCapture);
         ProGpuNativeDrawingInteropService nativeBridge;
         try
