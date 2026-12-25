@@ -5071,6 +5071,7 @@ public unsafe partial class Control :
             // nonactivating windows may never have owned keyboard focus).
             // Hover from the retiring handle is discarded, not delivered as
             // MouseLeave into a replacement source-window lifetime.
+            RetirePortableWindowKeys();
             CancelPortablePointerInput(out inputFailure, notifyLeave: false);
             if (_window.PortableHandle != retiringHandle)
             {
@@ -5078,8 +5079,6 @@ public unsafe partial class Control :
                 return;
             }
 
-            // The pointer is retired; the keys only this window would have seen released go too.
-            RetirePortableWindowInput();
             try
             {
                 OnHandleDestroyed(EventArgs.Empty);
@@ -11200,6 +11199,7 @@ public unsafe partial class Control :
                 _window.SetPortableVisibility(value, out visibilityCommitted);
                 if (!value && visibilityCommitted && !Visible && _window.PortableHandle == visibilityHandle)
                 {
+                    RetirePortableWindowKeys();
                     CancelPortablePointerInput(out Exception? inputFailure);
                     if (inputFailure is not null) ExceptionDispatchInfo.Throw(inputFailure);
                 }
@@ -11210,11 +11210,6 @@ public unsafe partial class Control :
             if (!visibilityCommitted && !IsDisposed)
                 SetState(States.Visible, !value);
             throw;
-        }
-
-        if (!value && IsHandleCreated)
-        {
-            RetirePortableWindowInput();
         }
 
         using (new LayoutTransaction(_parent, this, PropertyNames.Visible))

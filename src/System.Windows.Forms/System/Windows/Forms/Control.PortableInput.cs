@@ -185,18 +185,14 @@ public unsafe partial class Control
     internal virtual void OnPortableCaptureReplaced() { }
 
     /// <summary>
-    ///  A top-level window that is hidden or destroyed gets no more input, so the press, capture, keys and modifiers
-    ///  that only it would have seen released must not outlive it. Win32 tracks them per input queue and gets this
-    ///  for free; here a button the window held would otherwise stay down in <see cref="MouseButtons"/> until some
-    ///  later release.
+    ///  A top-level window that is hidden or destroyed gets no more input, so the keys and modifiers that only it would
+    ///  have seen released must not outlive it. Win32 tracks them per input queue and gets this for free. Runs before
+    ///  <see cref="CancelPortablePointerInput"/>, whose callbacks may start new input that must stay.
     /// </summary>
-    private void RetirePortableWindowInput()
+    private void RetirePortableWindowKeys()
     {
         if (ParentInternal is not null)
             return;
-
-        if (_portableCapturedControl is not null || OwnsPortableButtons())
-            CancelPortableCapture(updateCursor: false);
 
         if (_portableWindowFocused || ReferenceEquals(s_portablePointerRoot, this))
         {
@@ -206,20 +202,6 @@ public unsafe partial class Control
 
         if (ReferenceEquals(s_portablePointerRoot, this))
             s_portablePointerRoot = null;
-    }
-
-    private bool OwnsPortableButtons()
-    {
-        if (s_portableButtonOwners is { } owners)
-        {
-            foreach (Control? owner in owners)
-            {
-                if (ReferenceEquals(owner, this))
-                    return true;
-            }
-        }
-
-        return false;
     }
 
     internal void CancelPortableCapture(bool updateCursor = true)
