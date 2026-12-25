@@ -1,6 +1,7 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using OpenAvalon.Desktop;
 using FluentAssertions;
 using LibreWinForms.Platform;
 using Xunit;
@@ -17,6 +18,42 @@ public sealed class MacOsAppKitFileDialogTests
     public void NativeBindings_ResolveModernAppKitContractsOnMacOs()
     {
         AppKitMacOsFileDialogNative.VerifyRuntimeBindings();
+    }
+
+    [Theory]
+    [InlineData("App", "App.slnx")]
+    [InlineData("App.sln", "App.sln")]
+    [InlineData("App.SLNX", "App.SLNX")]
+    [InlineData("Company.Product", "Company.Product.slnx")]
+    [InlineData(".sln", ".sln.slnx")]
+    [InlineData("Appsln", "Appsln.slnx")]
+    public void SavePanel_CompletesANameWithoutAnAllowedExtension(string entered, string expected)
+        => MacOsSavePanelNames.Complete(entered, ["slnx", "sln"]).Should().Be(expected);
+
+    [Fact(
+        Skip = "Requires the real AppKit and Uniform Type Identifiers frameworks.",
+        SkipUnless = nameof(IsMacOs))]
+    public void SavePanel_NativeDelegateCompletesTheEnteredName()
+    {
+        MacOsFilePanel.VerifyRuntimeBindings();
+        nint pool = ObjectiveC.Send(ObjectiveC.GetClass("NSAutoreleasePool"), ObjectiveC.GetSelector("new"));
+        nint first = MacOsSavePanelNames.Create(["sln"]);
+        nint second = MacOsSavePanelNames.Create(["csproj"]);
+        try
+        {
+            Enter(first, "App").Should().Be("App.sln");
+            Enter(first, "App.sln").Should().Be("App.sln");
+            Enter(second, "Größe").Should().Be("Größe.csproj");
+        }
+        finally
+        {
+            MacOsSavePanelNames.Release(first);
+            MacOsSavePanelNames.Release(second);
+            ObjectiveC.SendVoid(pool, ObjectiveC.GetSelector("drain"));
+        }
+
+        static string Enter(nint names, string value) => ObjectiveC.ReadString(ObjectiveC.Send(
+            names, MacOsSavePanelNames.UserEnteredFilename, 0, ObjectiveC.CreateString(value), true));
     }
 
     [Fact]

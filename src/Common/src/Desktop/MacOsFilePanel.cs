@@ -69,6 +69,7 @@ internal static unsafe class MacOsFilePanel
 
         nint pool = ObjectiveC.Send(ObjectiveC.Send(ObjectiveC.GetClass("NSAutoreleasePool"), Selectors.Alloc), Selectors.Init);
         nint panel = 0;
+        nint nameDelegate = 0;
         try
         {
             // A panel of its own, so that a cancellation that is still queued cannot close a later one.
@@ -79,7 +80,7 @@ internal static unsafe class MacOsFilePanel
                 throw new InvalidOperationException("AppKit did not create a file panel.");
             }
 
-            Configure(panel, request);
+            nameDelegate = Configure(panel, request);
             using CancellationTokenRegistration registration = cancellationToken.Register(
                 static state => QueueCancel((nint)state!), panel);
             cancellationToken.ThrowIfCancellationRequested();
@@ -94,7 +95,13 @@ internal static unsafe class MacOsFilePanel
             if (panel != 0)
             {
                 ObjectiveC.SendVoid(panel, Selectors.OrderOut, 0);
+                ObjectiveC.SendVoid(panel, Selectors.SetDelegate, 0);
                 ObjectiveC.SendVoid(panel, Selectors.Release);
+            }
+
+            if (nameDelegate != 0)
+            {
+                MacOsSavePanelNames.Release(nameDelegate);
             }
 
             if (pool != 0)
@@ -129,7 +136,8 @@ internal static unsafe class MacOsFilePanel
         }
     }
 
-    private static void Configure(nint panel, MacOsFilePanelRequest request)
+    /// <returns>The delegate that completes the name to save, which must outlive the panel; 0 without one.</returns>
+    private static nint Configure(nint panel, MacOsFilePanelRequest request)
     {
         if (request.Title.Length > 0)
         {
@@ -162,12 +170,22 @@ internal static unsafe class MacOsFilePanel
 
         ObjectiveC.SendVoid(panel, Selectors.SetShowsHiddenFiles, request.ShowsHiddenFiles);
         ObjectiveC.SendVoid(panel, Selectors.SetCanCreateDirectories, request.CanCreateDirectories);
+        nint nameDelegate = 0;
         if (request.AllowedExtensions.Count > 0)
         {
-            ObjectiveC.SendVoid(
-                panel,
-                Selectors.SetAllowedContentTypes,
-                CreateContentTypes(request.AllowedExtensions));
+            nint[] types = CreateContentTypes(request.AllowedExtensions);
+            if (request.Kind == DesktopFileDialogKind.SaveFile
+                && !Array.TrueForAll(types, static type => ObjectiveC.SendBool(type, Selectors.IsDeclared)))
+            {
+                // AppKit does not recognize an extension that no application declares: with .sln allowed it saves
+                // App.sln as App.sln.sln, and asks about replacing that file.
+                nameDelegate = MacOsSavePanelNames.Create(request.AllowedExtensions);
+                ObjectiveC.SendVoid(panel, Selectors.SetDelegate, nameDelegate);
+            }
+            else
+            {
+                ObjectiveC.SendVoid(panel, Selectors.SetAllowedContentTypes, ObjectiveC.CreateObjectArray(types));
+            }
         }
 
         if (request.Kind != DesktopFileDialogKind.SaveFile)
@@ -178,6 +196,8 @@ internal static unsafe class MacOsFilePanel
             ObjectiveC.SendVoid(panel, Selectors.SetAllowsMultipleSelection, request.AllowsMultipleSelection);
             ObjectiveC.SendVoid(panel, Selectors.SetResolvesAliases, request.ResolvesAliases);
         }
+
+        return nameDelegate;
     }
 
     private static nint RunOwnedSheet(nint panel, nint owner)
@@ -226,7 +246,7 @@ internal static unsafe class MacOsFilePanel
         }
     }
 
-    private static nint CreateContentTypes(IReadOnlyList<string> extensions)
+    private static nint[] CreateContentTypes(IReadOnlyList<string> extensions)
     {
         nint typeClass = ObjectiveC.GetClass("UTType");
         if (typeClass == 0)
@@ -249,7 +269,7 @@ internal static unsafe class MacOsFilePanel
             }
         }
 
-        return ObjectiveC.CreateObjectArray(types);
+        return types;
     }
 
     [UnmanagedCallersOnly]
@@ -373,6 +393,8 @@ internal static unsafe class MacOsFilePanel
         internal static readonly nint SetMessage = ObjectiveC.GetSelector("setMessage:");
         internal static readonly nint SetDirectoryUrl = ObjectiveC.GetSelector("setDirectoryURL:");
         internal static readonly nint SetNameFieldStringValue = ObjectiveC.GetSelector("setNameFieldStringValue:");
+        internal static readonly nint SetDelegate = ObjectiveC.GetSelector("setDelegate:");
+        internal static readonly nint IsDeclared = ObjectiveC.GetSelector("isDeclared");
         internal static readonly nint SetAllowedContentTypes = ObjectiveC.GetSelector("setAllowedContentTypes:");
         internal static readonly nint TypeWithFilenameExtension = ObjectiveC.GetSelector("typeWithFilenameExtension:");
         internal static readonly nint SetCanChooseFiles = ObjectiveC.GetSelector("setCanChooseFiles:");
@@ -393,6 +415,88 @@ internal static unsafe class MacOsFilePanel
         internal static readonly nint ObjectAtIndex = ObjectiveC.GetSelector("objectAtIndex:");
     }
 #pragma warning restore IDE1006
+}
+
+/// <summary>
+/// The delegate of a save panel that completes the name with an extension. AppKit asks it when the user confirms the
+/// name and before it asks whether to replace a file.
+/// </summary>
+internal static unsafe class MacOsSavePanelNames
+{
+    internal static nint UserEnteredFilename { get; } = ObjectiveC.GetSelector("panel:userEnteredFilename:confirmed:");
+    private static readonly Dictionary<nint, IReadOnlyList<string>> s_extensions = [];
+    private static readonly Lock s_lock = new();
+    private static nint s_class;
+
+    /// <summary>The name with the first extension, unless it ends with one of them.</summary>
+    internal static string Complete(string name, IReadOnlyList<string> extensions)
+    {
+        foreach (string extension in extensions)
+        {
+            if (name.Length > extension.Length + 1
+                && name[^(extension.Length + 1)] == '.'
+                && name.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
+            {
+                return name;
+            }
+        }
+
+        return extensions.Count == 0 ? name : $"{name}.{extensions[0]}";
+    }
+
+    internal static nint Create(IReadOnlyList<string> extensions)
+    {
+        lock (s_lock)
+        {
+            if (s_class == 0)
+            {
+                // More than one assembly can hold this file, and a process has one namespace of classes.
+                s_class = ObjectiveC.CreateClass(
+                    $"OpenAvalonSavePanelNames{Guid.NewGuid():N}",
+                    UserEnteredFilename,
+                    (nint)(delegate* unmanaged<nint, nint, nint, nint, byte, nint>)&CompleteEnteredName,
+                    "@@:@@B");
+            }
+
+            nint instance = ObjectiveC.Send(
+                ObjectiveC.Send(s_class, ObjectiveC.GetSelector("alloc")),
+                ObjectiveC.GetSelector("init"));
+            s_extensions[instance] = extensions;
+            return instance;
+        }
+    }
+
+    internal static void Release(nint instance)
+    {
+        lock (s_lock)
+        {
+            s_extensions.Remove(instance);
+        }
+
+        ObjectiveC.SendVoid(instance, ObjectiveC.GetSelector("release"));
+    }
+
+    [UnmanagedCallersOnly]
+    private static nint CompleteEnteredName(nint self, nint selector, nint panel, nint name, byte confirmed)
+    {
+        try
+        {
+            IReadOnlyList<string>? extensions;
+            lock (s_lock)
+            {
+                s_extensions.TryGetValue(self, out extensions);
+            }
+
+            return extensions is null
+                ? name
+                : ObjectiveC.CreateString(Complete(ObjectiveC.ReadString(name), extensions));
+        }
+        catch (Exception)
+        {
+            // Nothing may unwind into AppKit: the name stays as it was typed.
+            return name;
+        }
+    }
 }
 
 /// <summary>The Objective-C calls of <see cref="MacOsFilePanel"/>.</summary>
@@ -428,6 +532,25 @@ internal static unsafe partial class ObjectiveC
 
         return Send(ObjectiveC.GetClass("NSArray"), s_arrayWithObjectsCount, objects, (nuint)values.Count);
     }
+
+    internal static string ReadString(nint value)
+        => Marshal.PtrToStringUTF8(Send(value, s_utf8String)) ?? string.Empty;
+
+    /// <summary>A class derived from NSObject with one method.</summary>
+    internal static nint CreateClass(string name, nint selector, nint implementation, string types)
+    {
+        nint created = ObjcAllocateClassPair(GetClass("NSObject"), name, 0);
+        if (created == 0 || ClassAddMethod(created, selector, implementation, types) == 0)
+        {
+            throw new InvalidOperationException($"The Objective-C class {name} could not be created.");
+        }
+
+        ObjcRegisterClassPair(created);
+        return created;
+    }
+
+    internal static nint Send(nint receiver, nint selector, nint value, nint value2, bool value3)
+        => ObjcMsgSendNIntNIntBool(receiver, selector, value, value2, value3 ? (byte)1 : (byte)0);
 
     internal static string ReadPath(nint url)
     {
@@ -482,6 +605,18 @@ internal static unsafe partial class ObjectiveC
 
     [LibraryImport(Library, EntryPoint = "sel_registerName", StringMarshalling = StringMarshalling.Utf8)]
     private static partial nint SelRegisterName(string name);
+
+    [LibraryImport(Library, EntryPoint = "objc_allocateClassPair", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint ObjcAllocateClassPair(nint superclass, string name, nuint extraBytes);
+
+    [LibraryImport(Library, EntryPoint = "objc_registerClassPair")]
+    private static partial void ObjcRegisterClassPair(nint classObject);
+
+    [LibraryImport(Library, EntryPoint = "class_addMethod", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial byte ClassAddMethod(nint classObject, nint selector, nint implementation, string types);
+
+    [LibraryImport(Library, EntryPoint = "objc_msgSend")]
+    private static partial nint ObjcMsgSendNIntNIntBool(nint receiver, nint selector, nint value, nint value2, byte value3);
 
     [LibraryImport(Library, EntryPoint = "class_getClassMethod")]
     private static partial nint ClassGetClassMethod(nint classObject, nint selector);
