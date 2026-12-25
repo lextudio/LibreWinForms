@@ -1183,6 +1183,13 @@ public partial class CanonicalLifecycleTests
         original.Width.Should().Be(2);
         original.Height.Should().Be(1);
         pixels.Should().Equal(10, 20, 30, 255, 200, 150, 100, 255);
+        LibreWindowIcon small = platform.LastWindowIcons[1];
+        byte[] smallPixels = new byte[small.PixelByteLength];
+        small.CopyPixelsTo(smallPixels);
+        small.Width.Should().Be(16);
+        small.Height.Should().Be(16);
+        smallPixels[..4].Should().Equal(10, 20, 30, 255);
+        smallPixels[^4..].Should().Equal(200, 150, 100, 255);
 
         form.ShowIcon = false;
         platform.LastWindowIcons.Should().BeEmpty();

@@ -6955,12 +6955,14 @@ public partial class Form : ContainerControl
             dpi = DeviceDpi;
         }
 
-        List<LibreWindowIcon> icons = [CreatePortableWindowIcon(icon)];
+        LibreWindowIcon original = CreatePortableWindowIcon(icon);
+        List<LibreWindowIcon> icons = [original];
         int smallSize = Math.Max(1, checked((int)Math.Round(16.0 * dpi / ScaleHelper.InitialSystemDpi)));
         if (icon.Width != smallSize || icon.Height != smallSize)
         {
-            using Icon smallIcon = new(icon, smallSize, smallSize);
-            icons.Add(CreatePortableWindowIcon(smallIcon));
+            // Not new Icon(icon, size): that draws the image on the GPU and reads it back, which took seconds
+            // for every new form on a machine without a fast GPU.
+            icons.Add(original.Resize(smallSize, smallSize));
         }
 
         SetPortableWindowIcons(icons);

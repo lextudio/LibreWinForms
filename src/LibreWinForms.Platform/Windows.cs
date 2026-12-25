@@ -1,6 +1,8 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Numerics;
+
 namespace LibreWinForms.Platform;
 
 [Flags]
@@ -176,6 +178,109 @@ public sealed class LibreWindowIcon
         }
 
         _rgbaPixels.CopyTo(destination);
+    }
+
+    /// <summary>
+    ///  Returns this image scaled to the given size. The pixels hold straight alpha; they are averaged in
+    ///  premultiplied form, so transparent pixels do not bleed their color into the edge of the image.
+    /// </summary>
+    public LibreWindowIcon Resize(int width, int height)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+        if (width == Width && height == Height)
+        {
+            return this;
+        }
+
+        (int Start, float[] Weights)[] columns = CreateWeights(Width, width);
+        (int Start, float[] Weights)[] rows = CreateWeights(Height, height);
+
+        Vector4[] scaledRows = new Vector4[checked(width * Height)];
+        for (int y = 0; y < Height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                (int start, float[] weights) = columns[x];
+                Vector4 sum = Vector4.Zero;
+                for (int i = 0; i < weights.Length; i++)
+                {
+                    int offset = ((y * Width) + start + i) * 4;
+                    float alpha = _rgbaPixels[offset + 3];
+                    Vector4 color = new(_rgbaPixels[offset], _rgbaPixels[offset + 1], _rgbaPixels[offset + 2], 1);
+                    sum += color * (alpha * weights[i]);
+                }
+
+                scaledRows[(y * width) + x] = sum;
+            }
+        }
+
+        byte[] result = new byte[checked(checked(width * height) * 4)];
+        for (int y = 0; y < height; y++)
+        {
+            (int start, float[] weights) = rows[y];
+            for (int x = 0; x < width; x++)
+            {
+                Vector4 sum = Vector4.Zero;
+                for (int i = 0; i < weights.Length; i++)
+                {
+                    sum += scaledRows[((start + i) * width) + x] * weights[i];
+                }
+
+                byte alpha = ToByte(sum.W);
+                if (alpha == 0)
+                {
+                    continue;
+                }
+
+                int offset = ((y * width) + x) * 4;
+                result[offset] = ToByte(sum.X / sum.W);
+                result[offset + 1] = ToByte(sum.Y / sum.W);
+                result[offset + 2] = ToByte(sum.Z / sum.W);
+                result[offset + 3] = alpha;
+            }
+        }
+
+        return new LibreWindowIcon(width, height, result);
+
+        static byte ToByte(float value) => (byte)Math.Clamp(MathF.Round(value), 0, 255);
+    }
+
+    /// <summary>
+    ///  The source pixels and their weights for each target pixel: the covered area when the image shrinks, linear
+    ///  interpolation when it grows.
+    /// </summary>
+    private static (int Start, float[] Weights)[] CreateWeights(int source, int target)
+    {
+        double scale = (double)source / target;
+        (int Start, float[] Weights)[] result = new (int, float[])[target];
+        for (int index = 0; index < target; index++)
+        {
+            // The target pixel in source pixels. A growing image reads one whole pixel around the center.
+            double center = (index + 0.5) * scale;
+            double half = Math.Max(1, scale) / 2;
+            double left = Math.Clamp(center - half, 0, source - 1);
+            double right = Math.Clamp(center + half, 1, source);
+            int first = (int)left;
+            int last = Math.Min(source, (int)Math.Ceiling(right)) - 1;
+            float[] weights = new float[last - first + 1];
+            double total = 0;
+            for (int i = 0; i < weights.Length; i++)
+            {
+                double weight = Math.Min(right, first + i + 1) - Math.Max(left, first + i);
+                weights[i] = (float)weight;
+                total += weight;
+            }
+
+            for (int i = 0; i < weights.Length; i++)
+            {
+                weights[i] = (float)(weights[i] / total);
+            }
+
+            result[index] = (first, weights);
+        }
+
+        return result;
     }
 }
 

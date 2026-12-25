@@ -689,6 +689,58 @@ public class LibrePlatformTests
         invalidLength.Should().Throw<ArgumentException>().WithParameterName("rgbaPixels");
     }
 
+    [Fact]
+    public void WindowIcon_ResizeAveragesEverySourcePixel()
+    {
+        byte[] source = new byte[8 * 8 * 4];
+        for (int i = 0; i < source.Length; i += 4)
+        {
+            bool light = ((i / 4 % 8) + (i / 32)) % 2 == 0;
+            source[i] = light ? (byte)200 : (byte)100;
+            source[i + 1] = 40;
+            source[i + 3] = 255;
+        }
+
+        LibreWindowIcon icon = new LibreWindowIcon(8, 8, source).Resize(2, 2);
+        byte[] pixels = new byte[icon.PixelByteLength];
+        icon.CopyPixelsTo(pixels);
+
+        icon.Width.Should().Be(2);
+        icon.Height.Should().Be(2);
+        for (int i = 0; i < pixels.Length; i += 4)
+        {
+            pixels[i].Should().BeInRange(145, 155);
+            pixels[i + 1].Should().Be(40);
+            pixels[i + 2].Should().Be(0);
+            pixels[i + 3].Should().Be(255);
+        }
+    }
+
+    [Fact]
+    public void WindowIcon_ResizeKeepsTransparentColorOutOfTheEdge()
+    {
+        LibreWindowIcon icon = new(2, 1, [200, 10, 20, 255, 0, 255, 0, 0]);
+        byte[] pixels = new byte[4];
+
+        icon.Resize(1, 1).CopyPixelsTo(pixels);
+
+        pixels.Should().Equal(200, 10, 20, 128);
+    }
+
+    [Fact]
+    public void WindowIcon_ResizeEnlargesAndRejectsInvalidSizes()
+    {
+        LibreWindowIcon icon = new(1, 1, [1, 2, 3, 255]);
+        byte[] pixels = new byte[3 * 2 * 4];
+
+        icon.Resize(3, 2).CopyPixelsTo(pixels);
+
+        pixels.Chunk(4).Should().OnlyContain(pixel => pixel.SequenceEqual(new byte[] { 1, 2, 3, 255 }));
+        icon.Resize(1, 1).Should().BeSameAs(icon);
+        ((Action)(() => icon.Resize(0, 1))).Should().Throw<ArgumentOutOfRangeException>().WithParameterName("width");
+        ((Action)(() => icon.Resize(1, 0))).Should().Throw<ArgumentOutOfRangeException>().WithParameterName("height");
+    }
+
     private static LibreMonitor[] CreateMonitorInventory() =>
     [
         new("primary", new(0, 0, 1920, 1080), new(0, 0, 1920, 1040), 1, true),
