@@ -2,28 +2,25 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using LibreWinForms.Platform;
+using OpenAvalon.Desktop;
 using Silk.NET.GLFW;
 
 namespace LibreWinForms.ProGPU;
 
 /// <summary>
-/// Bridges portable WinForms data objects to the process clipboard and publishes interoperable
-/// Unicode text through GLFW. Rich/custom formats remain available to this process, which is the
-/// behavior required by the WinForms designer clipboard pipeline.
+/// The clipboard of the system, which Windows Presentation Foundation in the same process uses too. Where only GLFW
+/// reaches it, other programs get text; everything else stays available to this process.
 /// </summary>
 public sealed class ProGpuClipboardService : ILibreClipboardService
 {
-    private static readonly string[] s_textFormats = ["UnicodeText", "System.String", "Text"];
-
     private readonly ProGpuDispatcher _dispatcher;
-    private readonly Func<string?> _readSystemText;
-    private readonly Action<string> _writeSystemText;
-    private ILibreDataTransfer? _managedData;
-    private string? _publishedText;
+    // Null for the ones of this desktop.
+    private readonly ISystemClipboard[]? _systems;
 
     public ProGpuClipboardService(ProGpuDispatcher dispatcher)
-        : this(dispatcher, ReadGlfwText, WriteGlfwText)
     {
+        _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+        DesktopClipboard.UseText(CreateText(ReadGlfwText, WriteGlfwText));
     }
 
     internal ProGpuClipboardService(
@@ -32,41 +29,19 @@ public sealed class ProGpuClipboardService : ILibreClipboardService
         Action<string> writeSystemText)
     {
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
-        _readSystemText = readSystemText ?? throw new ArgumentNullException(nameof(readSystemText));
-        _writeSystemText = writeSystemText ?? throw new ArgumentNullException(nameof(writeSystemText));
+        _systems = [CreateText(readSystemText, writeSystemText)];
     }
 
     public bool IsSupported => true;
 
-    public void Clear()
-        => Send(() =>
-        {
-            _managedData = null;
-            _publishedText = null;
-            TryWriteSystemText(string.Empty);
-        });
+    public void Clear() => Set(source: null, []);
 
-    public ILibreDataTransfer? GetData()
+    public ILibreDataTransfer? GetData() => (_systems is null ? DesktopClipboard.Get() : DesktopClipboard.Get(_systems)) switch
     {
-        ILibreDataTransfer? result = null;
-        Send(() =>
-        {
-            string? systemText = TryReadSystemText();
-            if (!string.IsNullOrEmpty(systemText))
-            {
-                result = string.Equals(systemText, _publishedText, StringComparison.Ordinal)
-                    ? _managedData
-                    : new TextDataTransfer(systemText);
-                return;
-            }
-
-            // A rich in-process payload may have no text representation. Preserve it until this
-            // process explicitly clears or replaces the clipboard.
-            result = _publishedText is null ? _managedData : null;
-        });
-
-        return result;
-    }
+        null => null,
+        { Source: ILibreDataTransfer own } => own,
+        { } data => new SystemDataTransfer(data),
+    };
 
     public void SetData(ILibreDataTransfer data, bool persist, int retryTimes, int retryDelay)
     {
@@ -74,15 +49,44 @@ public sealed class ProGpuClipboardService : ILibreClipboardService
         ArgumentOutOfRangeException.ThrowIfNegative(retryTimes);
         ArgumentOutOfRangeException.ThrowIfNegative(retryDelay);
 
-        Send(() =>
+        List<KeyValuePair<string, object>> values = [];
+        foreach (string format in data.Formats)
         {
-            _managedData = data;
-            _publishedText = GetText(data);
-            if (_publishedText is not null)
+            if (data.GetData(format, autoConvert: false) is { } value)
             {
-                TryWriteSystemText(_publishedText);
+                values.Add(new(format, value));
             }
-        });
+        }
+
+        Set(data, values);
+    }
+
+    private void Set(object? source, IEnumerable<KeyValuePair<string, object>> values)
+    {
+        if (_systems is null)
+        {
+            DesktopClipboard.Set(source, values);
+        }
+        else
+        {
+            DesktopClipboard.Set(ClipboardFormats.CreateCopy(source, values), _systems);
+        }
+    }
+
+    // GLFW belongs to the thread of the windows.
+    private TextClipboard CreateText(Func<string?> read, Action<string> write)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(write);
+        return new TextClipboard(
+            () =>
+            {
+                string? text = null;
+                Send(() => text = read());
+                return text;
+            },
+            text => Send(() => write(text)),
+            IsClipboardUnavailable);
     }
 
     private void Send(Action action)
@@ -95,44 +99,6 @@ public sealed class ProGpuClipboardService : ILibreClipboardService
         {
             _dispatcher.Send(action);
         }
-    }
-
-    private string? TryReadSystemText()
-    {
-        try
-        {
-            return _readSystemText();
-        }
-        catch (Exception exception) when (IsClipboardUnavailable(exception))
-        {
-            return _publishedText;
-        }
-    }
-
-    private void TryWriteSystemText(string text)
-    {
-        try
-        {
-            _writeSystemText(text);
-        }
-        catch (Exception exception) when (IsClipboardUnavailable(exception))
-        {
-            // Headless test and server sessions still retain the canonical in-process data object.
-        }
-    }
-
-    private static string? GetText(ILibreDataTransfer data)
-    {
-        foreach (string format in s_textFormats)
-        {
-            if (data.Contains(format, autoConvert: true)
-                && data.GetData(format, autoConvert: true) is string text)
-            {
-                return text;
-            }
-        }
-
-        return null;
     }
 
     private static bool IsClipboardUnavailable(Exception exception)
@@ -154,14 +120,15 @@ public sealed class ProGpuClipboardService : ILibreClipboardService
         GlfwProvider.GLFW.Value.SetClipboardString(window: null, text);
     }
 
-    private sealed class TextDataTransfer(string text) : ILibreDataTransfer
+    private sealed class SystemDataTransfer(DesktopClipboardData data) : ILibreDataTransfer
     {
-        public IReadOnlyList<string> Formats => s_textFormats;
+        public IReadOnlyList<string> Formats => data.Formats;
 
         public bool Contains(string format, bool autoConvert)
-            => s_textFormats.Contains(format, StringComparer.Ordinal);
+            => data.Formats.Contains(format, StringComparer.Ordinal)
+                || (ClipboardFormats.IsImage(format) && data.Formats.Any(ClipboardFormats.IsImage));
 
         public object? GetData(string format, bool autoConvert)
-            => Contains(format, autoConvert) ? text : null;
+            => Contains(format, autoConvert) ? data.Read(format) : null;
     }
 }

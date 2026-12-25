@@ -48,6 +48,48 @@ public partial class CanonicalLifecycleTests
     }
 
     [Fact]
+    public void Clipboard_ExchangesImagesAndStreamsAsBytes()
+    {
+        HeadlessPlatform platform = UseHeadlessPlatform(autoCloseWindows: false);
+        using Bitmap bitmap = new(3, 2);
+        using (Graphics graphics = Graphics.FromImage(bitmap))
+        {
+            graphics.Clear(Color.FromArgb(255, 1, 2, 3));
+        }
+
+        DataObject copied = new();
+        copied.SetImage(bitmap);
+        copied.SetData("Bytes", autoConvert: false, new MemoryStream([1, 2, 3]));
+        Clipboard.SetDataObject(copied);
+
+        ILibreDataTransfer offered = platform.ClipboardData!;
+        byte[] png = offered.GetData(DataFormats.Bitmap, autoConvert: false).Should().BeOfType<byte[]>().Subject;
+        offered.GetData("Bytes", autoConvert: false).Should().BeEquivalentTo(new byte[] { 1, 2, 3 });
+
+        // The same comes from another program.
+        platform.SetData(
+            new ForeignClipboardData(new() { [DataFormats.Bitmap] = png, ["Bytes"] = new byte[] { 4 }, [DataFormats.UnicodeText] = "text" }),
+            persist: false, retryTimes: 0, retryDelay: 0);
+
+        using Bitmap pasted = Clipboard.GetImage().Should().BeOfType<Bitmap>().Subject;
+        pasted.Size.Should().Be(new Size(3, 2));
+        pasted.GetPixel(1, 1).ToArgb().Should().Be(Color.FromArgb(255, 1, 2, 3).ToArgb());
+        Clipboard.GetText().Should().Be("text");
+        Clipboard.TryGetData("Bytes", out MemoryStream? stream).Should().BeTrue();
+        stream!.ToArray().Should().Equal(4);
+        Clipboard.ContainsData("Missing").Should().BeFalse();
+    }
+
+    private sealed class ForeignClipboardData(Dictionary<string, object> data) : ILibreDataTransfer
+    {
+        public IReadOnlyList<string> Formats => [.. data.Keys];
+
+        public bool Contains(string format, bool autoConvert) => data.ContainsKey(format);
+
+        public object? GetData(string format, bool autoConvert) => data.GetValueOrDefault(format);
+    }
+
+    [Fact]
     public void ApplicationIdle_CoalescesDispatcherPostAndHonorsSubscriberRemoval()
     {
         HeadlessPlatform platform = UseHeadlessPlatform(autoCloseWindows: false);

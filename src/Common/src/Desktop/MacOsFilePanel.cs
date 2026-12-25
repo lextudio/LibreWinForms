@@ -302,7 +302,7 @@ internal static unsafe class MacOsFilePanel
         return paths;
     }
 
-    private static void EnsureFrameworksLoaded()
+    internal static void EnsureFrameworksLoaded()
     {
         if (Volatile.Read(ref s_appKit) != 0)
         {
