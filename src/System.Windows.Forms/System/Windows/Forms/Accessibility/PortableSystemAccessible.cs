@@ -42,9 +42,12 @@ internal sealed class PortableSystemAccessible
                 : control.RectangleToScreen(control.ClientRectangle);
         }
 
-        return control is TabControl tabs && child <= tabs.TabCount
-            ? tabs.RectangleToScreen(tabs.GetTabRect(child - 1))
-            : Rectangle.Empty;
+        return control switch
+        {
+            TabControl tabs when child <= tabs.TabCount => tabs.RectangleToScreen(tabs.GetTabRect(child - 1)),
+            TrackBar bar when child is >= 1 and <= 3 => bar.RectangleToScreen(bar.GetPortablePartBounds(child)),
+            _ => Rectangle.Empty,
+        };
     }
 
     internal AccessibleRole GetRole(int child)
@@ -286,7 +289,7 @@ internal sealed class PortableSystemAccessible
                 tabs.SelectedIndex = child - 1;
                 return true;
             case TrackBar bar when child is 1 or 3:
-                bar.Value = Step(bar.Value, child == 1 ? -bar.LargeChange : bar.LargeChange, bar.Minimum, bar.Maximum);
+                bar.PagePortable(first: child == 1);
                 return true;
             case ScrollBar bar when child is 1 or 2 or 4 or 5:
                 int change = child is 1 or 5 ? bar.SmallChange : bar.LargeChange;

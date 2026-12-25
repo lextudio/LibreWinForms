@@ -24,7 +24,7 @@ public partial class CanonicalLifecycleTests
             && !s_unavailableControls.Contains(type)));
 
     private static readonly Type[] s_unavailableControls =
-        [typeof(TrackBar), typeof(DateTimePicker), typeof(MonthCalendar), typeof(CheckedListBox), typeof(RichTextBox)];
+        [typeof(DateTimePicker), typeof(MonthCalendar), typeof(CheckedListBox), typeof(RichTextBox)];
 
     [Theory]
     [MemberData(nameof(AccessibleControlTypes))]
