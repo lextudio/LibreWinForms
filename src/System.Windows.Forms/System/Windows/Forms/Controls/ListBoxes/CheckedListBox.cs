@@ -388,9 +388,13 @@ public partial class CheckedListBox : ListBox
     {
         if (IsHandleCreated)
         {
+#if LIBREWINFORMS_PORTABLE
+            Invalidate(GetItemRectangle(index));
+#else
             RECT rect = default;
             PInvokeCore.SendMessage(this, PInvoke.LB_GETITEMRECT, (WPARAM)index, ref rect);
             PInvoke.InvalidateRect(this, &rect, bErase: false);
+#endif
         }
     }
 
@@ -461,7 +465,9 @@ public partial class CheckedListBox : ListBox
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
+#if !LIBREWINFORMS_PORTABLE
         PInvokeCore.SendMessage(this, PInvoke.LB_SETITEMHEIGHT, (WPARAM)0, (LPARAM)ItemHeight);
+#endif
     }
 
     /// <summary>
@@ -612,6 +618,7 @@ public partial class CheckedListBox : ListBox
             // Due to some sort of unpredictable painting optimization in the Windows ListBox control,
             // we need to always paint the background rectangle for the current line.
 
+#if !LIBREWINFORMS_PORTABLE
             if (!backColor.HasTransparency())
             {
                 using DeviceContextHdcScope hdc = new(e);
@@ -619,6 +626,7 @@ public partial class CheckedListBox : ListBox
                 hdc.FillRectangle(textBounds, hbrush);
             }
             else
+#endif
             {
                 // Need to use GDI+
                 using var brush = backColor.GetCachedSolidBrushScope();
@@ -751,18 +759,24 @@ public partial class CheckedListBox : ListBox
 
         if (IsHandleCreated)
         {
+#if LIBREWINFORMS_PORTABLE
+            Invalidate();
+#else
             PInvoke.InvalidateRect(this, null, true);
+#endif
         }
     }
 
     protected override void OnFontChanged(EventArgs e)
     {
+#if !LIBREWINFORMS_PORTABLE
         // Update the item height
         if (IsHandleCreated)
         {
             PInvokeCore.SendMessage(this, PInvoke.LB_SETITEMHEIGHT, (WPARAM)0, (LPARAM)ItemHeight);
         }
 
+#endif
         // The base OnFontChanged will adjust the height of the CheckedListBox accordingly
         base.OnFontChanged(e);
     }

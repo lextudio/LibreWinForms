@@ -40,8 +40,19 @@ public partial class ListBox
             Math.Max(0, bounds.Width - 2 * inset), Math.Max(0, bounds.Height - 2 * inset));
     }
 
+    private protected virtual int PortableRowHeight => FontHeight;
+
+    /// <summary>Draws a row that is not only text.</summary>
+    /// <returns><see langword="false"/> to draw the text of the row.</returns>
+    private protected virtual bool TryPaintPortableRow(Graphics graphics, Rectangle row, int index, bool selected) => false;
+
+    /// <summary>The primary button went down on a row, which is selected now.</summary>
+    private protected virtual void OnPortableRowPressed(int previousIndex)
+    {
+    }
+
     private int GetPortableVisibleRowCount()
-        => Math.Max(1, GetPortableListViewport().Height / FontHeight);
+        => Math.Max(1, GetPortableListViewport().Height / PortableRowHeight);
 
     private int GetPortableTopIndex()
         => Math.Clamp(_topIndex, 0, Math.Max(0, Items.Count - GetPortableVisibleRowCount()));
@@ -62,7 +73,7 @@ public partial class ListBox
     private Rectangle GetPortableRowRectangle(int index)
     {
         Rectangle viewport = GetPortableListViewport();
-        int height = FontHeight;
+        int height = PortableRowHeight;
         return new Rectangle(viewport.X,
             checked(viewport.Y + (index - GetPortableTopIndex()) * height), viewport.Width, height);
     }
@@ -115,6 +126,13 @@ public partial class ListBox
                     break;
 
                 bool selected = SelectedItems.GetSelected(index);
+                if (TryPaintPortableRow(e.Graphics, row, index, selected))
+                {
+                    if (IsDisposed || Disposing || items.Version != version)
+                        break;
+                    continue;
+                }
+
                 Color background = selected ? SystemColors.Highlight : BackColor;
                 Color foreground = !Enabled ? SystemColors.GrayText : selected ? SystemColors.HighlightText : ForeColor;
                 using (SolidBrush brush = new(background))
@@ -174,7 +192,12 @@ public partial class ListBox
         {
             int index = IndexFromPoint(e.Location);
             if (index != NoMatches)
+            {
+                int previous = SelectedIndex;
                 SelectedIndex = index;
+                if (!IsDisposed && !Disposing && SelectedIndex == index)
+                    OnPortableRowPressed(previous);
+            }
         }
 
         // Native LISTBOX default processing changes selection before the

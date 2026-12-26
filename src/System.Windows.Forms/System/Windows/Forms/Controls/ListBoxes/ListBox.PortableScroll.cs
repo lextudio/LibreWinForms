@@ -24,7 +24,7 @@ public partial class ListBox
             return null;
 
         Rectangle viewport = GetPortableListViewport();
-        int rowHeight = FontHeight;
+        int rowHeight = PortableRowHeight;
         if (viewport.Width <= 0 || viewport.Height <= 0 || rowHeight <= 0)
             return null;
 
@@ -38,7 +38,7 @@ public partial class ListBox
         => IsPortableListMode && ReferenceEquals(_portableListScrollIdentity, frame.Identity)
             && frame.Items.TryGetTarget(out ItemArray? items) && ReferenceEquals(_itemsCollection?.InnerArray, items)
             && items.Version == frame.Version && items.Count == frame.Count
-            && GetPortableListViewport() == frame.Viewport && FontHeight == frame.RowHeight && DeviceDpi == frame.Dpi
+            && GetPortableListViewport() == frame.Viewport && PortableRowHeight == frame.RowHeight && DeviceDpi == frame.Dpi
             && GetPortableTopIndex() == frame.Top;
 
     private sealed class PortableListScrollFrame(PortableListScrollIdentity identity, WeakReference<ItemArray> items,
