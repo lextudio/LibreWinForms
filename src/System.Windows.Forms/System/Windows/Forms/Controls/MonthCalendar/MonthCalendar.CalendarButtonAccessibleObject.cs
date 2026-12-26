@@ -63,7 +63,14 @@ public partial class MonthCalendar
             int x = rectangle.left + (rectangle.Width / 2);
             int y = rectangle.top + (rectangle.Height / 2);
 
+#if LIBREWINFORMS_PORTABLE
+            if (_monthCalendarAccessibleObject.TryGetOwnerAs(out MonthCalendar? owner))
+            {
+                owner.ClickPortable(owner.PointToClient(new Point(x, y)));
+            }
+#else
             RaiseMouseClick(x, y);
+#endif
         }
 
         private static void RaiseMouseClick(int x, int y)

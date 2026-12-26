@@ -25,7 +25,7 @@ public sealed partial class Icon : MarshalByRefObject, IDisposable, ICloneable, 
         Size size = (Size)info.GetValue("IconSize", typeof(Size))!;
         using var stream = new MemoryStream(data, writable: false);
         _bitmap = size.Width > 0 && size.Height > 0
-            ? LoadScaledBitmap(stream, size.Width, size.Height)
+            ? LoadNearestBitmap(stream, size.Width, size.Height)
             : new Bitmap(stream);
     }
 #pragma warning restore SYSLIB0050
@@ -49,7 +49,7 @@ public sealed partial class Icon : MarshalByRefObject, IDisposable, ICloneable, 
     }
 
     public Icon(string fileName, int width, int height)
-        : this(LoadScaledBitmap(fileName, width, height))
+        : this(LoadNearestBitmap(fileName, width, height))
     {
     }
 
@@ -65,7 +65,7 @@ public sealed partial class Icon : MarshalByRefObject, IDisposable, ICloneable, 
     }
 
     public Icon(Stream stream, int width, int height)
-        : this(LoadScaledBitmap(stream, width, height))
+        : this(LoadNearestBitmap(stream, width, height))
     {
     }
 
@@ -175,26 +175,36 @@ public sealed partial class Icon : MarshalByRefObject, IDisposable, ICloneable, 
         return new Icon(handle);
     }
 
-    private static Bitmap LoadScaledBitmap(string fileName, int width, int height)
+    private static Bitmap LoadNearestBitmap(string fileName, int width, int height)
     {
         ArgumentNullException.ThrowIfNull(fileName);
-        using var source = new Bitmap(fileName);
-        return Scale(source, width, height);
+        using var stream = File.OpenRead(fileName);
+        return LoadNearestBitmap(stream, width, height);
     }
 
-    private static Bitmap LoadScaledBitmap(Stream stream, int width, int height)
+    /// <summary>
+    ///  Takes the image of an icon that is nearest to a size, as it is: the size selects one and does not scale it.
+    /// </summary>
+    private static Bitmap LoadNearestBitmap(Stream stream, int width, int height)
     {
         ArgumentNullException.ThrowIfNull(stream);
-        using var source = new Bitmap(stream);
-        return Scale(source, width, height);
-    }
-
-    private static Bitmap Scale(Bitmap source, int width, int height)
-    {
         if (width <= 0)
             throw new ArgumentOutOfRangeException(nameof(width));
         if (height <= 0)
             throw new ArgumentOutOfRangeException(nameof(height));
+
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        if (PortableIconExtractor.TryExtract(copy.ToArray(), id: 0, Math.Max(width, height), out byte[]? encoded)
+            && encoded is not null)
+        {
+            using var frame = new MemoryStream(encoded, writable: false);
+            return new Bitmap(frame);
+        }
+
+        // Other images, which Windows does not take here.
+        copy.Position = 0;
+        using var source = new Bitmap(copy);
         return new Bitmap(source, width, height);
     }
 

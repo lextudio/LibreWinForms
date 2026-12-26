@@ -36,6 +36,12 @@ public partial class ToolStripDropDown
                 continue;
             }
 
+            if (source is DateTimePicker picker && picker.IsPortableDropDownOwner(active)
+                && picker.ClientRectangle.Contains(picker.PointToClient(screenPosition)))
+            {
+                continue;
+            }
+
             active.SetCloseReason(ToolStripDropDownCloseReason.AppClicked);
             active.Visible = false;
             if (GetPortableActiveDropDown() is null)

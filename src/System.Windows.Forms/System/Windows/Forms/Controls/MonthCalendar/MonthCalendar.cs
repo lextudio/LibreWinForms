@@ -1347,6 +1347,10 @@ public partial class MonthCalendar : Control
         return (keyData & Keys.KeyCode) switch
         {
             Keys.PageUp or Keys.PageDown or Keys.Home or Keys.End => true,
+#if LIBREWINFORMS_PORTABLE
+            // The answer of the native control to WM_GETDLGCODE.
+            Keys.Left or Keys.Right or Keys.Up or Keys.Down => true,
+#endif
             _ => base.IsInputKey(keyData),
         };
     }
@@ -1837,7 +1841,7 @@ public partial class MonthCalendar : Control
         {
             // Update display dates states.
             // For more info see docs: https://docs.microsoft.com/windows/win32/controls/mcm-setdaystate
-            PInvokeCore.SendMessage(HWND, PInvoke.MCM_SETDAYSTATE, (WPARAM)monthsCount, (LPARAM)arr);
+            PInvokeCore.SendMessage(this, PInvoke.MCM_SETDAYSTATE, (WPARAM)monthsCount, (LPARAM)arr);
         }
     }
 
@@ -2129,6 +2133,9 @@ public partial class MonthCalendar : Control
 
     private void NotifyWinEvent(AccessibleEvents accessibleEvent)
     {
+#if LIBREWINFORMS_PORTABLE
+        AccessibilityNotifyClients(accessibleEvent, -1);
+#else
         try
         {
             if (IsHandleCreated)
@@ -2144,6 +2151,7 @@ public partial class MonthCalendar : Control
         {
             Debug.Fail($"NotifyWinEvent failed: {ex.Message}");
         }
+#endif
     }
 
     /// <summary>

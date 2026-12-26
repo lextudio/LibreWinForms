@@ -36,6 +36,25 @@ public sealed class IconExtractionQualityTests
         Assert.Null(Icon.ExtractIcon(file.Path, -1, 16));
     }
 
+    [Theory]
+    [InlineData(16, 16)]
+    [InlineData(24, 32)]
+    [InlineData(48, 32)]
+    public void ARequestedSizeSelectsAFrameAndDoesNotScaleIt(int requested, int expected)
+    {
+        byte[] encoded = CreateIcon(
+            (16, CreatePng(16, Color.Red)),
+            (32, CreatePng(32, Color.Blue)));
+        using var stream = new MemoryStream(encoded);
+        using var file = new TemporaryFile(encoded, ".ico");
+
+        using var fromStream = new Icon(stream, requested, requested);
+        using var fromFile = new Icon(file.Path, requested, requested);
+
+        Assert.Equal(new Size(expected, expected), fromStream.Size);
+        Assert.Equal(new Size(expected, expected), fromFile.Size);
+    }
+
     [Fact]
     public void PortableExecutableExtractionSupportsIndexAndResourceId()
     {

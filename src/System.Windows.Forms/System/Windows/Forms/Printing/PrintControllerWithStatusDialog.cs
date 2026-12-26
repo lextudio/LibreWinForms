@@ -37,10 +37,14 @@ public partial class PrintControllerWithStatusDialog : PrintController
         _document = document;
         _pageNumber = 1;
 
+        // The dialog needs a second thread with windows, which macOS does not allow and .NET cannot start as an STA
+        // thread outside Windows. The pages are printed without it there.
+#if !LIBREWINFORMS_PORTABLE
         if (SystemInformation.UserInteractive)
         {
             _backgroundThread = new BackgroundThread(this); // starts running & shows dialog automatically
         }
+#endif
 
         try
         {

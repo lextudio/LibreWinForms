@@ -479,10 +479,14 @@ public partial class PrintPreviewControl : Control
             return;
         }
 
+#if LIBREWINFORMS_PORTABLE
+        _screenDPI = new Point(DeviceDpi, DeviceDpi);
+#else
         using GetDcScope hdc = new(HWND);
         _screenDPI = new Point(
             PInvokeCore.GetDeviceCaps(hdc, GET_DEVICE_CAPS_INDEX.LOGPIXELSX),
             PInvokeCore.GetDeviceCaps(hdc, GET_DEVICE_CAPS_INDEX.LOGPIXELSY));
+#endif
 
         Size pageSize = _pageInfo[StartPage].PhysicalSize;
         Size controlPhysicalSize = PixelsToPhysical(Size, _screenDPI);

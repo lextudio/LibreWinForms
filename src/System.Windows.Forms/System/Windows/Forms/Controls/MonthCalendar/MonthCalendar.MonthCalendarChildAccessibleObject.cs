@@ -63,5 +63,11 @@ public partial class MonthCalendar
                 : [RuntimeIDFirstItem, (int)owner.InternalHandle, GetChildId()];
 
         public override AccessibleStates State => AccessibleStates.None;
+
+#if LIBREWINFORMS_PORTABLE
+        public override int GetChildCount() => GetPortableChildren(this).Count();
+
+        public override AccessibleObject? GetChild(int index) => index < 0 ? null : GetPortableChildren(this).ElementAtOrDefault(index);
+#endif
     }
 }

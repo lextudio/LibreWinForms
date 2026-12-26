@@ -994,10 +994,13 @@ public partial class PrintPreviewDialog : Form
         // We want to check printer settings before we push the modal message loop,
         // so the user has a chance to catch the exception instead of letting go to
         // the windows forms exception dialog.
+        // Outside Windows no printer is needed to preview, and none is known.
+#if !LIBREWINFORMS_PORTABLE
         if (Document is not null && !Document.PrinterSettings.IsValid)
         {
             throw new InvalidPrinterException(Document.PrinterSettings);
         }
+#endif
 
         base.CreateHandle();
     }

@@ -214,6 +214,13 @@ public partial class MonthCalendar
                 _ => base.FragmentNavigate(direction),
             };
 
+#if LIBREWINFORMS_PORTABLE
+        // Other systems than UI Automation ask for the children by number.
+        public override int GetChildCount() => GetPortableChildren(this).Count();
+
+        public override AccessibleObject? GetChild(int index) => index < 0 ? null : GetPortableChildren(this).ElementAtOrDefault(index);
+
+#endif
         private CalendarAccessibleObject? GetCalendarFromPoint(int x, int y)
         {
             if (!this.IsOwnerHandleCreated(out MonthCalendar? _) || CalendarsAccessibleObjects is null)

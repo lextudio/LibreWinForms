@@ -66,7 +66,8 @@ public sealed partial class Icon
         try
         {
             using var stream = new MemoryStream(encoded, writable: false);
-            return new Icon(stream, size, size);
+            using var frame = new Bitmap(stream);
+            return CreateOwned(new Bitmap(frame, size, size));
         }
         catch (ArgumentException)
         {

@@ -1035,6 +1035,10 @@ public partial class DateTimePicker : Control
         return (keyData & Keys.KeyCode) switch
         {
             Keys.PageUp or Keys.PageDown or Keys.Home or Keys.End => true,
+#if LIBREWINFORMS_PORTABLE
+            // The answer of the native control to WM_GETDLGCODE.
+            Keys.Left or Keys.Right or Keys.Up or Keys.Down => true,
+#endif
             _ => base.IsInputKey(keyData),
         };
     }
@@ -1125,6 +1129,10 @@ public partial class DateTimePicker : Control
     {
         base.OnEnabledChanged(e);
 
+#if LIBREWINFORMS_PORTABLE
+        EndPortableSpin();
+        Invalidate();
+#else
         if (IsHandleCreated && Application.RenderWithVisualStyles)
         {
             // The SysDateTimePick32 control caches the style and uses that directly to determine whether the
@@ -1136,6 +1144,7 @@ public partial class DateTimePicker : Control
                 WINDOW_LONG_PTR_INDEX.GWL_STYLE,
                 PInvokeCore.GetWindowLong(this, WINDOW_LONG_PTR_INDEX.GWL_STYLE));
         }
+#endif
     }
 
     /// <summary>
@@ -1294,7 +1303,12 @@ public partial class DateTimePicker : Control
     {
         if (IsHandleCreated)
         {
+#if LIBREWINFORMS_PORTABLE
+            _portableDropDown?.ApplyStyle();
+            Invalidate();
+#else
             PInvokeCore.SendMessage(this, PInvoke.DTM_SETMCFONT, (WPARAM)CalendarFontHandle, (LPARAM)(-1));
+#endif
         }
     }
 
@@ -1442,6 +1456,9 @@ public partial class DateTimePicker : Control
     /// </summary>
     private unsafe void UpdateUpDown()
     {
+#if LIBREWINFORMS_PORTABLE
+        Invalidate();
+#else
         // The upDown control doesn't repaint correctly.
         if (ShowUpDown)
         {
@@ -1453,6 +1470,7 @@ public partial class DateTimePicker : Control
                 PInvoke.UpdateWindow(c.hwndFound);
             }
         }
+#endif
     }
 
 #if LIBREWINFORMS_PORTABLE
