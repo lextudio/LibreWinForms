@@ -1138,10 +1138,14 @@ public unsafe partial class NativeWindow : MarshalByRefObject, IWin32Window, IHa
         }
     }
 
+    /// <summary>Called instead of the painting service for a tree without a window of its own; see LibreControlHosting.</summary>
+    internal Action? PortableHostInvalidated { get; set; }
+
     internal void InvalidatePortable(LibreRectangle? dirtyRectangle)
     {
         if (_portableWindow is null)
         {
+            PortableHostInvalidated?.Invoke();
             return;
         }
 

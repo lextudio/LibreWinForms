@@ -33,5 +33,15 @@ public static class LibreControlHosting
         ArgumentNullException.ThrowIfNull(root);
         root.DispatchPortableInput(inputEvent);
     }
+
+    /// <summary>
+    /// Calls <paramref name="invalidated"/> each time <paramref name="root"/> or a control in it has to be painted again,
+    /// often many times for one change. It must not paint at once. <see langword="null"/> ends the calls.
+    /// </summary>
+    public static void SetInvalidated(Control root, Action? invalidated)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        root.SetPortableHostInvalidated(invalidated);
+    }
 }
 #endif
