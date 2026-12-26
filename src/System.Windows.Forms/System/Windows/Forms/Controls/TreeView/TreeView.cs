@@ -203,6 +203,9 @@ public partial class TreeView : Control
         set
         {
             base.BackColor = value;
+#if LIBREWINFORMS_PORTABLE
+            Invalidate();
+#else
             if (IsHandleCreated)
             {
                 PInvokeCore.SendMessage(this, PInvoke.TVM_SETBKCOLOR, 0, BackColor.ToWin32());
@@ -212,6 +215,7 @@ public partial class TreeView : Control
                 // reconstruction of the line bitmaps without changing anything else.
                 PInvokeCore.SendMessage(this, PInvoke.TVM_SETINDENT, (WPARAM)Indent);
             }
+#endif
         }
     }
 
@@ -450,10 +454,14 @@ public partial class TreeView : Control
         set
         {
             base.ForeColor = value;
+#if LIBREWINFORMS_PORTABLE
+            Invalidate();
+#else
             if (IsHandleCreated)
             {
                 PInvokeCore.SendMessage(this, PInvoke.TVM_SETTEXTCOLOR, 0, ForeColor.ToWin32());
             }
+#endif
         }
     }
 
@@ -632,6 +640,9 @@ public partial class TreeView : Control
                 AttachImageListHandlers();
 
                 // Update TreeView's images
+#if LIBREWINFORMS_PORTABLE
+                Invalidate();
+#else
                 if (IsHandleCreated)
                 {
                     PInvokeCore.SendMessage(this, PInvoke.TVM_SETIMAGELIST, 0, value is null ? 0 : value.Handle);
@@ -640,6 +651,7 @@ public partial class TreeView : Control
                         SetStateImageList(_internalStateImageList.Handle);
                     }
                 }
+#endif
 
                 UpdateCheckedState(_root, true);
             }
@@ -706,6 +718,9 @@ public partial class TreeView : Control
                 AttachStateImageListHandlers();
 
                 // Update TreeView's images.
+#if LIBREWINFORMS_PORTABLE
+                Invalidate();
+#else
                 if (IsHandleCreated)
                 {
                     UpdateNativeStateImageList();
@@ -727,6 +742,7 @@ public partial class TreeView : Control
                         RefreshNodes();
                     }
                 }
+#endif
             }
         }
     }
@@ -819,6 +835,9 @@ public partial class TreeView : Control
                 ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(value, short.MaxValue);
 
                 _itemHeight = value;
+#if LIBREWINFORMS_PORTABLE
+                Invalidate();
+#else
                 if (IsHandleCreated)
                 {
                     if (_itemHeight % 2 != 0)
@@ -837,6 +856,7 @@ public partial class TreeView : Control
                     PInvokeCore.SendMessage(this, PInvoke.TVM_SETITEMHEIGHT, (WPARAM)value);
                     _itemHeight = (int)PInvokeCore.SendMessage(this, PInvoke.TVM_GETITEMHEIGHT);
                 }
+#endif
             }
         }
     }
@@ -876,12 +896,14 @@ public partial class TreeView : Control
     {
         get
         {
+#if !LIBREWINFORMS_PORTABLE
             if (IsHandleCreated)
             {
                 int intColor = (int)PInvokeCore.SendMessage(this, PInvoke.TVM_GETLINECOLOR);
                 return ColorTranslator.FromWin32(intColor);
             }
 
+#endif
             return _lineColor;
         }
         set
@@ -889,10 +911,14 @@ public partial class TreeView : Control
             if (_lineColor != value)
             {
                 _lineColor = value;
+#if LIBREWINFORMS_PORTABLE
+                Invalidate();
+#else
                 if (IsHandleCreated)
                 {
                     PInvokeCore.SendMessage(this, PInvoke.TVM_SETLINECOLOR, 0, _lineColor.ToWin32());
                 }
+#endif
             }
         }
     }
@@ -1736,11 +1762,15 @@ public partial class TreeView : Control
 
     private void ImageListRecreateHandle(object? sender, EventArgs e)
     {
+#if LIBREWINFORMS_PORTABLE
+        Invalidate();
+#else
         if (IsHandleCreated)
         {
             IntPtr handle = (ImageList is null) ? IntPtr.Zero : ImageList.Handle;
             PInvokeCore.SendMessage(this, PInvoke.TVM_SETIMAGELIST, 0, handle);
         }
+#endif
     }
 
     private static void UpdateImagesRecursive(TreeNode node)
@@ -1789,6 +1819,9 @@ public partial class TreeView : Control
 
     private void StateImageListRecreateHandle(object? sender, EventArgs e)
     {
+#if LIBREWINFORMS_PORTABLE
+        Invalidate();
+#else
         if (IsHandleCreated)
         {
             IntPtr handle = IntPtr.Zero;
@@ -1799,6 +1832,7 @@ public partial class TreeView : Control
 
             SetStateImageList(handle);
         }
+#endif
     }
 
     private void StateImageListChangedHandle(object? sender, EventArgs e)
@@ -1808,6 +1842,9 @@ public partial class TreeView : Control
             return;
         }
 
+#if LIBREWINFORMS_PORTABLE
+        Invalidate();
+#else
         // Since the native treeView requires the state imageList to be 1-indexed we need to
         // re add the images if the original collection had changed.
         if (_stateImageList is null || _stateImageList.Images.Count <= 0)
@@ -1844,6 +1881,7 @@ public partial class TreeView : Control
 
             SetStateImageList(_internalStateImageList.Handle);
         }
+#endif
     }
 
     /// <summary>
