@@ -90,6 +90,14 @@ public interface ILibreDragDropService
 
     void SetTargetEnabled(LibreHandle target, bool enabled);
 
+    /// <summary>
+    /// Makes the session for what is dragged onto a platform window from outside: its data, what its source allows, and the window. The data is
+    /// the request's own when it comes from this process. The session is asked neither to continue nor for feedback, which is the source's part.
+    /// </summary>
+    void SetExternalDropSession(Func<ILibreDataTransfer, LibreDragDropEffects, LibreHandle, ILibreDragDropSession> create)
+    {
+    }
+
     LibreDragDropEffects DoDragDrop(LibreDragDropRequest request, ILibreDragDropSession session);
 }
 

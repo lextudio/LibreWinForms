@@ -29,7 +29,7 @@ public unsafe partial class Control
             useDefaultDragImage);
         LibreDragDropRequest request = new(
             _window.PortableHandle,
-            new PortableDataTransfer(dataObject),
+            new Clipboard.PortableClipboardDataTransfer(dataObject),
             ToLibreDragDropEffects(allowedEffects & PortableValidDragDropEffects),
             new LibrePoint(cursorOffset.X, cursorOffset.Y),
             useDefaultDragImage)
@@ -39,6 +39,8 @@ public unsafe partial class Control
             SourceWindow = GetPortableTopLevelControl()._window.PortableWindow?.Handle ?? default
         };
         LibreDragDropEffects result = LibrePlatform.Current.DragDrop.DoDragDrop(request, session);
+        // The release that ended the drag went to the drag alone.
+        s_portableMouseButtons = MouseButtons.None;
         return ToDragDropEffects(result) & allowedEffects & PortableValidDragDropEffects;
     }
 
@@ -48,30 +50,37 @@ public unsafe partial class Control
     private static DragDropEffects ToDragDropEffects(LibreDragDropEffects effects)
         => (DragDropEffects)(int)effects;
 
-    private sealed class PortableDataTransfer(DataObject dataObject) : ILibreDataTransfer
-    {
-        public IReadOnlyList<string> Formats => dataObject.GetFormats(autoConvert: false);
-
-        public bool Contains(string format, bool autoConvert)
-            => dataObject.GetDataPresent(format, autoConvert);
-
-#pragma warning disable WFDEV005 // The platform data-transfer boundary preserves arbitrary IDataObject payloads.
-        public object? GetData(string format, bool autoConvert)
-            => dataObject.GetData(format, autoConvert);
-#pragma warning restore WFDEV005
-    }
+    private static readonly Func<ILibreDataTransfer, LibreDragDropEffects, LibreHandle, ILibreDragDropSession> s_externalDropSession =
+        static (data, allowedEffects, window) => new PortableDragDropSession(
+            source: null,
+            Clipboard.ToDataObject(data),
+            ToDragDropEffects(allowedEffects),
+            dragImage: null,
+            cursorOffset: default,
+            useDefaultDragImage: false)
+        {
+            Window = window
+        };
 
     private sealed class PortableDragDropSession(
-        ISupportOleDropSource source,
+        ISupportOleDropSource? source,
         DataObject dataObject,
         DragDropEffects allowedEffects,
         Bitmap? dragImage,
         Point cursorOffset,
         bool useDefaultDragImage) : ILibreDragDropSession
     {
+        /// <summary>The one window the drag is over, when the platform says so. The others may have the same place, as on Wayland.</summary>
+        public LibreHandle Window { get; init; }
+
         public LibreHandle HitTest(LibrePoint screenPosition)
         {
             Point screenPoint = new(screenPosition.X, screenPosition.Y);
+            if (!Window.IsNull)
+            {
+                return ResolveTarget(Window) is { } window && HitTestForm(window, screenPoint) is { } hit ? hit.PortableHandle : default;
+            }
+
             Form? active = Form.ActiveForm;
             Control? target = active is null ? null : HitTestForm(active, screenPoint);
             if (target is not null)
@@ -191,7 +200,7 @@ public unsafe partial class Control
         public LibreDragAction QueryContinue(int keyState, bool escapePressed)
         {
             QueryContinueDragEventArgs args = new(keyState, escapePressed, DragAction.Continue);
-            source.OnQueryContinueDrag(args);
+            source?.OnQueryContinueDrag(args);
             return (LibreDragAction)(int)args.Action;
         }
 
@@ -203,7 +212,7 @@ public unsafe partial class Control
                 dragImage,
                 cursorOffset,
                 useDefaultDragImage);
-            source.OnGiveFeedback(args);
+            source?.OnGiveFeedback(args);
             return args.UseDefaultCursors;
         }
 
@@ -242,7 +251,7 @@ public unsafe partial class Control
             return target is not null && AcceptsPortableDrops(target) ? target : null;
         }
 
-        private static Control? HitTestForm(Form form, Point screenPoint)
+        private static Control? HitTestForm(Control form, Point screenPoint)
         {
             if (!form.Visible || !form.Enabled || !form.Bounds.Contains(screenPoint))
             {

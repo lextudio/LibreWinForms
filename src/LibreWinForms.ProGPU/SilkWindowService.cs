@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Numerics;
+using LeXtudio.UI.Hosting;
 using LibreWinForms.Platform;
 using ProGPU.Backend;
 using ProGPU.Scene;
@@ -164,6 +165,24 @@ public sealed class SilkWindowService : ILibreWindowService, ILibreExternalWindo
 
     void IProGpuDragInputSource.EndDrag(IProGpuDragInputSink sink) => _dragInput.EndDrag(sink);
 
+    bool IProGpuDragInputSource.IsOutside(LibreHandle sourceWindow, LibrePoint screenPosition)
+        => _handles.TryGet(sourceWindow, out SilkLibreWindow? window) && window.Bounds is var bounds
+            && (screenPosition.X < bounds.X || screenPosition.Y < bounds.Y
+                || screenPosition.X >= bounds.X + bounds.Width || screenPosition.Y >= bounds.Y + bounds.Height);
+
+    bool IProGpuDragInputSource.TryHandToSystem(
+        LibreHandle sourceWindow, ClipboardCopy copy, DropEffects allowed, Action<DropEffects> completed)
+        => _handles.TryGet(sourceWindow, out SilkLibreWindow? window)
+            && DragDropHost.TryStart(window.SystemWindow, copy, allowed, window.Dispatcher.Post, effect =>
+            {
+                _dragInput.Release(window);
+                completed(effect);
+            });
+
+    Action<LibreHandle, LibrePoint, DropEventArgs>? IProGpuDragInputSource.ExternalDrop { set => ExternalDrop = value; }
+
+    internal Action<LibreHandle, LibrePoint, DropEventArgs>? ExternalDrop { get; private set; }
+
     internal ProGpuDragCancellation? PrepareDragPointerCancellation(SilkLibreWindow window)
         => _dragInput.PreparePointerCancellation(window);
 
@@ -307,6 +326,7 @@ internal sealed class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, IL
     private LibreRectangle? _dirtyRectangle;
     private LibreHandle _owner;
     private bool _enabled = true;
+    private IDisposable? _drops;
     private bool _showInTaskbar;
     private bool _canClose;
     private bool _canMinimize;
@@ -398,8 +418,14 @@ internal sealed class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, IL
             if (OperatingSystem.IsLinux() && _window.Native?.Wayland is { } wayland)
             {
                 // GLFW itself exchanges text only.
-                LeXtudio.UI.Hosting.ClipboardHost.UseWaylandDisplay(wayland.Display);
+                ClipboardHost.UseWaylandDisplay(wayland.Display);
             }
+            else if (OperatingSystem.IsLinux() && _window.Native?.X11 is not null)
+            {
+                ClipboardHost.UseX11Windows();
+            }
+
+            _drops = DragDropHost.Attach(SystemWindow, dispatcher.Post, OnSystemDrop, _window.Native?.X11?.Display ?? 0);
 
             ApplyControllerBorder(_usesOwnedCocoaPopup ? LibreWindowBorder.Hidden : ResolveBorder(options.Options));
             if (_usesOwnedCocoaPopup)
@@ -441,6 +467,29 @@ internal sealed class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, IL
     internal NativeWindowHandle NativeHandle => _controller.Handle;
 
     internal ProGpuDispatcher Dispatcher => _dispatcher;
+
+    /// <summary>The window as the system knows it, under Wayland its surface.</summary>
+    internal nint SystemWindow => _window.Native switch
+    {
+        null => 0,
+        { Cocoa: { } cocoa } => cocoa,
+        { Win32: { } win32 } => win32.Hwnd,
+        { Wayland: { } wayland } => wayland.Surface,
+        { X11: { } x11 } => (nint)x11.Window,
+        _ => 0,
+    };
+
+    private void OnSystemDrop(DropEventArgs e)
+    {
+        if (_disposed || !_enabled)
+        {
+            return;
+        }
+
+        LibrePoint inWindow = ToManagedPoint(new Vector2((float)e.X, (float)e.Y));
+        LibreRectangle bounds = Bounds;
+        _service.ExternalDrop?.Invoke(Handle, new LibrePoint(bounds.X + inWindow.X, bounds.Y + inWindow.Y), e);
+    }
 
     internal bool IsDisposed => _disposed;
 
@@ -931,6 +980,7 @@ internal sealed class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, IL
         Release(() => _dispatcher.Unregister(this));
         Release(() => { _textCoreInput?.Dispose(); _textCoreInput = null; });
         Release(() => { _childFocus?.Dispose(); _childFocus = null; });
+        Release(() => { _drops?.Dispose(); _drops = null; });
         // AppKit keeps the elements of the view: they must not ask a window that is gone.
         Release(() => { _accessibility?.Dispose(); _accessibility = null; });
         // Hide without destroying a surface that failed GPU cleanup may still own.

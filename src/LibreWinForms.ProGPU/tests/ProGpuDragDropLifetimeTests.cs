@@ -1,6 +1,8 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Reflection;
+using LeXtudio.UI.Hosting;
 using LibreWinForms.Platform;
 using Xunit;
 
@@ -10,6 +12,7 @@ namespace LibreWinForms.ProGPU.Tests;
 public sealed class ProGpuDragDropLifetimeTests
 {
     private static LibreHandle Target { get; } = new(42, LibreHandleKind.LogicalControl);
+    private static LibreHandle Window { get; } = new(3, LibreHandleKind.Window);
     private static ProGpuDragInput Released { get; } = new(ProGpuDragInputKind.Pointer, new LibrePoint(10, 20), 0);
     private static ProGpuDragInput Escape { get; } = new(ProGpuDragInputKind.Escape, new LibrePoint(10, 20), 1);
     private static LibreDragDropRequest Request => new(new(7, LibreHandleKind.LogicalControl),
@@ -187,6 +190,107 @@ public sealed class ProGpuDragDropLifetimeTests
         Assert.Equal(2, input.EndCount);
     }
 
+    [Fact]
+    public void OutsideOfTheWindowTheSystemTakesTheDragAndItsAnswerIsTheResult()
+    {
+        using ProGpuDispatcher dispatcher = new();
+        var input = new InputSource { Initial = Released with { KeyState = 1 } };
+        var service = Create(dispatcher, input);
+        Action<DropEffects>? completed = null;
+        input.OnSystem = (_, allowed, done) =>
+        {
+            Assert.Equal(DropEffects.Copy, allowed);
+            completed = done;
+            // The end of the press, which the window may still hear, is not a drop on it.
+            dispatcher.Post(() => input.Active!.Input(Released));
+            dispatcher.Post(() => done(DropEffects.Copy));
+            return true;
+        };
+        input.OnBegin = sink => dispatcher.Post(() =>
+        {
+            input.Outside = true;
+            sink.Input(Released with { KeyState = 1 });
+        });
+        var session = new Session();
+
+        Assert.Equal(LibreDragDropEffects.Copy, service.DoDragDrop(Request with { SourceWindow = Window }, session));
+
+        Assert.NotNull(completed);
+        Assert.Equal(1, session.LeaveCount);
+        Assert.Equal(0, session.DropCount);
+        Assert.Equal(1, input.EndCount);
+    }
+
+    [Fact]
+    public void ADragThatTheSystemRefusesStaysWithTheProgramAndIsOfferedOnce()
+    {
+        using ProGpuDispatcher dispatcher = new();
+        var input = new InputSource { Initial = Released with { KeyState = 1 }, Outside = true };
+        int offers = 0;
+        input.OnSystem = (_, _, _) => { offers++; return false; };
+        input.OnBegin = sink =>
+        {
+            dispatcher.Post(() => sink.Input(Released with { KeyState = 1 }));
+            dispatcher.Post(() => sink.Input(Released));
+        };
+        var session = new Session();
+
+        Assert.Equal(LibreDragDropEffects.Copy, Create(dispatcher, input).DoDragDrop(Request with { SourceWindow = Window }, session));
+
+        Assert.Equal(1, offers);
+        Assert.Equal(1, session.DropCount);
+    }
+
+    [Fact]
+    public void ADragOfTheSystemGoesThroughASessionOfItsOwn()
+    {
+        using ProGpuDispatcher dispatcher = new();
+        var input = new InputSource();
+        var service = Create(dispatcher, input);
+        var sessions = new List<Session>();
+        service.SetExternalDropSession((data, allowed, handle) =>
+        {
+            Assert.Equal("dropped", data.GetData("UnicodeText", autoConvert: false));
+            Assert.Equal((LibreDragDropEffects.Copy, Window), (allowed, handle));
+            sessions.Add(new Session());
+            return sessions[^1];
+        });
+
+        Assert.Equal(DropEffects.Copy, Raise(DropStep.Enter));
+        Assert.Equal(DropEffects.Copy, Raise(DropStep.Over));
+        Assert.Equal(DropEffects.Copy, Raise(DropStep.Drop));
+        Assert.Equal((1, 0), (sessions[0].DropCount, sessions[0].LeaveCount));
+        // Over with the drop.
+        Assert.Equal(DropEffects.None, Raise(DropStep.Leave));
+        Assert.Equal(0, sessions[0].LeaveCount);
+
+        Raise(DropStep.Enter);
+        Raise(DropStep.Leave);
+        Assert.Equal((0, 1), (sessions[1].DropCount, sessions[1].LeaveCount));
+
+        // A control that no longer takes drops gets none.
+        Raise(DropStep.Enter);
+        service.SetTargetEnabled(Target, false);
+        Assert.Equal(DropEffects.None, Raise(DropStep.Drop));
+        Assert.Equal((0, 1), (sessions[2].DropCount, sessions[2].LeaveCount));
+
+        DropEffects Raise(DropStep step)
+        {
+            // Only the package makes them.
+            var e = (DropEventArgs)Activator.CreateInstance(
+                typeof(DropEventArgs), BindingFlags.Instance | BindingFlags.NonPublic, null,
+                [step, new DroppedText(), DropEffects.Copy, 1.0, 2.0], null)!;
+            input.ExternalDrop!(Window, new LibrePoint(1, 2), e);
+            return e.Effect;
+        }
+    }
+
+    private sealed class DroppedText : ClipboardData
+    {
+        public override IReadOnlyList<string> Formats => ["UnicodeText"];
+        public override object? Read(string format) => format == "UnicodeText" ? "dropped" : null;
+    }
+
     private static ProGpuDragDropService Create(ProGpuDispatcher dispatcher, InputSource input)
     {
         var service = new ProGpuDragDropService(dispatcher, input);
@@ -204,6 +308,14 @@ public sealed class ProGpuDragDropLifetimeTests
         internal Action<IProGpuDragInputSink>? OnEnd { get; set; }
         internal ProGpuDragInput Initial { get; set; } = Released;
         internal int EndCount { get; set; }
+        internal bool Outside { get; set; }
+        internal Func<ClipboardCopy, DropEffects, Action<DropEffects>, bool>? OnSystem { get; set; }
+        public Action<LibreHandle, LibrePoint, DropEventArgs>? ExternalDrop { get; set; }
+
+        public bool IsOutside(LibreHandle sourceWindow, LibrePoint screenPosition) => Outside;
+
+        public bool TryHandToSystem(LibreHandle sourceWindow, ClipboardCopy copy, DropEffects allowed, Action<DropEffects> completed)
+            => OnSystem?.Invoke(copy, allowed, completed) ?? false;
 
         public ProGpuDragInput BeginDrag(LibreHandle sourceWindow, IProGpuDragInputSink sink)
         {

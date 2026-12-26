@@ -66,6 +66,12 @@ internal sealed class ProGpuDragInputRouter(ILibreHandleRegistry handles) : IPro
         }
     }
 
+    /// <summary>The system kept the release that ended a drag.</summary>
+    internal void Release(IProGpuDragInputWindow window)
+    {
+        lock (_gate) { RetireButtons(window); }
+    }
+
     public void EndDrag(IProGpuDragInputSink sink)
     {
         lock (_gate)

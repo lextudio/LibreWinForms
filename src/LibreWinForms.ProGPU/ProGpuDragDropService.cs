@@ -1,6 +1,8 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Collections.Concurrent;
+using LeXtudio.UI.Hosting;
 using LibreWinForms.Platform;
 
 namespace LibreWinForms.ProGPU;
@@ -28,11 +30,22 @@ internal interface IProGpuDragInputSource
     ProGpuDragInput BeginDrag(LibreHandle sourceWindow, IProGpuDragInputSink sink);
 
     void EndDrag(IProGpuDragInputSink sink);
+
+    /// <summary>Whether the pointer has left the window, so that only the system knows what lies under it.</summary>
+    bool IsOutside(LibreHandle sourceWindow, LibrePoint screenPosition) => false;
+
+    /// <summary>Hands the drag to the system. What it says at the end may come before this returns.</summary>
+    bool TryHandToSystem(LibreHandle sourceWindow, ClipboardCopy copy, DropEffects allowed, Action<DropEffects> completed) => false;
+
+    /// <summary>Told on the window's thread of what the system drags over a window, and where on the screen.</summary>
+    Action<LibreHandle, LibrePoint, DropEventArgs>? ExternalDrop { set { } }
 }
 
 /// <summary>
-/// Runs an application-local drag operation over the live Silk window inventory. Canonical
-/// WinForms remains responsible for logical hit testing and event dispatch.
+/// Runs a drag operation over the live Silk window inventory. Canonical WinForms remains
+/// responsible for logical hit testing and event dispatch. When the pointer leaves the window in
+/// which the drag began, the system takes it over, and the windows of this program learn of it as
+/// of a drag from another one.
 /// </summary>
 public sealed class ProGpuDragDropService : ILibreDragDropService
 {
@@ -50,6 +63,10 @@ public sealed class ProGpuDragDropService : ILibreDragDropService
     private LibreDragDropEffects _result;
     private bool _complete;
     private DragInputLease? _inputLease;
+    private bool _isExternal;
+    private bool _isRefusedBySystem;
+    private Func<ILibreDataTransfer, LibreDragDropEffects, LibreHandle, ILibreDragDropSession>? _createExternalSession;
+    private readonly ConcurrentDictionary<LibreHandle, ExternalDrop> _externalDrops = new();
 
     public ProGpuDragDropService(ProGpuDispatcher dispatcher, SilkWindowService windows)
         : this(dispatcher, (IProGpuDragInputSource)windows)
@@ -60,6 +77,7 @@ public sealed class ProGpuDragDropService : ILibreDragDropService
     {
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         _input = input ?? throw new ArgumentNullException(nameof(input));
+        _input.ExternalDrop = ReceiveExternalDrop;
     }
 
     public bool IsSupported => true;
@@ -84,6 +102,9 @@ public sealed class ProGpuDragDropService : ILibreDragDropService
         }
     }
 
+    public void SetExternalDropSession(Func<ILibreDataTransfer, LibreDragDropEffects, LibreHandle, ILibreDragDropSession> create)
+        => _createExternalSession = create;
+
     public LibreDragDropEffects DoDragDrop(LibreDragDropRequest request, ILibreDragDropSession session)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -104,6 +125,8 @@ public sealed class ProGpuDragDropService : ILibreDragDropService
         _effect = ChooseEffect(request.AllowedEffects, keyState: 0);
         _result = LibreDragDropEffects.None;
         _complete = false;
+        _isExternal = false;
+        _isRefusedBySystem = false;
 
         DragInputLease lease = new(this);
         _inputLease = lease;
@@ -114,7 +137,7 @@ public sealed class ProGpuDragDropService : ILibreDragDropService
             ProGpuDragInput initial = _input.BeginDrag(request.SourceWindow, lease);
             registered = true;
             ProcessInput(initial);
-            if (!_complete && (initial.KeyState & MouseButtonMask) == 0)
+            if (!_complete && !_isExternal && (initial.KeyState & MouseButtonMask) == 0)
             {
                 Cancel();
             }
@@ -203,7 +226,7 @@ public sealed class ProGpuDragDropService : ILibreDragDropService
         {
             ProGpuDragDropService? owner = Volatile.Read(ref _owner);
             if (owner is null || !owner._dispatcher.CheckAccess()
-                || !ReferenceEquals(owner._inputLease, this) || owner._complete)
+                || !ReferenceEquals(owner._inputLease, this) || owner._complete || owner._isExternal)
                 return null;
 
             return _cancellation = owner.PrepareCancellation();
@@ -212,7 +235,8 @@ public sealed class ProGpuDragDropService : ILibreDragDropService
 
     private void ProcessInput(in ProGpuDragInput input)
     {
-        if (_complete) return;
+        // What the window still hears of a drag that the system has is the end of the press.
+        if (_complete || _isExternal) return;
         ILibreDragDropSession session = _session!;
         LibreDragDropRequest request = _request!;
         bool escape = input.Kind == ProGpuDragInputKind.Escape;
@@ -224,12 +248,125 @@ public sealed class ProGpuDragDropService : ILibreDragDropService
             return;
         }
 
+        if (action == LibreDragAction.Continue && TryHandToSystem(session, request, input)) return;
+        if (_complete) return;
         UpdateTarget(session, request, input.ScreenPosition, input.KeyState);
         if (_complete) return;
         if (action == LibreDragAction.Drop || (input.KeyState & MouseButtonMask) == 0)
         {
             Drop(session, input.ScreenPosition, input.KeyState);
         }
+    }
+
+    private bool TryHandToSystem(ILibreDragDropSession session, LibreDragDropRequest request, in ProGpuDragInput input)
+    {
+        if (_isRefusedBySystem || request.SourceWindow.IsNull || (input.KeyState & MouseButtonMask) == 0
+            || !_input.IsOutside(request.SourceWindow, input.ScreenPosition))
+        {
+            return false;
+        }
+
+        LibreHandle previous = _target;
+        _target = default;
+        _effect = LibreDragDropEffects.None;
+        if (!previous.IsNull)
+        {
+            session.Leave(previous);
+            if (_complete) return true;
+        }
+
+        DragInputLease? lease = _inputLease;
+        _isExternal = true;
+        ClipboardCopy copy = ClipboardCopy.Create(request.Data, ProGpuClipboardService.ReadAll(request.Data));
+        bool started = _input.TryHandToSystem(
+            request.SourceWindow,
+            copy,
+            (DropEffects)(int)request.AllowedEffects & (DropEffects.Copy | DropEffects.Move | DropEffects.Link),
+            effect =>
+            {
+                if (ReferenceEquals(_inputLease, lease) && !_complete)
+                {
+                    _result = (LibreDragDropEffects)(int)effect;
+                    _complete = true;
+                }
+            });
+        if (!started)
+        {
+            // Asked once per drag: a system that cannot take it now will not on the next move either.
+            _isExternal = false;
+            _isRefusedBySystem = true;
+        }
+
+        return started;
+    }
+
+    /// <summary>One drag of the system over one window.</summary>
+    private sealed class ExternalDrop(ILibreDragDropSession session)
+    {
+        internal ILibreDragDropSession Session { get; } = session;
+        internal LibreHandle Target { get; set; }
+        internal LibreDragDropEffects Effect { get; set; }
+    }
+
+    private void ReceiveExternalDrop(LibreHandle window, LibrePoint position, DropEventArgs e)
+    {
+        if (e.Step == DropStep.Enter)
+        {
+            _externalDrops.TryRemove(window, out _);
+            if (_createExternalSession is { } create)
+            {
+                _externalDrops[window] = new(
+                    create(ProGpuClipboardService.ToTransfer(e.Data), (LibreDragDropEffects)(int)e.Allowed, window));
+            }
+        }
+
+        if (!_externalDrops.TryGetValue(window, out ExternalDrop? drop))
+        {
+            return;
+        }
+
+        const int LeftButton = 1;
+        ILibreDragDropSession session = drop.Session;
+        LibreHandle previous = drop.Target;
+        if (e.Step == DropStep.Leave)
+        {
+            _externalDrops.TryRemove(window, out _);
+            if (!previous.IsNull) session.Leave(previous);
+            return;
+        }
+
+        LibreHandle hit = session.HitTest(position);
+        hit = IsEnabledTarget(hit) ? hit : default;
+        if (hit != previous)
+        {
+            drop.Target = default;
+            drop.Effect = LibreDragDropEffects.None;
+            if (!previous.IsNull) session.Leave(previous);
+            if (!hit.IsNull)
+            {
+                LibreDragTransition entered = session.Enter(hit, LeftButton, position, LibreDragDropEffects.None);
+                (drop.Target, drop.Effect) = (entered.Target, entered.Effect);
+            }
+        }
+        else if (!hit.IsNull && e.Step == DropStep.Over)
+        {
+            drop.Effect = session.Over(hit, LeftButton, position, drop.Effect);
+        }
+
+        if (e.Step == DropStep.Drop)
+        {
+            _externalDrops.TryRemove(window, out _);
+            if (!drop.Target.IsNull && drop.Effect != LibreDragDropEffects.None)
+            {
+                drop.Effect = session.Drop(drop.Target, keyState: 0, position, drop.Effect);
+            }
+            else if (!drop.Target.IsNull)
+            {
+                session.Leave(drop.Target);
+            }
+        }
+
+        e.Effect = (DropEffects)(int)drop.Effect;
     }
 
     private void UpdateTarget(

@@ -10288,6 +10288,11 @@ public unsafe partial class Control :
         try
         {
 #if LIBREWINFORMS_PORTABLE
+            if (accept)
+            {
+                LibrePlatform.Current.DragDrop.SetExternalDropSession(s_externalDropSession);
+            }
+
             LibrePlatform.Current.DragDrop.SetTargetEnabled(_window.PortableHandle, accept);
 #else
             if (Application.OleRequired() != ApartmentState.STA)

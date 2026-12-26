@@ -26,16 +26,21 @@ public sealed class ProGpuClipboardService : ILibreClipboardService
     public ILibreDataTransfer? GetData() => ClipboardHost.Get() switch
     {
         null => null,
-        { Source: ILibreDataTransfer own } => own,
-        { } data => new SystemDataTransfer(data),
+        { } data => ToTransfer(data),
     };
+
+    internal static ILibreDataTransfer ToTransfer(ClipboardData data) => data.Source as ILibreDataTransfer ?? new SystemDataTransfer(data);
 
     public void SetData(ILibreDataTransfer data, bool persist, int retryTimes, int retryDelay)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentOutOfRangeException.ThrowIfNegative(retryTimes);
         ArgumentOutOfRangeException.ThrowIfNegative(retryDelay);
+        ClipboardHost.Set(data, ReadAll(data));
+    }
 
+    internal static List<KeyValuePair<string, object>> ReadAll(ILibreDataTransfer data)
+    {
         List<KeyValuePair<string, object>> values = [];
         foreach (string format in data.Formats)
         {
@@ -45,7 +50,7 @@ public sealed class ProGpuClipboardService : ILibreClipboardService
             }
         }
 
-        ClipboardHost.Set(data, values);
+        return values;
     }
 
     private sealed class SystemDataTransfer(ClipboardData data) : ILibreDataTransfer

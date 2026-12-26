@@ -24,7 +24,7 @@
     <ProjectReference Include="$(LibreWinFormsProGpuSourceRoot)src\ProGPU.RichText.Native\ProGPU.RichText.Native.csproj" />
     <ProjectReference Include="$(LibreWinFormsProGpuSourceRoot)src\ProGPU.Scene\ProGPU.Scene.csproj" />
     <ProjectReference Include="$(LibreWinFormsProGpuSourceRoot)src\ProGPU.Text\ProGPU.Text.csproj" />
-    <PackageReference Include="LeXtudio.UI.Clipboard" />
+    <PackageReference Include="LeXtudio.UI.DataTransfer" />
     <PackageReference Include="LeXtudio.UI.Text.Core" />
     <PackageReference Include="Silk.NET.Input" />
     <PackageReference Include="Silk.NET.Input.Glfw" />

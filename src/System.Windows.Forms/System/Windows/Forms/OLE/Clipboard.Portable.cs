@@ -13,15 +13,17 @@ namespace System.Windows.Forms;
 
 public static partial class Clipboard
 {
-    private static DataObject? GetPortableDataObject() => LibrePlatform.Current.Clipboard.GetData() switch
+    private static DataObject? GetPortableDataObject()
+        => LibrePlatform.Current.Clipboard.GetData() is { } transfer ? ToDataObject(transfer) : null;
+
+    internal static DataObject ToDataObject(ILibreDataTransfer transfer) => transfer switch
     {
-        null => null,
         PortableClipboardDataTransfer owned => owned.DataObject,
-        { } transfer => new DataObject(new PortableSystemDataObject(transfer)),
+        _ => new DataObject(new PortableSystemDataObject(transfer)),
     };
 
-    /// <summary>What this process copies: the data object, and the forms other programs understand.</summary>
-    private sealed class PortableClipboardDataTransfer(DataObject dataObject) : ILibreDataTransfer
+    /// <summary>What this process copies or drags: the data object, and the forms other programs understand.</summary>
+    internal sealed class PortableClipboardDataTransfer(DataObject dataObject) : ILibreDataTransfer
     {
         internal DataObject DataObject { get; } = dataObject;
 
@@ -80,7 +82,7 @@ public static partial class Clipboard
         }
     }
 
-    /// <summary>What another program copied. Each format is fetched when it is asked for.</summary>
+    /// <summary>What another program copied or drags. Each format is fetched when it is asked for.</summary>
     private sealed class PortableSystemDataObject(ILibreDataTransfer transfer) : ITypedDataObject
     {
         public string[] GetFormats() => [.. transfer.Formats];
