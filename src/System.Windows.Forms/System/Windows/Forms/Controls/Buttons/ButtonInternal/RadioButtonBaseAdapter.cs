@@ -74,6 +74,18 @@ internal abstract class RadioButtonBaseAdapter : CheckableControlBaseAdapter
 
         double scale = GetDpiScaleRatio();
 
+#if LIBREWINFORMS_PORTABLE
+        Graphics graphics = e.GraphicsInternal;
+        using var borderPen = border.GetCachedPenScope();
+        using var fieldBrush = field.GetCachedSolidBrushScope();
+        bounds.Width--;
+        bounds.Height--;
+        System.Drawing.Drawing2D.SmoothingMode smoothing = graphics.SmoothingMode;
+        graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        graphics.FillEllipse(fieldBrush, bounds);
+        graphics.DrawEllipse(borderPen, bounds);
+        graphics.SmoothingMode = smoothing;
+#else
         using DeviceContextHdcScope hdc = new(e);
         using CreatePenScope borderPen = new(border);
         using CreateBrushScope fieldBrush = new(field);
@@ -91,8 +103,10 @@ internal abstract class RadioButtonBaseAdapter : CheckableControlBaseAdapter
         {
             DrawAndFillEllipse(hdc, borderPen, fieldBrush, bounds);
         }
+#endif
     }
 
+#if !LIBREWINFORMS_PORTABLE
     // Helper method to overcome the poor GDI ellipse drawing routine
     private static void DrawAndFillEllipse(HDC hdc, HPEN borderPen, HBRUSH fieldBrush, Rectangle bounds)
     {
@@ -125,6 +139,8 @@ internal abstract class RadioButtonBaseAdapter : CheckableControlBaseAdapter
         hdc.DrawLine(borderPen, new(bounds.X + 10, bounds.Y + 8), new(bounds.X + 10, bounds.Y + 10));
     }
 
+#endif
+
     private static int GetScaledNumber(int n, double scale)
     {
         return (int)(n * scale);
@@ -143,8 +159,13 @@ internal abstract class RadioButtonBaseAdapter : CheckableControlBaseAdapter
         }
 
         double scale = GetDpiScaleRatio();
+#if LIBREWINFORMS_PORTABLE
+        Graphics graphics = e.GraphicsInternal;
+        using var brush = checkColor.GetCachedSolidBrushScope();
+#else
         using DeviceContextHdcScope hdc = new(e);
         using CreateBrushScope brush = new(checkColor);
+#endif
 
         // Circle drawing doesn't work at this size
         int offset = 5;
@@ -155,14 +176,22 @@ internal abstract class RadioButtonBaseAdapter : CheckableControlBaseAdapter
             GetScaledNumber(2, scale),
             GetScaledNumber(4, scale));
 
+#if LIBREWINFORMS_PORTABLE
+        graphics.FillRectangle(brush, vCross);
+#else
         hdc.FillRectangle(vCross, brush);
+#endif
 
         Rectangle hCross = new(
             layout.CheckBounds.X + GetScaledNumber(offset - 1, scale),
             layout.CheckBounds.Y + GetScaledNumber(offset, scale),
             GetScaledNumber(4, scale), GetScaledNumber(2, scale));
 
+#if LIBREWINFORMS_PORTABLE
+        graphics.FillRectangle(brush, hCross);
+#else
         hdc.FillRectangle(hCross, brush);
+#endif
     }
 
     protected ButtonState GetState()

@@ -4125,8 +4125,13 @@ public partial class ToolStrip : ScrollableControl, IArrangedElement, ISupportTo
 
         if (!focusSuccess)
         {
+#if LIBREWINFORMS_PORTABLE
+            // The focus goes back to the control that is active in the form.
+            FindForm()?.ActiveControl?.Focus();
+#else
             // Clear out the focus, we have focus, we're not supposed to anymore.
             PInvoke.SetFocus(default);
+#endif
         }
     }
 

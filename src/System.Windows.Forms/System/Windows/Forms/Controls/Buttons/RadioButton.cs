@@ -175,6 +175,10 @@ public partial class RadioButton : ButtonBase
         }
     }
 
+#if LIBREWINFORMS_PORTABLE
+    // There is no native button to draw it, in the dark mode either.
+    private protected override bool OwnerDraw => true;
+#else
     private protected override bool OwnerDraw =>
         // Order is key here - do NOT change!
         // We want NO owner draw ONLY when we're
@@ -187,6 +191,7 @@ public partial class RadioButton : ButtonBase
             || Appearance != Appearance.Button
             || FlatStyle != FlatStyle.Standard)
             && base.OwnerDraw;
+#endif
 
     /// <hideinheritance/>
     [Browsable(false)]

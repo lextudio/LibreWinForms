@@ -479,7 +479,8 @@ public unsafe partial class NativeWindow : MarshalByRefObject, IWin32Window, IHa
             LibrePlatformServices services = LibrePlatform.Current;
             _portableStyle = (WINDOW_STYLE)(uint)cp.Style;
             _portableExtendedStyle = (WINDOW_EX_STYLE)(uint)cp.ExStyle;
-            if (this is Control.ControlNativeWindow controlWindow && controlWindow.GetControl() is Form form)
+            // A form that is not top-level is a control in its parent, without a window of its own.
+            if (this is Control.ControlNativeWindow controlWindow && controlWindow.GetControl() is Form { TopLevel: true } form)
             {
                 _portableShowInTaskbar = form.ShowInTaskbar;
                 LibreWindowOptions options = LibreWindowOptions.None;

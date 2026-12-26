@@ -291,6 +291,10 @@ public partial class LinkLabel : Label, IButtonControl
 
     internal override bool OwnerDraw => true;
 
+#if LIBREWINFORMS_PORTABLE
+    internal override Cursor PortableCursor => OverrideCursor ?? Cursor;
+
+#endif
     protected Cursor? OverrideCursor
     {
         get => _overrideCursor;
@@ -307,12 +311,16 @@ public partial class LinkLabel : Label, IButtonControl
             {
                 // We want to instantly change the cursor if the mouse is within our bounds.
                 // This includes the case where the mouse is over one of our children
+#if LIBREWINFORMS_PORTABLE
+                RefreshPortableCursor();
+#else
                 PInvoke.GetCursorPos(out Point p);
                 PInvokeCore.GetWindowRect(this, out var r);
                 if ((r.left <= p.X && p.X < r.right && r.top <= p.Y && p.Y < r.bottom) || PInvoke.GetCapture() == HWND)
                 {
                     PInvokeCore.SendMessage(this, PInvokeCore.WM_SETCURSOR, (WPARAM)HWND, (LPARAM)(int)PInvoke.HTCLIENT);
                 }
+#endif
             }
         }
     }

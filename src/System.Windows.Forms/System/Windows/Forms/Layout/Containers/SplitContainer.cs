@@ -433,6 +433,10 @@ public partial class SplitContainer : ContainerControl, ISupportInitialize
         }
     }
 
+#if LIBREWINFORMS_PORTABLE
+    internal override Cursor PortableCursor => OverrideCursor ?? Cursor;
+
+#endif
     private Cursor? OverrideCursor
     {
         get => _overrideCursor;
@@ -448,12 +452,16 @@ public partial class SplitContainer : ContainerControl, ISupportInitialize
             if (IsHandleCreated)
             {
                 // We want to instantly change the cursor if the mouse is within our bounds.
+#if LIBREWINFORMS_PORTABLE
+                RefreshPortableCursor();
+#else
                 PInvoke.GetCursorPos(out Point p);
                 PInvokeCore.GetWindowRect(this, out var r);
                 if ((r.left <= p.X && p.X < r.right && r.top <= p.Y && p.Y < r.bottom) || PInvoke.GetCapture() == HWND)
                 {
                     PInvokeCore.SendMessage(this, PInvokeCore.WM_SETCURSOR, (WPARAM)HWND, (LPARAM)(int)PInvoke.HTCLIENT);
                 }
+#endif
             }
         }
     }

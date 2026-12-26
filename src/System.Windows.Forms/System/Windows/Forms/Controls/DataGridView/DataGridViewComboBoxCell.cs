@@ -615,18 +615,26 @@ public partial class DataGridViewComboBoxCell : DataGridViewCell
                 }
 
                 Debug.Assert(s_cachedDropDownWidth >= 1);
+#if LIBREWINFORMS_PORTABLE
+                comboBox.DropDownWidth = s_cachedDropDownWidth;
+#else
                 PInvokeCore.SendMessage(comboBox, PInvoke.CB_SETDROPPEDWIDTH, (WPARAM)s_cachedDropDownWidth);
+#endif
             }
         }
         else
         {
             // The dropdown width may have been previously adjusted to the items because of the owning column autosized.
             // The dropdown width needs to be realigned to the DropDownWidth property value.
+#if LIBREWINFORMS_PORTABLE
+            comboBox.DropDownWidth = DropDownWidth;
+#else
             int dropDownWidth = (int)PInvokeCore.SendMessage(comboBox, PInvoke.CB_GETDROPPEDWIDTH);
             if (dropDownWidth != DropDownWidth)
             {
                 PInvokeCore.SendMessage(comboBox, PInvoke.CB_SETDROPPEDWIDTH, (WPARAM)DropDownWidth);
             }
+#endif
         }
     }
 

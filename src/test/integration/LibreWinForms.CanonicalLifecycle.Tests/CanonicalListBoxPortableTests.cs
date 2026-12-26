@@ -32,13 +32,14 @@ public partial class CanonicalLifecycleTests
         list.GetItemHeight(4).Should().Be(font.Height);
         list.TopIndex = 1;
         Rectangle first = list.GetItemRectangle(1);
-        first.Should().Be(new Rectangle(inset, inset, 150 - 2 * inset, font.Height));
+        int width = 150 - 2 * inset - SystemInformation.VerticalScrollBarWidth;
+        first.Should().Be(new Rectangle(inset, inset, width, font.Height));
         list.IndexFromPoint(first.Left, first.Top).Should().Be(1);
         list.IndexFromPoint(first.Right - 1, first.Bottom - 1).Should().Be(1);
         list.IndexFromPoint(first.Left, first.Bottom).Should().Be(2);
         list.IndexFromPoint(-1, first.Top).Should().Be(ListBox.NoMatches);
         list.IndexFromPoint(first.Right, first.Top).Should().Be(ListBox.NoMatches);
-        list.GetItemRectangle(0).Should().Be(new Rectangle(inset, inset - font.Height, 150 - 2 * inset, font.Height));
+        list.GetItemRectangle(0).Should().Be(new Rectangle(inset, inset - font.Height, width, font.Height));
         list.IsHandleCreated.Should().Be(createHandle);
     }
 
@@ -55,15 +56,16 @@ public partial class CanonicalLifecycleTests
         if (createHandle)
             _ = list.Handle;
         list.TopIndex = 1;
+        int width = 120 - SystemInformation.VerticalScrollBarWidth;
 
-        list.GetItemRectangle(0).Should().Be(new Rectangle(0, -height, 120, height));
-        list.GetItemRectangle(3).Should().Be(new Rectangle(0, height * 2, 120, height));
-        list.GetItemRectangle(4).Should().Be(new Rectangle(0, height * 3, 120, height));
+        list.GetItemRectangle(0).Should().Be(new Rectangle(0, -height, width, height));
+        list.GetItemRectangle(3).Should().Be(new Rectangle(0, height * 2, width, height));
+        list.GetItemRectangle(4).Should().Be(new Rectangle(0, height * 3, width, height));
         list.IndexFromPoint(1, -1).Should().Be(ListBox.NoMatches);
         list.IndexFromPoint(1, height * 2).Should().Be(ListBox.NoMatches);
 
         list.Height += height / 2;
-        list.GetItemRectangle(3).Should().Be(new Rectangle(0, height * 2, 120, height));
+        list.GetItemRectangle(3).Should().Be(new Rectangle(0, height * 2, width, height));
         list.IndexFromPoint(1, height * 2).Should().Be(3);
         Action negativeIndex = () => list.GetItemRectangle(-1);
         Action pastEnd = () => list.GetItemRectangle(list.Items.Count);
@@ -314,35 +316,6 @@ public partial class CanonicalLifecycleTests
             list.IsDisposed.Should().BeTrue();
             mouseDown.Should().Be(0);
         });
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    [InlineData(4)]
-    [InlineData(5)]
-    public void PortableListBoxUnimplementedModesFailExplicitly(int mode)
-    {
-        UseHeadlessPlatform(autoCloseWindows: false);
-        using PaintableListBox list = new() { BorderStyle = BorderStyle.None };
-        switch (mode)
-        {
-            case 0: list.DrawMode = DrawMode.OwnerDrawFixed; break;
-            case 1: list.SelectionMode = SelectionMode.MultiExtended; break;
-            case 2: list.MultiColumn = true; break;
-            case 3: list.HorizontalScrollbar = true; break;
-            case 4: list.UseCustomTabOffsets = true; break;
-            case 5: list.ScrollAlwaysVisible = true; break;
-        }
-
-        using Bitmap target = new(160, 120);
-        using Graphics graphics = Graphics.FromImage(target);
-        Action paint = () => list.PaintContent(graphics, list.ClientRectangle);
-        Action hit = () => list.IndexFromPoint(1, 1);
-        paint.Should().Throw<PlatformNotSupportedException>();
-        hit.Should().Throw<PlatformNotSupportedException>();
     }
 
     private static void RunPortableListBox(Action<HeadlessPlatform, Form, ListBox> action)

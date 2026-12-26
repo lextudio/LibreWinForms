@@ -1,7 +1,9 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+#if !LIBREWINFORMS_PORTABLE
 using System.Runtime.InteropServices;
+#endif
 
 namespace System.Windows.Forms.PropertyGridInternal;
 
@@ -78,6 +80,9 @@ internal partial class PropertyGridView
         /// </summary>
         private unsafe void HookMouse()
         {
+#if LIBREWINFORMS_PORTABLE
+            // The drop-down closes when its window is no longer active, and the edit control commits when it loses the focus.
+#else
             lock (_lock)
             {
                 if (!_mouseHookHandle.IsNull)
@@ -100,6 +105,7 @@ internal partial class PropertyGridView
 
                 Debug.Assert(!_mouseHookHandle.IsNull, "Failed to install mouse hook");
             }
+#endif
         }
 
         /// <summary>

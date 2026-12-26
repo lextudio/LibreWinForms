@@ -478,7 +478,9 @@ public partial class NumericUpDown : UpDownBase, ISupportInitialize
         {
             // Eat this invalid key and beep
             e.Handled = true;
+#if !LIBREWINFORMS_PORTABLE
             PInvoke.MessageBeep(MESSAGEBOX_STYLE.MB_OK);
+#endif
         }
     }
 

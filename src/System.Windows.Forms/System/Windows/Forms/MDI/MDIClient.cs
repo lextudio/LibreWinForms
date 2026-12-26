@@ -142,6 +142,9 @@ public sealed partial class MdiClient : Control
             return;
         }
 
+#if LIBREWINFORMS_PORTABLE
+        LayoutPortableMdi(value);
+#else
         switch (value)
         {
             case MdiLayout.Cascade:
@@ -157,6 +160,7 @@ public sealed partial class MdiClient : Control
                 PInvokeCore.SendMessage(this, PInvokeCore.WM_MDIICONARRANGE);
                 break;
         }
+#endif
     }
 
     /// <summary>
@@ -213,6 +217,7 @@ public sealed partial class MdiClient : Control
         base.ScaleControl(factor, specified);
     }
 
+#if !LIBREWINFORMS_PORTABLE
     protected override unsafe void SetBoundsCore(int x, int y, int width, int height, BoundsSpecified specified)
     {
         if (!IsHandleCreated
@@ -270,6 +275,8 @@ public sealed partial class MdiClient : Control
         }
     }
 
+#endif
+
     /// <summary>
     ///  This code is required to set the correct window region during the resize of the Form at design time.
     ///  There is case when the form contains a MainMenu and also has IsMdiContainer property set, in which, the MdiClient fails to
@@ -277,6 +284,7 @@ public sealed partial class MdiClient : Control
     /// </summary>
     private void SetWindowRgn()
     {
+#if !LIBREWINFORMS_PORTABLE
         RECT rect = default;
         CreateParams cp = CreateParams;
 
@@ -309,6 +317,7 @@ public sealed partial class MdiClient : Control
             // The hwnd now owns the region.
             rgn1.RelinquishOwnership();
         }
+#endif
     }
 
     internal override bool ShouldSerializeBackColor() => BackColor != SystemColors.AppWorkspace;

@@ -50,8 +50,10 @@ public partial class CheckedListBox : ListBox
     private CheckedItemCollection? _checkedItemCollection;
     private CheckedIndexCollection? _checkedIndexCollection;
 
+#if !LIBREWINFORMS_PORTABLE
     private static uint LBC_GETCHECKSTATE { get; } = PInvoke.RegisterWindowMessage("LBC_GETCHECKSTATE");
     private static uint LBC_SETCHECKSTATE { get; } = PInvoke.RegisterWindowMessage("LBC_SETCHECKSTATE");
+#endif
 
     /// <summary>
     ///  Creates a new CheckedListBox for the user.
@@ -955,6 +957,7 @@ public partial class CheckedListBox : ListBox
                 WmReflectVKeyToItem(ref m);
                 break;
             default:
+#if !LIBREWINFORMS_PORTABLE
                 if (m.MsgInternal == LBC_GETCHECKSTATE)
                 {
                     int item = (int)m.WParamInternal;
@@ -982,6 +985,7 @@ public partial class CheckedListBox : ListBox
                     }
                 }
                 else
+#endif
                 {
                     base.WndProc(ref m);
                 }

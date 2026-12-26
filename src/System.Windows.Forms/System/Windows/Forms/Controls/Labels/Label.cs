@@ -1149,7 +1149,11 @@ public partial class Label : Control, IAutomationLiveRegion
     ///  overridden the method, the derived class version will be called (before the derived
     ///  class constructor is called).
     /// </summary>
+#if LIBREWINFORMS_PORTABLE
+    private static bool IsOwnerDraw() => true;
+#else
     private bool IsOwnerDraw() => FlatStyle != FlatStyle.System;
+#endif
 
     protected override void OnMouseEnter(EventArgs e)
     {

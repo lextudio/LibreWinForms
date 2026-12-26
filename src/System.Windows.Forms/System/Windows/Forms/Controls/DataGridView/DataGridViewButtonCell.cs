@@ -773,17 +773,27 @@ public partial class DataGridViewButtonCell : DataGridViewCell
                                     cellStyle.BackColor,
                                     DataGridView.Enabled).Calculate();
 
+#if LIBREWINFORMS_PORTABLE
+                                Color pressed = colors.Options.HighContrast ? colors.ButtonShadow : colors.LowHighlight;
+                                using var pressedBrush = pressed.GetCachedSolidBrushScope();
+                                g.FillRectangle(pressedBrush, valBounds);
+#else
                                 using DeviceContextHdcScope hdc = g.ToHdcScope();
                                 using CreateBrushScope hbrush = new(
                                     colors.Options.HighContrast ? colors.ButtonShadow : colors.LowHighlight);
                                 hdc.FillRectangle(valBounds, hbrush);
+#endif
                             }
                             else if (DataGridView.MouseEnteredCellAddress.Y == rowIndex &&
                                 DataGridView.MouseEnteredCellAddress.X == ColumnIndex && s_mouseInContentBounds)
                             {
+#if LIBREWINFORMS_PORTABLE
+                                g.FillRectangle(SystemBrushes.ControlDark, valBounds);
+#else
                                 using DeviceContextHdcScope hdc = g.ToHdcScope();
                                 using CreateBrushScope hbrush = new(SystemColors.ControlDark);
                                 hdc.FillRectangle(valBounds, hbrush);
+#endif
                             }
                         }
                     }

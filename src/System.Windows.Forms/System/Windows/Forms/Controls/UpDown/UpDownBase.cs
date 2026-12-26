@@ -998,7 +998,11 @@ public abstract partial class UpDownBase : ContainerControl
                 {
                     if (TextBox.CanFocus)
                     {
+#if LIBREWINFORMS_PORTABLE
+                        TextBox.Focus();
+#else
                         PInvoke.SetFocus(TextBox);
+#endif
                     }
 
                     base.WndProc(ref m);

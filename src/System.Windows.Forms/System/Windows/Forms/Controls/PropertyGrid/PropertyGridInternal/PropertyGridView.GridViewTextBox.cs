@@ -93,7 +93,11 @@ internal partial class PropertyGridView
             {
                 Focus();
                 SelectAll();
+#if LIBREWINFORMS_PORTABLE
+                SelectedText = keyChar.ToString();
+#else
                 PInvokeCore.PostMessage(this, PInvokeCore.WM_CHAR, (WPARAM)keyChar);
+#endif
             }
         }
 

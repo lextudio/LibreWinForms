@@ -44,10 +44,16 @@ internal abstract class CheckBoxBaseAdapter : CheckableControlBaseAdapter
             bounds.Height--;
         }
 
+#if LIBREWINFORMS_PORTABLE
+        using (var pen = checkBorder.GetCachedPenScope())
+        {
+            e.GraphicsInternal.DrawRectangle(pen, bounds.X, bounds.Y, bounds.Width - 1, bounds.Height - 1);
+#else
         using (DeviceContextHdcScope hdc = new(e))
         {
             using CreatePenScope hpen = new(checkBorder);
             hdc.DrawRectangle(bounds, hpen);
+#endif
 
             // Now subtract, since the rest of the code is like Everett.
             if (layout.Options.DotNetOneButtonCompat)
@@ -67,13 +73,21 @@ internal abstract class CheckBoxBaseAdapter : CheckableControlBaseAdapter
         }
         else
         {
+#if LIBREWINFORMS_PORTABLE
+            using var brush = checkBackground.GetCachedSolidBrushScope();
+#else
             using DeviceContextHdcScope hdc = new(e);
             using CreateBrushScope hbrush = new(checkBackground);
+#endif
 
             // Even though we are using GDI here as opposed to GDI+ in VS 2003 (Everett), we still need to add 1.
             bounds.Width++;
             bounds.Height++;
+#if LIBREWINFORMS_PORTABLE
+            e.GraphicsInternal.FillRectangle(brush, bounds);
+#else
             hdc.FillRectangle(bounds, hbrush);
+#endif
         }
 
         DrawCheckOnly(e, layout, colors, checkColor);
@@ -87,7 +101,9 @@ internal abstract class CheckBoxBaseAdapter : CheckableControlBaseAdapter
         Color checkBackground,
         bool disabledColors)
     {
+#if !LIBREWINFORMS_PORTABLE
         using DeviceContextHdcScope hdc = deviceContext.ToHdcScope();
+#endif
 
         Color color;
 
@@ -108,10 +124,15 @@ internal abstract class CheckBoxBaseAdapter : CheckableControlBaseAdapter
             color = checkBackground;
         }
 
+#if LIBREWINFORMS_PORTABLE
+        using var brush = color.GetCachedSolidBrushScope();
+        GetPortableGraphics(deviceContext).FillRectangle(brush, bounds);
+#else
         using CreateBrushScope hbrush = new(color);
 
         RECT rect = bounds;
         PInvoke.FillRect(hdc, rect, hbrush);
+#endif
     }
 
     protected void DrawCheckBackground(
@@ -200,14 +221,32 @@ internal abstract class CheckBoxBaseAdapter : CheckableControlBaseAdapter
 
     internal static Rectangle DrawPopupBorder(Graphics g, Rectangle r, ColorData colors)
     {
+#if LIBREWINFORMS_PORTABLE
+        DrawPortableLine(g, colors.Highlight, r.Right - 1, r.Top, r.Right - 1, r.Bottom);
+        DrawPortableLine(g, colors.Highlight, r.Left, r.Bottom - 1, r.Right, r.Bottom - 1);
+
+        DrawPortableLine(g, colors.ButtonShadow, r.Left, r.Top, r.Left, r.Bottom);
+        DrawPortableLine(g, colors.ButtonShadow, r.Left, r.Top, r.Right - 1, r.Top);
+
+        DrawPortableLine(g, colors.ButtonFace, r.Right - 2, r.Top + 1, r.Right - 2, r.Bottom - 1);
+        DrawPortableLine(g, colors.ButtonFace, r.Left + 1, r.Bottom - 2, r.Right - 1, r.Bottom - 2);
+
+        r.Inflate(-1, -1);
+        return r;
+#else
         using DeviceContextHdcScope hdc = g.ToHdcScope();
         return DrawPopupBorder(hdc, r, colors);
+#endif
     }
 
     internal static Rectangle DrawPopupBorder(PaintEventArgs e, Rectangle r, ColorData colors)
     {
+#if LIBREWINFORMS_PORTABLE
+        return DrawPopupBorder(e.GraphicsInternal, r, colors);
+#else
         using DeviceContextHdcScope hdc = new(e);
         return DrawPopupBorder(hdc, r, colors);
+#endif
     }
 
     internal static Rectangle DrawPopupBorder(HDC hdc, Rectangle r, ColorData colors)
@@ -310,12 +349,16 @@ internal abstract class CheckBoxBaseAdapter : CheckableControlBaseAdapter
         using (Graphics offscreen = Graphics.FromImage(bitmap))
         {
             offscreen.Clear(Color.Transparent);
+#if LIBREWINFORMS_PORTABLE
+            ControlPaint.DrawMenuGlyph(offscreen, rcCheck, MenuGlyph.Checkmark, Color.Black, Color.Transparent);
+#else
             using DeviceContextHdcScope hdc = offscreen.ToHdcScope(ApplyGraphicsProperties.None);
             PInvoke.DrawFrameControl(
                 hdc,
                 ref rcCheck,
                 (uint)DFC_TYPE.DFC_MENU,
                 (uint)DFCS_STATE.DFCS_MENUCHECK);
+#endif
         }
 
         bitmap.MakeTransparent();

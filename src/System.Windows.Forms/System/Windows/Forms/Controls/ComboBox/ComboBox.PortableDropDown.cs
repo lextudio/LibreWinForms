@@ -64,7 +64,10 @@ public partial class ComboBox
         if (_portableDropDownRetiring)
             throw new InvalidOperationException("A ComboBox dropdown cannot be opened while its source handle is being retired.");
         ValidatePortableDropDownStyle();
-        if (!Visible || !Enabled || IsDisposed || Disposing || !IsHandleCreated)
+        // A combo box that cannot be seen, such as one in the overflow of a tool strip, opens nothing.
+        if (!Visible && !IsDisposed && !Disposing)
+            return;
+        if (!Enabled || IsDisposed || Disposing || !IsHandleCreated)
             throw new InvalidOperationException("A portable ComboBox dropdown requires a live, visible, enabled source control.");
         if (FindForm() is not { Visible: true, IsHandleCreated: true, IsDisposed: false, Disposing: false })
             throw new InvalidOperationException("A portable ComboBox dropdown requires a live Form owner.");

@@ -182,7 +182,11 @@ internal sealed partial class PropertyGridView :
                 return false;
             }
 
+#if LIBREWINFORMS_PORTABLE
+            return EditTextBox.CanUndo;
+#else
             return PInvokeCore.SendMessage(EditTextBox, PInvokeCore.EM_CANUNDO) != 0;
+#endif
         }
     }
 
@@ -365,7 +369,11 @@ internal sealed partial class PropertyGridView :
     internal bool DrawValuesRightToLeft
         => _editTextBox is not null
             && _editTextBox.IsHandleCreated
+#if LIBREWINFORMS_PORTABLE
+            && _editTextBox.RightToLeft == RightToLeft.Yes;
+#else
             && ((WINDOW_EX_STYLE)PInvokeCore.GetWindowLong(_editTextBox, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE)).HasFlag(WINDOW_EX_STYLE.WS_EX_RTLREADING);
+#endif
 
     internal DropDownHolder? DropDownControlHolder => _dropDownHolder;
 
@@ -855,7 +863,11 @@ internal sealed partial class PropertyGridView :
         {
             if (IsHandleCreated && Visible && Enabled)
             {
+#if LIBREWINFORMS_PORTABLE
+                gotFocus = Focus();
+#else
                 gotFocus = !PInvoke.SetFocus(this).IsNull;
+#endif
             }
         }
 
@@ -1091,7 +1103,11 @@ internal sealed partial class PropertyGridView :
     {
         if (CanUndo && EditTextBox.Visible)
         {
+#if LIBREWINFORMS_PORTABLE
+            EditTextBox.Undo();
+#else
             PInvokeCore.SendMessage(EditTextBox, PInvokeCore.WM_UNDO);
+#endif
         }
     }
 
@@ -1481,9 +1497,13 @@ internal sealed partial class PropertyGridView :
         // It is unknown why this control was created as a top-level control. Windows does not recommend this way of setting parent.
         // We are not touching this for this release. We may revisit it in next release.
 
+#if LIBREWINFORMS_PORTABLE
+        _dropDownHolder.SetBounds(location.X, location.Y, size.Width, size.Height);
+#else
         PInvokeCore.SetWindowLong(_dropDownHolder, WINDOW_LONG_PTR_INDEX.GWL_HWNDPARENT, this);
         _dropDownHolder.SetBounds(location.X, location.Y, size.Width, size.Height);
         PInvoke.ShowWindow(_dropDownHolder, SHOW_WINDOW_CMD.SW_SHOWNA);
+#endif
         EditTextBox.Filter = true;
         _dropDownHolder.Visible = true;
         _dropDownHolder.FocusComponent();
@@ -1524,6 +1544,7 @@ internal sealed partial class PropertyGridView :
 
     private bool FilterEditWndProc(ref Message m)
     {
+#if !LIBREWINFORMS_PORTABLE
         // If it's the TAB key, we keep it since we'll give them focus with it.
         if (_dropDownHolder?.Visible == true && m.MsgInternal == PInvokeCore.WM_KEYDOWN && (Keys)(nint)m.WParamInternal != Keys.Tab)
         {
@@ -1534,6 +1555,7 @@ internal sealed partial class PropertyGridView :
                 return true;
             }
         }
+#endif
 
         return false;
     }
@@ -2071,6 +2093,17 @@ internal sealed partial class PropertyGridView :
         return base.IsInputKey(keyData);
     }
 
+#if LIBREWINFORMS_PORTABLE
+    /// <summary>Gets the control of this view that has the focus.</summary>
+    private Control? GetFocusedControl()
+        => EditTextBox.Focused ? EditTextBox
+            : DropDownButton.Focused ? DropDownButton
+            : DialogButton.Focused ? DialogButton
+            : Focused ? this : null;
+#else
+    private static Control? GetFocusedControl() => FromHandle(PInvoke.GetFocus());
+#endif
+
     private bool IsMyChild(Control? control)
     {
         if (control == this || control is null)
@@ -2398,18 +2431,22 @@ internal sealed partial class PropertyGridView :
             Rectangle clearRect = new(1, 1, Size.Width - 2, Size.Height - 2);
 
             Color color = BackColor;
+#if !LIBREWINFORMS_PORTABLE
             if (color.HasTransparency())
+#endif
             {
                 using Graphics g = CreateGraphicsInternal();
                 using var brush = color.GetCachedSolidBrushScope();
                 g.FillRectangle(brush, clearRect);
             }
+#if !LIBREWINFORMS_PORTABLE
             else
             {
                 using GetDcScope hdc = new(HWND);
                 using CreateBrushScope hbrush = new(color);
                 hdc.FillRectangle(hbrush, clearRect);
             }
+#endif
         }
     }
 
@@ -2575,6 +2612,9 @@ internal sealed partial class PropertyGridView :
         if (_dropDownHolder is not null && _dropDownHolder.Visible)
         {
             bool found = false;
+#if LIBREWINFORMS_PORTABLE
+            found = _dropDownHolder.IsActiveOrOwnsActive;
+#else
             for (HWND hwnd = PInvokeCore.GetForegroundWindow(); !hwnd.IsNull; hwnd = PInvoke.GetParent(hwnd))
             {
                 if (hwnd == _dropDownHolder.Handle)
@@ -2582,6 +2622,7 @@ internal sealed partial class PropertyGridView :
                     found = true;
                 }
             }
+#endif
 
             if (found)
             {
@@ -2646,7 +2687,9 @@ internal sealed partial class PropertyGridView :
                     Math.Abs(screenPoint.Y - _rowSelectPos.Y) < SystemInformation.DoubleClickSize.Height)
                 {
                     DoubleClickRow(_selectedRow, toggleExpand: false, RowValue);
+#if !LIBREWINFORMS_PORTABLE
                     PInvokeCore.SendMessage(EditTextBox, PInvokeCore.WM_LBUTTONUP, (WPARAM)0, (LPARAM)e.Location);
+#endif
                     EditTextBox.SelectAll();
                 }
 
@@ -3127,7 +3170,11 @@ internal sealed partial class PropertyGridView :
 
             // Ensure that tooltips don't display when host application is not foreground app.
             // Assume that we don't want to display the tooltips
+#if LIBREWINFORMS_PORTABLE
+            if (FindForm() is not { } form || form == Form.ActiveForm)
+#else
             if (PInvoke.IsChild(PInvokeCore.GetForegroundWindow(), this))
+#endif
             {
                 // Don't show the tips if a dropdown is showing
                 if (_dropDownHolder is null || _dropDownHolder.Component is null || rowMoveCurrent == _selectedRow)
@@ -3491,8 +3538,15 @@ internal sealed partial class PropertyGridView :
 
             Point editPoint = PointToScreen(_lastMouseDown);
             editPoint = EditTextBox.PointToClient(editPoint);
+#if LIBREWINFORMS_PORTABLE
+            if (EditTextBox.Visible)
+            {
+                EditTextBox.Select(EditTextBox.GetCharIndexFromPosition(editPoint), 0);
+            }
+#else
             PInvokeCore.SendMessage(EditTextBox, PInvokeCore.WM_LBUTTONDOWN, 0, PARAM.FromPoint(editPoint));
             PInvokeCore.SendMessage(EditTextBox, PInvokeCore.WM_LBUTTONUP, (WPARAM)0, (LPARAM)editPoint);
+#endif
         }
 
         if (setSelectTime)
@@ -3747,12 +3801,27 @@ internal sealed partial class PropertyGridView :
             object[] rgItems = gridEntry.GetPropertyValueList();
             int maxWidth = 0;
 
+            int selectionIndex = -1;
+
+#if LIBREWINFORMS_PORTABLE
+            selectionIndex = GetCurrentValueIndex(gridEntry);
+            foreach (object item in rgItems ?? [])
+            {
+                string value = gridEntry.GetPropertyTextValue(item);
+                DropDownListBox.Items.Add(value);
+                maxWidth = Math.Max(TextRenderer.MeasureText(value, Font).Width, maxWidth);
+            }
+
+            int textHeight = Font.Height;
+
+            // border + padding + scrollbar
+            maxWidth += 2 + textHeight + SystemInformation.VerticalScrollBarWidth;
+#else
             // The listbox draws with GDI, not GDI+. So we use a normal DC here.
 
             using GetDcScope hdc = new(DropDownListBox.HWND);
 
             TEXTMETRICW tm = default;
-            int selectionIndex = -1;
 
             // This creates a copy of the given Font, and as such we need to delete it
             var hFont = (HFONT)Font.ToHfont();
@@ -3779,13 +3848,16 @@ internal sealed partial class PropertyGridView :
                 maxWidth += 2 + tm.tmMaxCharWidth + SystemInformation.VerticalScrollBarWidth;
             }
 
+            int textHeight = tm.tmHeight;
+#endif
+
             if (selectionIndex != -1)
             {
                 DropDownListBox.SelectedIndex = selectionIndex;
             }
 
             SetFlag(Flags.DropDownCommit, false);
-            DropDownListBox.Height = Math.Max(tm.tmHeight + 2, Math.Min(_maxListBoxHeight, DropDownListBox.PreferredHeight));
+            DropDownListBox.Height = Math.Max(textHeight + 2, Math.Min(_maxListBoxHeight, DropDownListBox.PreferredHeight));
             DropDownListBox.Width = Math.Max(maxWidth, GetRectangle(row, RowValue).Width);
             try
             {
@@ -3894,14 +3966,14 @@ internal sealed partial class PropertyGridView :
 
                     bool forward = (keyData & Keys.Shift) == 0;
 
-                    Control? focusedControl = FromHandle(PInvoke.GetFocus());
+                    Control? focusedControl = GetFocusedControl();
 
                     if (focusedControl is null || !IsMyChild(focusedControl))
                     {
                         if (forward)
                         {
                             TabSelection();
-                            focusedControl = FromHandle(PInvoke.GetFocus());
+                            focusedControl = GetFocusedControl();
 
                             // Make sure the value actually took the focus
                             if (IsMyChild(focusedControl))
@@ -4926,7 +4998,11 @@ internal sealed partial class PropertyGridView :
             }
         }
 
+#if LIBREWINFORMS_PORTABLE
+        Control? priorFocus = GetFocusedControl();
+#else
         HWND priorFocus = PInvoke.GetFocus();
+#endif
 
         DialogResult result;
         if (TryGetService(out IUIService? uiService))
@@ -4938,10 +5014,14 @@ internal sealed partial class PropertyGridView :
             result = dialog.ShowDialog(this);
         }
 
+#if LIBREWINFORMS_PORTABLE
+        priorFocus?.Focus();
+#else
         if (!priorFocus.IsNull)
         {
             PInvoke.SetFocus(priorFocus);
         }
+#endif
 
         return result;
     }
@@ -4953,6 +5033,7 @@ internal sealed partial class PropertyGridView :
         EditTextBox.DisableMouseHook = true;
         SetCommitError(ErrorState.MessageBoxUp, false);
 
+#if !LIBREWINFORMS_PORTABLE
         // Before invoking the error dialog, flush all mouse messages in the message queue.
         // Otherwise the click that triggered the error will still be in the queue, and will get eaten by the dialog,
         // potentially causing an accidental button click. Problem occurs because we trap clicks using a system hook,
@@ -4968,6 +5049,7 @@ internal sealed partial class PropertyGridView :
         {
             // No-op.
         }
+#endif
 
         if (ex is Reflection.TargetInvocationException)
         {
@@ -5025,6 +5107,7 @@ internal sealed partial class PropertyGridView :
         EditTextBox.DisableMouseHook = true;
         SetCommitError(ErrorState.MessageBoxUp, capture: false);
 
+#if !LIBREWINFORMS_PORTABLE
         // Before invoking the error dialog, flush all mouse messages in the message queue.
         //
         // Otherwise the click that triggered the error will still be in the queue, and will get eaten by the dialog,
@@ -5041,6 +5124,7 @@ internal sealed partial class PropertyGridView :
         {
             // No-op.
         }
+#endif
 
         if (ex is Reflection.TargetInvocationException)
         {

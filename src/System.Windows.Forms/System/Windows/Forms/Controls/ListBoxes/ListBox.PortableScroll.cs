@@ -18,31 +18,36 @@ public partial class ListBox
     internal override PortableScrollFrame? CapturePortableScrollFrame(in LibreNativeScrollMetadata scroll,
         in PortablePointerDispatchContext dispatch)
     {
-        // The existing renderer/hit geometry is row-aligned and vertical only.
-        // Reject the entire vector before consuming either axis or any fraction.
-        if (!dispatch.IsCurrent || scroll.X != 0 || !IsPortableListMode)
+        if (!dispatch.IsCurrent)
             return null;
 
-        Rectangle viewport = GetPortableListViewport();
+        // The rows are aligned to the top and scroll vertically, or by columns. Only the horizontal scroll bar
+        // moves them by pixels. Reject the entire vector before consuming either axis or any fraction.
+        PortableListLayout layout = GetPortableListLayout();
+        if (scroll.X != 0 && layout.MaximumHorizontal == 0)
+            return null;
+
+        Rectangle viewport = layout.Viewport;
         int rowHeight = PortableRowHeight;
         if (viewport.Width <= 0 || viewport.Height <= 0 || rowHeight <= 0)
             return null;
 
         ItemArray items = Items.InnerArray;
-        int maximum = Math.Max(0, items.Count - Math.Max(1, viewport.Height / rowHeight));
         return new PortableListScrollFrame(_portableListScrollIdentity ??= new(), new(items), items.Version,
-            items.Count, viewport, rowHeight, DeviceDpi, Math.Clamp(_topIndex, 0, maximum), maximum);
+            items.Count, viewport, rowHeight, DeviceDpi, GetPortableTopIndex(layout), layout.MaximumTop,
+            Math.Max(1, layout.RowsPerColumn), GetPortableLeft(layout), layout.MaximumHorizontal);
     }
 
     private bool IsCurrentPortableListScrollFrame(PortableListScrollFrame frame)
-        => IsPortableListMode && ReferenceEquals(_portableListScrollIdentity, frame.Identity)
+        => ReferenceEquals(_portableListScrollIdentity, frame.Identity)
             && frame.Items.TryGetTarget(out ItemArray? items) && ReferenceEquals(_itemsCollection?.InnerArray, items)
             && items.Version == frame.Version && items.Count == frame.Count
-            && GetPortableListViewport() == frame.Viewport && PortableRowHeight == frame.RowHeight && DeviceDpi == frame.Dpi
-            && GetPortableTopIndex() == frame.Top;
+            && GetPortableListLayout() is var layout && layout.Viewport == frame.Viewport && PortableRowHeight == frame.RowHeight
+            && DeviceDpi == frame.Dpi && GetPortableTopIndex(layout) == frame.Top && GetPortableLeft(layout) == frame.Left;
 
     private sealed class PortableListScrollFrame(PortableListScrollIdentity identity, WeakReference<ItemArray> items,
-        int version, int count, Rectangle viewport, int rowHeight, int dpi, int top, int maximum) : PortableScrollFrame
+        int version, int count, Rectangle viewport, int rowHeight, int dpi, int top, int maximum,
+        int rowsPerStep, int left, int maximumLeft) : PortableScrollFrame
     {
         internal PortableListScrollIdentity Identity { get; } = identity;
         internal WeakReference<ItemArray> Items { get; } = items;
@@ -52,12 +57,14 @@ public partial class ListBox
         internal int RowHeight { get; } = rowHeight;
         internal int Dpi { get; } = dpi;
         internal int Top { get; } = top;
+        internal int Left { get; } = left;
 
         internal override bool Matches(PortableScrollFrame previous)
             => previous is PortableListScrollFrame frame && ReferenceEquals(Identity, frame.Identity)
                 && Items.TryGetTarget(out ItemArray? current) && frame.Items.TryGetTarget(out ItemArray? old)
                 && ReferenceEquals(current, old) && Version == frame.Version && Count == frame.Count
-                && Viewport == frame.Viewport && RowHeight == frame.RowHeight && Dpi == frame.Dpi && Top == frame.Top;
+                && Viewport == frame.Viewport && RowHeight == frame.RowHeight && Dpi == frame.Dpi && Top == frame.Top
+                && Left == frame.Left;
 
         internal override PortableScrollPlan Plan(in LibreNativeScrollMetadata scroll, double x, double y)
         {
@@ -76,17 +83,20 @@ public partial class ListBox
             // hit testing remain on their original integer row boundaries.
             int step = points ? RowHeight : 1;
             double rows = Math.Truncate(total / step);
-            int next = (int)Math.Clamp(Top - rows, 0, maximum);
+            int next = (int)Math.Clamp(Top - rows * rowsPerStep, 0, maximum);
             double tail = (next == 0 && total > 0) || (next == maximum && total < 0)
                 ? 0 : total - rows * step;
-            PortableListScrollFrame expected = new(next == Top ? Identity : new(), Items, Version, Count,
-                Viewport, RowHeight, Dpi, next, maximum);
-            return new PortableListScrollPlan(this, expected, tail);
+            // A line is as wide as with the arrow keys.
+            (int offset, double horizontalTail) = AccumulatePortableScroll(-Left, -maximumLeft,
+                points ? scroll.X * scroll.PointScale : scroll.X * Math.Max(1, RowHeight / 2), x);
+            PortableListScrollFrame expected = new(next == Top && -offset == Left ? Identity : new(), Items, Version, Count,
+                Viewport, RowHeight, Dpi, next, maximum, rowsPerStep, -offset, maximumLeft);
+            return new PortableListScrollPlan(this, expected, horizontalTail, tail);
         }
     }
 
     private sealed class PortableListScrollPlan(PortableListScrollFrame before, PortableListScrollFrame expected,
-        double tail) : PortableScrollPlan(expected, 0, tail)
+        double horizontalTail, double tail) : PortableScrollPlan(expected, horizontalTail, tail)
     {
         internal override bool Apply(Control consumer, in PortablePointerDispatchContext dispatch)
         {
@@ -94,6 +104,10 @@ public partial class ListBox
             if (!dispatch.IsCurrent || !owner.IsCurrentPortableListScrollFrame(before))
                 return false;
             owner.SetPortableTopIndex(expected.Top, expected.Identity);
+            if (!dispatch.IsCurrent)
+                return false;
+            if (expected.Left != before.Left)
+                owner.SetPortableLeft(expected.Left, expected.Identity);
             return dispatch.IsCurrent && owner.IsCurrentPortableListScrollFrame(expected);
         }
     }

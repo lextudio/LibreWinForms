@@ -13,6 +13,8 @@ public partial class TreeView
     private const int PortableBorderInset = 1;
     private const int PortableGlyphWidth = 12;
     private const int PortableImageGap = 3;
+    private const int PortableCheckSize = 13;
+    private const int PortableLabelPadding = 2;
 
     private int _portableVerticalScrollOffset;
 
@@ -20,6 +22,7 @@ public partial class TreeView
         TreeNode Node,
         Rectangle RowBounds,
         Rectangle GlyphBounds,
+        Rectangle CheckBounds,
         Rectangle ImageBounds,
         Rectangle TextBounds);
 
@@ -31,7 +34,7 @@ public partial class TreeView
     internal bool IsPortableNodeVisible(TreeNode node)
         => TryGetPortableNodeLayout(node, out PortableNodeLayout layout)
             && layout.RowBounds.Bottom > 0
-            && layout.RowBounds.Top < ClientSize.Height;
+            && layout.RowBounds.Top < GetPortableBars().Viewport.Bottom;
 
     internal void EnsurePortableNodeVisible(TreeNode node)
     {
@@ -51,7 +54,7 @@ public partial class TreeView
         }
 
         int viewportTop = PortableBorderInset;
-        int viewportBottom = Math.Max(viewportTop, ClientSize.Height - PortableBorderInset);
+        int viewportBottom = Math.Max(viewportTop, GetPortableBars().Viewport.Bottom);
         if (layout.RowBounds.Top < viewportTop)
         {
             SetPortableVerticalScrollOffset(
@@ -170,7 +173,7 @@ public partial class TreeView
     }
 
     private int GetPortableVisibleCount()
-        => Math.Max(0, ClientSize.Height - (PortableBorderInset * 2)) / GetPortableRowHeight();
+        => GetPortableBars().Viewport.Height / GetPortableRowHeight();
 
     private TreeViewHitTestInfo PortableHitTest(int x, int y)
     {
@@ -203,6 +206,8 @@ public partial class TreeView
 
             TreeViewHitTestLocations location = layout.GlyphBounds.Contains(x, y)
                 ? TreeViewHitTestLocations.PlusMinus
+                : layout.CheckBounds.Contains(x, y)
+                    ? TreeViewHitTestLocations.StateImage
                 : layout.ImageBounds.Contains(x, y)
                     ? TreeViewHitTestLocations.Image
                     : layout.TextBounds.Contains(x, y)
@@ -229,6 +234,22 @@ public partial class TreeView
                 break;
             case Keys.End:
                 target = GetPortableLastVisibleNode();
+                break;
+            case Keys.PageUp:
+            case Keys.PageDown:
+                target = GetPortablePageNode(selected, eventArgs.KeyCode == Keys.PageDown ? 1 : -1);
+                break;
+            case Keys.Back:
+                target = selected?.Parent;
+                break;
+            case Keys.Add:
+                selected?.Expand();
+                break;
+            case Keys.Subtract:
+                selected?.Collapse(ignoreChildren: true);
+                break;
+            case Keys.Multiply:
+                selected?.ExpandAll();
                 break;
             case Keys.Up:
                 target = selected is null ? GetPortableLastVisibleNode() : GetPortableAdjacentNode(selected, -1);
@@ -275,28 +296,13 @@ public partial class TreeView
         return true;
     }
 
-    protected override void OnMouseDown(MouseEventArgs e)
+    /// <summary>The node one page of rows further, or the last one that way.</summary>
+    private TreeNode? GetPortablePageNode(TreeNode? selected, int direction)
     {
-        base.OnMouseDown(e);
-        if (e.Button != MouseButtons.Left)
-        {
-            return;
-        }
-
-        TreeViewHitTestInfo hit = PortableHitTest(e.X, e.Y);
-        if (hit.Node is null)
-        {
-            return;
-        }
-
-        if ((hit.Location & TreeViewHitTestLocations.PlusMinus) != 0)
-        {
-            hit.Node.Toggle();
-        }
-        else
-        {
-            SetPortableSelectedNode(hit.Node, TreeViewAction.ByMouse);
-        }
+        TreeNode[] nodes = [.. EnumeratePortableLayouts().Select(layout => layout.Node)];
+        int index = Array.IndexOf(nodes, selected);
+        return nodes.Length == 0 ? null
+            : nodes[Math.Clamp(index + direction * Math.Max(1, GetPortableVisibleCount() - 1), 0, nodes.Length - 1)];
     }
 
     protected override void OnMouseWheel(MouseEventArgs e)
@@ -318,16 +324,27 @@ public partial class TreeView
     {
         base.OnPaint(e);
         e.Graphics.Clear(BackColor);
+        // Nodes that were closed or removed can leave the offsets too large.
+        PortableTreeBars bars = GetPortableBars();
+        _portableVerticalScrollOffset = Math.Min(_portableVerticalScrollOffset, bars.MaximumVertical);
+        _portableHorizontalScrollOffset = Math.Min(_portableHorizontalScrollOffset, bars.MaximumHorizontal);
+        int contentWidth = 0;
         foreach (PortableNodeLayout layout in EnumeratePortableLayouts())
         {
-            if (!layout.RowBounds.IntersectsWith(e.ClipRectangle))
+            contentWidth = Math.Max(contentWidth, layout.TextBounds.Right + _portableHorizontalScrollOffset - PortableBorderInset);
+            if (!layout.RowBounds.IntersectsWith(e.ClipRectangle) || layout.RowBounds.Top >= bars.Viewport.Bottom)
             {
                 continue;
             }
 
             TreeNode node = layout.Node;
-            bool selected = ReferenceEquals(GetPortableSelectedNode(), node);
-            TreeNodeStates state = selected ? TreeNodeStates.Selected : TreeNodeStates.Default;
+            bool chosen = ReferenceEquals(GetPortableSelectedNode(), node);
+            // Without the focus the selection is gray, or not shown at all.
+            bool selected = chosen && Focused;
+            bool inactive = chosen && !selected && !HideSelection;
+            TreeNodeStates state = (chosen ? TreeNodeStates.Selected : TreeNodeStates.Default)
+                | (selected ? TreeNodeStates.Focused : TreeNodeStates.Default)
+                | (node.Checked ? TreeNodeStates.Checked : TreeNodeStates.Default);
             if (DrawMode == TreeViewDrawMode.OwnerDrawAll)
             {
                 DrawTreeNodeEventArgs drawAll = new(e.Graphics, node, layout.RowBounds, state);
@@ -338,18 +355,28 @@ public partial class TreeView
                 }
             }
 
-            Color backColor = selected ? SystemColors.Highlight : node.BackColor.IsEmpty ? BackColor : node.BackColor;
+            Color backColor = selected ? SystemColors.Highlight : inactive ? SystemColors.Control : node.BackColor.IsEmpty ? BackColor : node.BackColor;
             Color foreColor = selected ? SystemColors.HighlightText : node.ForeColor.IsEmpty ? ForeColor : node.ForeColor;
             using (Brush background = new SolidBrush(backColor))
             {
                 e.Graphics.FillRectangle(background, FullRowSelect ? layout.RowBounds : layout.TextBounds);
             }
 
+            if (ShowLines)
+            {
+                PaintPortableLines(e.Graphics, layout);
+            }
+
             if (!layout.GlyphBounds.IsEmpty)
             {
                 int centerX = layout.GlyphBounds.Left + (layout.GlyphBounds.Width / 2);
                 int centerY = layout.GlyphBounds.Top + (layout.GlyphBounds.Height / 2);
-                using Pen glyphPen = new(foreColor);
+                using Pen glyphPen = new(ForeColor);
+                using (Brush glyphBack = new SolidBrush(BackColor))
+                {
+                    e.Graphics.FillRectangle(glyphBack, centerX - 4, centerY - 4, 8, 8);
+                }
+
                 e.Graphics.DrawRectangle(glyphPen, centerX - 4, centerY - 4, 8, 8);
                 e.Graphics.DrawLine(glyphPen, centerX - 2, centerY, centerX + 2, centerY);
                 if (!node.IsExpanded)
@@ -358,7 +385,8 @@ public partial class TreeView
                 }
             }
 
-            Image? image = GetPortableNodeImage(node, selected);
+            PaintPortableCheck(e.Graphics, layout);
+            Image? image = GetPortableNodeImage(node, chosen);
             if (image is not null && !layout.ImageBounds.IsEmpty)
             {
                 e.Graphics.DrawImage(image, layout.ImageBounds);
@@ -379,12 +407,82 @@ public partial class TreeView
                     e.Graphics,
                     node.Text,
                     font,
-                    layout.TextBounds,
+                    Rectangle.Inflate(layout.TextBounds, -PortableLabelPadding, 0),
                     foreColor,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                    TextFormatFlags.NoPadding | TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            }
+        }
+
+        PaintPortableBars(e.Graphics, bars);
+        if (_portableContentWidth != contentWidth)
+        {
+            // The horizontal bar depends on the texts, which are measured only here.
+            _portableContentWidth = contentWidth;
+            if (GetPortableBars() != bars)
+            {
+                Invalidate();
             }
         }
     }
+
+    /// <summary>Joins a node with its parent and the nodes next to it.</summary>
+    private void PaintPortableLines(Graphics graphics, in PortableNodeLayout layout)
+    {
+        int middle = layout.RowBounds.Top + layout.RowBounds.Height / 2;
+        using Pen pen = new(LineColor.IsEmpty ? SystemColors.ControlDark : LineColor) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dot };
+        int depth = layout.Node.Level;
+        int x = GetPortableGlyphLeft(depth) + PortableGlyphWidth / 2;
+        if (depth > 0 || ShowRootLines)
+        {
+            graphics.DrawLine(pen, x, middle, x + PortableGlyphWidth / 2, middle);
+            if (layout.Node.PrevNode is not null || depth > 0)
+            {
+                graphics.DrawLine(pen, x, layout.RowBounds.Top, x, middle);
+            }
+
+            if (layout.Node.NextNode is not null)
+            {
+                graphics.DrawLine(pen, x, middle, x, layout.RowBounds.Bottom);
+            }
+        }
+
+        for (TreeNode? parent = layout.Node.Parent; parent is not null; parent = parent.Parent)
+        {
+            depth--;
+            if (parent.NextNode is not null && (depth > 0 || ShowRootLines))
+            {
+                x = GetPortableGlyphLeft(depth) + PortableGlyphWidth / 2;
+                graphics.DrawLine(pen, x, layout.RowBounds.Top, x, layout.RowBounds.Bottom);
+            }
+        }
+    }
+
+    private void PaintPortableCheck(Graphics graphics, in PortableNodeLayout layout)
+    {
+        if (layout.CheckBounds.IsEmpty)
+        {
+            return;
+        }
+
+        if (GetPortableStateImage(layout.Node) is { } image)
+        {
+            graphics.DrawImage(image, layout.CheckBounds);
+        }
+        else if (CheckBoxes)
+        {
+            ControlPaint.DrawCheckBox(graphics, layout.CheckBounds, ButtonState.Flat | (layout.Node.Checked ? ButtonState.Checked : ButtonState.Normal));
+        }
+    }
+
+    /// <summary>With check boxes the first two images are the clear and the checked box.</summary>
+    private Image? GetPortableStateImage(TreeNode node)
+    {
+        int index = CheckBoxes ? (node.Checked ? 1 : 0) : node.StateImageIndexer.ActualIndex;
+        return StateImageList is { } list && index >= 0 && index < list.Images.Count ? list.Images[index] : null;
+    }
+
+    private int GetPortableGlyphLeft(int depth)
+        => PortableBorderInset - _portableHorizontalScrollOffset + (depth - (ShowRootLines ? 0 : 1)) * Indent;
 
     private bool TryGetPortableNodeLayout(TreeNode node, out PortableNodeLayout result)
     {
@@ -404,7 +502,8 @@ public partial class TreeView
     private IEnumerable<PortableNodeLayout> EnumeratePortableLayouts()
     {
         int visibleIndex = 0;
-        foreach (PortableNodeLayout layout in EnumeratePortableLayouts(Nodes, depth: 0, () => visibleIndex++))
+        Rectangle viewport = GetPortableBars().Viewport;
+        foreach (PortableNodeLayout layout in EnumeratePortableLayouts(Nodes, depth: 0, () => visibleIndex++, viewport))
         {
             yield return layout;
         }
@@ -413,35 +512,45 @@ public partial class TreeView
     private IEnumerable<PortableNodeLayout> EnumeratePortableLayouts(
         TreeNodeCollection nodes,
         int depth,
-        Func<int> nextVisibleIndex)
+        Func<int> nextVisibleIndex,
+        Rectangle viewport)
     {
         for (int index = 0; index < nodes.Count; index++)
         {
             TreeNode node = nodes[index];
-            yield return CreatePortableNodeLayout(node, depth, nextVisibleIndex());
+            yield return CreatePortableNodeLayout(node, depth, nextVisibleIndex(), viewport);
             if (!node.IsExpanded)
             {
                 continue;
             }
 
-            foreach (PortableNodeLayout child in EnumeratePortableLayouts(node.Nodes, depth + 1, nextVisibleIndex))
+            foreach (PortableNodeLayout child in EnumeratePortableLayouts(node.Nodes, depth + 1, nextVisibleIndex, viewport))
             {
                 yield return child;
             }
         }
     }
 
-    private PortableNodeLayout CreatePortableNodeLayout(TreeNode node, int depth, int visibleIndex)
+    private PortableNodeLayout CreatePortableNodeLayout(TreeNode node, int depth, int visibleIndex, Rectangle viewport)
     {
         int rowHeight = GetPortableRowHeight();
         int rowTop = PortableBorderInset + (visibleIndex * rowHeight) - _portableVerticalScrollOffset;
-        int rowWidth = Math.Max(0, ClientSize.Width - (PortableBorderInset * 2));
+        int rowWidth = Math.Max(0, viewport.Width);
         Rectangle rowBounds = new(PortableBorderInset, rowTop, rowWidth, rowHeight);
-        int glyphLeft = PortableBorderInset + (depth * Indent);
-        Rectangle glyphBounds = node.Nodes.Count == 0
+        int glyphLeft = GetPortableGlyphLeft(depth);
+        bool hasGlyph = depth > 0 || ShowRootLines;
+        Rectangle glyphBounds = node.Nodes.Count == 0 || !ShowPlusMinus || !hasGlyph
             ? Rectangle.Empty
             : new Rectangle(glyphLeft, rowTop, PortableGlyphWidth, rowHeight);
-        int contentLeft = glyphLeft + PortableGlyphWidth;
+        int contentLeft = hasGlyph ? glyphLeft + PortableGlyphWidth : PortableBorderInset - _portableHorizontalScrollOffset;
+        Rectangle checkBounds = Rectangle.Empty;
+        if (CheckBoxes || GetPortableStateImage(node) is not null)
+        {
+            int size = LogicalToDeviceUnits(PortableCheckSize);
+            checkBounds = new Rectangle(contentLeft, rowTop + Math.Max(0, (rowHeight - size) / 2), size, size);
+            contentLeft += size + PortableImageGap;
+        }
+
         Image? image = GetPortableNodeImage(node, ReferenceEquals(GetPortableSelectedNode(), node));
         Rectangle imageBounds = Rectangle.Empty;
         if (image is not null && ImageList is not null)
@@ -460,9 +569,9 @@ public partial class TreeView
         Rectangle textBounds = new(
             contentLeft,
             rowTop,
-            Math.Min(Math.Max(0, rowBounds.Right - contentLeft), Math.Max(1, measured.Width)),
+            measured.Width + (2 * PortableLabelPadding),
             rowHeight);
-        return new PortableNodeLayout(node, rowBounds, glyphBounds, imageBounds, textBounds);
+        return new PortableNodeLayout(node, rowBounds, glyphBounds, checkBounds, imageBounds, textBounds);
     }
 
     private Image? GetPortableNodeImage(TreeNode node, bool selected)
@@ -490,17 +599,7 @@ public partial class TreeView
     private int GetPortableRowHeight()
         => Math.Max(ItemHeight, ImageList?.ImageSize.Height ?? 0);
 
-    private int GetPortableMaximumScrollOffset()
-    {
-        int count = 0;
-        foreach (PortableNodeLayout _ in EnumeratePortableLayouts())
-        {
-            count++;
-        }
-
-        int contentHeight = count * GetPortableRowHeight();
-        return Math.Max(0, contentHeight - Math.Max(0, ClientSize.Height - (PortableBorderInset * 2)));
-    }
+    private int GetPortableMaximumScrollOffset() => GetPortableBars().MaximumVertical;
 
     private void SetPortableVerticalScrollOffset(int value)
     {

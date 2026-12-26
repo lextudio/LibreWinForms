@@ -160,6 +160,10 @@ public partial class Button : ButtonBase, IButtonControl
     {
         get
         {
+#if LIBREWINFORMS_PORTABLE
+            // There is no native button to draw it, in the dark mode either.
+            return true;
+#else
             if (Application.IsDarkModeEnabled
 
                 // The SystemRenderer cannot render images. So, we flip to our
@@ -179,6 +183,7 @@ public partial class Button : ButtonBase, IButtonControl
             }
 
             return base.OwnerDraw;
+#endif
         }
     }
 

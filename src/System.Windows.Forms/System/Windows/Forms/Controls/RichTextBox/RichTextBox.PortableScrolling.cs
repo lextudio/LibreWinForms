@@ -26,7 +26,7 @@ public partial class RichTextBox
     // ---- Scroll bars
 
     /// <summary>A bar's thumb as a distance from the bar's start and a length.</summary>
-    private static (float Start, float Length) GetPortableThumb(int track, float visible, float range, float position)
+    internal static (float Start, float Length) GetPortableThumb(int track, float visible, float range, float position)
     {
         if (range <= 0 || track <= 0)
         {

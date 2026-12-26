@@ -3,6 +3,7 @@
 
 using System.Drawing;
 using System.Windows.Forms;
+using System.Windows.Forms.VisualStyles;
 using FluentAssertions;
 using LibreWinForms.Platform;
 using Xunit;
@@ -16,6 +17,21 @@ public partial class CanonicalLifecycleTests
     [InlineData(true, false)]
     [InlineData(true, true)]
     public void CheckedListBoxDrawsItsBoxesAndTexts(bool flat, bool compatibleText)
+    {
+        // The themed boxes of the headless platform look the same in every state.
+        VisualStyleState styles = Application.VisualStyleState;
+        Application.VisualStyleState = VisualStyleState.NoneEnabled;
+        try
+        {
+            CheckedListBoxDraws(flat, compatibleText);
+        }
+        finally
+        {
+            Application.VisualStyleState = styles;
+        }
+    }
+
+    private static void CheckedListBoxDraws(bool flat, bool compatibleText)
     {
         HeadlessPlatform platform = UseHeadlessPlatform(autoCloseWindows: false);
         using PaintableCheckedListBox list = new() { BorderStyle = BorderStyle.None, IntegralHeight = false, ThreeDCheckBoxes = !flat, UseCompatibleTextRendering = compatibleText };

@@ -314,7 +314,11 @@ public static class GroupBoxRenderer
             boxTop += font.Height / 2;
         }
 
+#if LIBREWINFORMS_PORTABLE
+        Graphics graphics = deviceContext as Graphics ?? ((PaintEventArgs)deviceContext).GraphicsInternal;
+#else
         using DeviceContextHdcScope hdc = deviceContext.ToHdcScope();
+#endif
 
         ReadOnlySpan<int> darkLines =
         [
@@ -325,8 +329,12 @@ public static class GroupBoxRenderer
             bounds.Width - 2, boxTop - 1, bounds.Width - 2, bounds.Height - 2                   // Right
         ];
 
+#if LIBREWINFORMS_PORTABLE
+        graphics.DrawLines(SystemPens.ControlDark, darkLines);
+#else
         using CreatePenScope hpenDark = new(SystemColors.ControlDark);
         hdc.DrawLines(hpenDark, darkLines);
+#endif
 
         ReadOnlySpan<int> lightLines =
         [
@@ -337,8 +345,12 @@ public static class GroupBoxRenderer
             bounds.Width - 1, boxTop, bounds.Width - 1, bounds.Height - 1                       // Right
         ];
 
+#if LIBREWINFORMS_PORTABLE
+        graphics.DrawLines(SystemPens.ControlLight, lightLines);
+#else
         using CreatePenScope hpenLight = new(SystemColors.ControlLight);
         hdc.DrawLines(hpenLight, lightLines);
+#endif
     }
 
     private static Color DefaultTextColor(GroupBoxState state)

@@ -383,8 +383,12 @@ public partial class Form : ContainerControl
                 // If this.MdiClient is not null it means this.IsMdiContainer == true.
                 if (_ctlClient is not null && _ctlClient.IsHandleCreated)
                 {
+#if LIBREWINFORMS_PORTABLE
+                    mdiChild = _ctlClient.Controls.OfType<Form>().FirstOrDefault(child => child.Visible);
+#else
                     IntPtr hwnd = PInvokeCore.SendMessage(_ctlClient, PInvokeCore.WM_MDIGETACTIVE);
                     mdiChild = FromHandle(hwnd) as Form;
+#endif
                 }
             }
 
@@ -2341,7 +2345,9 @@ public partial class Form : ContainerControl
                 if (ParentInternal is not null && ParentInternal.Visible)
                 {
                     using SuspendLayoutScope scope = new(this);
+#if !LIBREWINFORMS_PORTABLE
                     PInvoke.ShowWindow(this, SHOW_WINDOW_CMD.SW_SHOW);
+#endif
                     CreateControl();
 
                     // If this form is mdichild and maximized, we need to redraw the MdiParent non-client area to
@@ -2715,6 +2721,9 @@ public partial class Form : ContainerControl
             // when UpdateWindowState is by the ShowWindow call above, the window state in effect when
             // this call was made will still be effective while processing that method.
             _formState[s_formStateWindowState] = (int)value;
+#if LIBREWINFORMS_PORTABLE
+            UpdatePortableMdiChildBounds();
+#endif
         }
     }
 
@@ -3000,10 +3009,14 @@ public partial class Form : ContainerControl
         {
             if (IsMdiChild)
             {
+#if LIBREWINFORMS_PORTABLE
+                MdiParentInternal.MdiClient?.ActivatePortableChild(this);
+#else
                 if (MdiParentInternal.MdiClient is not null)
                 {
                     PInvokeCore.SendMessage(MdiParentInternal.MdiClient, PInvokeCore.WM_MDIACTIVATE, (WPARAM)HWND);
                 }
+#endif
             }
             else
             {
@@ -3015,6 +3028,42 @@ public partial class Form : ContainerControl
             }
         }
     }
+
+#if LIBREWINFORMS_PORTABLE
+    /// <summary>Makes a child the active one, as WM_MDIACTIVATE does, or none.</summary>
+    internal void ActivatePortableMdiChild(Form? child)
+    {
+        ActivateMdiChild(child);
+        if (child is { ContainsFocus: false } && ActiveMdiChildInternal == child)
+        {
+            child.InnerMostActiveContainerControl.FocusActiveControlInternal();
+        }
+    }
+
+    /// <summary>A maximized child fills the client area of its parent.</summary>
+    internal void UpdatePortableMdiChildBounds()
+    {
+        if (IsMdiChild && WindowState == FormWindowState.Maximized && ParentInternal is { } client && Bounds != client.ClientRectangle)
+        {
+            if (_portableMdiRestoreBounds.IsEmpty)
+            {
+                _portableMdiRestoreBounds = Bounds;
+            }
+
+            Rectangle bounds = client.ClientRectangle;
+            UpdateBounds(bounds.X, bounds.Y, bounds.Width, bounds.Height);
+            PerformLayout();
+        }
+        else if (WindowState == FormWindowState.Normal && !_portableMdiRestoreBounds.IsEmpty)
+        {
+            Rectangle bounds = _portableMdiRestoreBounds;
+            _portableMdiRestoreBounds = default;
+            Bounds = bounds;
+        }
+    }
+
+    private Rectangle _portableMdiRestoreBounds;
+#endif
 
     protected void ActivateMdiChild(Form? form)
     {
@@ -3675,6 +3724,9 @@ public partial class Form : ContainerControl
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected override void DefWndProc(ref Message m)
     {
+#if LIBREWINFORMS_PORTABLE
+        base.DefWndProc(ref m);
+#else
         if (_ctlClient is not null && _ctlClient.IsHandleCreated && _ctlClient.ParentInternal == this)
         {
             m.ResultInternal = PInvoke.DefFrameProc(
@@ -3694,6 +3746,7 @@ public partial class Form : ContainerControl
         {
             base.DefWndProc(ref m);
         }
+#endif
     }
 
     /// <summary>
@@ -3963,12 +4016,17 @@ public partial class Form : ContainerControl
         // If this form is a MdiChild, then we need to set the focus differently.
         if (IsMdiChild)
         {
+#if LIBREWINFORMS_PORTABLE
+            MdiParentInternal.MdiClient?.ActivatePortableChild(this);
+            return base.FocusInternal();
+#else
             if (MdiParentInternal.MdiClient is not null)
             {
                 PInvokeCore.SendMessage(MdiParentInternal.MdiClient, PInvokeCore.WM_MDIACTIVATE, this);
             }
 
             return Focused;
+#endif
         }
 
         return base.FocusInternal();
@@ -5036,6 +5094,26 @@ public partial class Form : ContainerControl
             return true;
         }
 
+#if LIBREWINFORMS_PORTABLE
+        // The accelerator keys of the MDI client window.
+        if (_ctlClient is null || ActiveMdiChildInternal is not { } child)
+        {
+            return false;
+        }
+
+        switch (keyData & ~Keys.Shift)
+        {
+            case Keys.Control | Keys.F4:
+                child.Close();
+                return true;
+            case Keys.Control | Keys.F6:
+            case Keys.Control | Keys.Tab:
+                _ctlClient.ActivateNextPortableChild(forward: (keyData & Keys.Shift) == 0);
+                return true;
+            default:
+                return false;
+        }
+#else
         // Process MDI accelerator keys.
         bool retValue = false;
         MSG win32Message = msg.ToMSG();
@@ -5051,6 +5129,7 @@ public partial class Form : ContainerControl
         msg.HWnd = win32Message.hwnd;
 
         return retValue;
+#endif
     }
 
     /// <summary>
@@ -5480,15 +5559,26 @@ public partial class Form : ContainerControl
 
         if (TopLevel)
         {
+#if LIBREWINFORMS_PORTABLE
+            if (Visible && IsHandleCreated)
+            {
+                ActivatePortableWindow();
+            }
+#else
             PInvoke.SetActiveWindow(this);
+#endif
         }
         else if (IsMdiChild)
         {
+#if LIBREWINFORMS_PORTABLE
+            MdiParentInternal.MdiClient?.ActivatePortableChild(this);
+#else
             PInvoke.SetActiveWindow(MdiParentInternal);
             if (MdiParentInternal.MdiClient is not null)
             {
                 PInvokeCore.SendMessage(MdiParentInternal.MdiClient, PInvokeCore.WM_MDIACTIVATE, (WPARAM)HWND);
             }
+#endif
         }
         else
         {

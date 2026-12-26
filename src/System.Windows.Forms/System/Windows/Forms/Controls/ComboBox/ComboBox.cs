@@ -1890,8 +1890,12 @@ public partial class ComboBox : ListControl
     /// </summary>
     private void OnMouseLeaveInternal(EventArgs args)
     {
+#if LIBREWINFORMS_PORTABLE
+        Rectangle rectangle = RectangleToScreen(ClientRectangle);
+#else
         PInvokeCore.GetWindowRect(this, out var rect);
         Rectangle rectangle = rect;
+#endif
         Point p = MousePosition;
         if (!rectangle.Contains(p))
         {
@@ -3471,6 +3475,9 @@ public partial class ComboBox : ListControl
                 _selectedValueChangedFired = false;
             }
 
+#if LIBREWINFORMS_PORTABLE
+            _selectedIndex = DataManager.Position;
+#else
             if (IsHandleCreated)
             {
                 PInvokeCore.SendMessage(this, PInvoke.CB_SETCURSEL, (WPARAM)DataManager.Position);
@@ -3479,6 +3486,7 @@ public partial class ComboBox : ListControl
             {
                 _selectedIndex = DataManager.Position;
             }
+#endif
 
             // if set_SelectedIndexChanged did not fire OnSelectedValueChanged
             // then we have to fire it ourselves, cos the list changed anyway
@@ -3944,8 +3952,12 @@ public partial class ComboBox : ListControl
                 base.WndProc(ref m);
                 break;
             case PInvokeCore.WM_LBUTTONUP:
+#if LIBREWINFORMS_PORTABLE
+                Rectangle clientRect = RectangleToScreen(ClientRectangle);
+#else
                 PInvokeCore.GetWindowRect(this, out var rect);
                 Rectangle clientRect = rect;
+#endif
 
                 Point point = PointToScreen(PARAM.ToPoint(m.LParamInternal));
 
@@ -4091,12 +4103,14 @@ public partial class ComboBox : ListControl
                 break;
 
             default:
+#if !LIBREWINFORMS_PORTABLE
                 if (m.MsgInternal == RegisteredMessage.WM_MOUSEENTER)
                 {
                     DefWndProc(ref m);
                     OnMouseEnterInternal(EventArgs.Empty);
                     break;
                 }
+#endif
 
                 base.WndProc(ref m);
                 break;

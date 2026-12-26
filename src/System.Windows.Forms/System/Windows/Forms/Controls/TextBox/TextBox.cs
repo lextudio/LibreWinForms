@@ -591,7 +591,11 @@ public partial class TextBox : TextBoxBase
         // Force repainting of the entire window frame.
         if (Application.RenderWithVisualStyles && IsHandleCreated && BorderStyle == BorderStyle.Fixed3D)
         {
+#if LIBREWINFORMS_PORTABLE
+            Invalidate();
+#else
             PInvoke.RedrawWindow(this, lprcUpdate: null, HRGN.Null, REDRAW_WINDOW_FLAGS.RDW_INVALIDATE | REDRAW_WINDOW_FLAGS.RDW_FRAME);
+#endif
         }
     }
 

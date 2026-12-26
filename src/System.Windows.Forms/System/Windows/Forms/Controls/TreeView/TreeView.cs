@@ -1622,6 +1622,10 @@ public partial class TreeView : Control
                 DetachStateImageListHandlers();
                 _stateImageList = null;
             }
+
+#if LIBREWINFORMS_PORTABLE
+            DisposePortableInput();
+#endif
         }
 
         // Dispose unmanaged resources.
@@ -1906,6 +1910,14 @@ public partial class TreeView : Control
             }
         }
 
+#if LIBREWINFORMS_PORTABLE
+        // The native control asks for the arrow keys; otherwise they would move the focus.
+        if ((keyData & Keys.Alt) == 0 && (keyData & Keys.KeyCode) is Keys.Left or Keys.Right or Keys.Up or Keys.Down)
+        {
+            return true;
+        }
+
+#endif
         return base.IsInputKey(keyData);
     }
 
@@ -2149,6 +2161,13 @@ public partial class TreeView : Control
     {
         // Hover events need to be caught for each node within the TreeView so
         // the appropriate NodeHovered event can be raised.
+#if LIBREWINFORMS_PORTABLE
+        if (GetNodeAt(PointToClient(Cursor.Position)) is { } tn && tn != _prevHoveredNode)
+        {
+            OnNodeMouseHover(new TreeNodeMouseHoverEventArgs(tn));
+            _prevHoveredNode = tn;
+        }
+#else
         TVHITTESTINFO tvhip = new()
         {
             pt = PointToClient(Cursor.Position)
@@ -2165,6 +2184,7 @@ public partial class TreeView : Control
                 NotifyAboutLostFocus(SelectedNode);
             }
         }
+#endif
 
         if (!_hoveredAlready)
         {
@@ -2403,6 +2423,12 @@ public partial class TreeView : Control
         {
             e.Handled = true;
         }
+#if LIBREWINFORMS_PORTABLE
+        else
+        {
+            SearchPortableNode(e);
+        }
+#endif
     }
 
     [EditorBrowsable(EditorBrowsableState.Advanced)]
@@ -3181,6 +3207,10 @@ public partial class TreeView : Control
     protected override void OnGotFocus(EventArgs e)
     {
         base.OnGotFocus(e);
+#if LIBREWINFORMS_PORTABLE
+        // The color of the selection tells of the focus.
+        Invalidate();
+#endif
         NotifyAboutGotFocus(SelectedNode);
 
         // Raise an event to highlight & announce the selected node.
@@ -3193,6 +3223,9 @@ public partial class TreeView : Control
     protected override void OnLostFocus(EventArgs e)
     {
         base.OnLostFocus(e);
+#if LIBREWINFORMS_PORTABLE
+        Invalidate();
+#endif
         NotifyAboutLostFocus(SelectedNode);
     }
 
@@ -3514,6 +3547,12 @@ public partial class TreeView : Control
                     _treeViewState[TREEVIEWSTATE_showTreeViewContextMenu] = false;
                     base.WndProc(ref m);
                 }
+#if LIBREWINFORMS_PORTABLE
+                else if (!TryShowPortableNodeMenu(ref m))
+                {
+                    base.WndProc(ref m);
+                }
+#else
                 else
                 {
                     // this is the Shift + F10 Case....
@@ -3536,6 +3575,7 @@ public partial class TreeView : Control
                         base.WndProc(ref m);
                     }
                 }
+#endif
 
                 break;
             case PInvokeCore.WM_GETOBJECT:

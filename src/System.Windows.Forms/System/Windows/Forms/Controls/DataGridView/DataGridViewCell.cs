@@ -1056,7 +1056,9 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
                     // We don't want the grid to get the keyboard focus
                     // when the editing control gets parented to the parking window,
                     // because some other window is in the middle of receiving the focus.
+#if !LIBREWINFORMS_PORTABLE
                     PInvoke.SetFocus(default);
+#endif
                 }
             }
 

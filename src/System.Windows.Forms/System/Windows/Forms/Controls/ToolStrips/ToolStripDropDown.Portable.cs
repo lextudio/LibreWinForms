@@ -76,6 +76,8 @@ public partial class ToolStripDropDown
             Form? owner = SourceControlInternal?.FindForm() ?? OwnerToolStrip?.FindForm();
             if (owner is null && SourceControlInternal is null && OwnerToolStrip is null)
                 owner = Form.ActiveForm;
+            // Another program can be the active one, for example when a timer opens the menu.
+            owner ??= Application.OpenForms.Cast<Form>().LastOrDefault(form => form is { TopLevel: true, Visible: true, IsHandleCreated: true });
             if (root._portableActivationOwner is Form previousOwner)
                 previousOwner.Deactivate -= root.OnPortableOwnerDeactivated;
             root._portableActivationOwner = owner;

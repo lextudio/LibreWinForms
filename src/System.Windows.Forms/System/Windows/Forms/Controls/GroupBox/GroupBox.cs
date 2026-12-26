@@ -212,7 +212,12 @@ public partial class GroupBox : Control
         }
     }
 
+#if LIBREWINFORMS_PORTABLE
+    // There is no system control that draws itself.
+    private static bool OwnerDraw => true;
+#else
     private bool OwnerDraw => FlatStyle != FlatStyle.System;
+#endif
 
     /// <summary>
     ///  Gets or sets a value indicating whether the user may press the TAB key to give the focus to the

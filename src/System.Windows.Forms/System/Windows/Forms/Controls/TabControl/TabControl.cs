@@ -716,7 +716,11 @@ public partial class TabControl : Control
                     }
 
 #if LIBREWINFORMS_PORTABLE
-                    _selectedIndex = value;
+                    // An index without a page changes nothing.
+                    if (value < TabCount)
+                    {
+                        _selectedIndex = value;
+                    }
 #else
                     PInvokeCore.SendMessage(this, PInvoke.TCM_SETCURSEL, (WPARAM)value);
 #endif
@@ -1220,6 +1224,11 @@ public partial class TabControl : Control
 
 #if LIBREWINFORMS_PORTABLE
         SelectPortableFirstInsertedTab(index);
+        if (IsHandleCreated && index <= _selectedIndex && TabCount > 0)
+        {
+            // The selection stays on its page.
+            _selectedIndex++;
+        }
 #else
         index = IsHandleCreated ? SendMessage(PInvoke.TCM_INSERTITEMW, index, tabPage) : index;
 #endif
@@ -1686,10 +1695,10 @@ public partial class TabControl : Control
         }
 
 #if LIBREWINFORMS_PORTABLE
-        // Keep the managed selection pointing at a page that still exists, as comctl32 does.
-        if (_selectedIndex >= TabCount)
+        // As in comctl32 the selection stays on its page, and is none when that page is the one removed.
+        if (index <= _selectedIndex)
         {
-            _selectedIndex = TabCount - 1;
+            _selectedIndex = index == _selectedIndex ? -1 : _selectedIndex - 1;
         }
 
         Invalidate();

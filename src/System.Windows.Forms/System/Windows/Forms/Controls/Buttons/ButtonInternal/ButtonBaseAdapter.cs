@@ -316,11 +316,42 @@ internal abstract partial class ButtonBaseAdapter
 #pragma warning restore CA1822
 #endif
 
+#if LIBREWINFORMS_PORTABLE
+    private protected static Graphics GetPortableGraphics(IDeviceContext deviceContext) => deviceContext switch
+    {
+        Graphics graphics => graphics,
+        PaintEventArgs e => e.GraphicsInternal,
+        _ => throw new PlatformNotSupportedException("Portable button rendering requires a managed Graphics device context."),
+    };
+
+    /// <summary>Draws a horizontal or vertical line as GDI does: without its last pixel.</summary>
+    private protected static void DrawPortableLine(Graphics graphics, Color color, int x1, int y1, int x2, int y2)
+    {
+        using var brush = color.GetCachedSolidBrushScope();
+        graphics.FillRectangle(
+            brush,
+            x2 < x1 ? x2 + 1 : x1,
+            y2 < y1 ? y2 + 1 : y1,
+            y1 == y2 ? Math.Abs(x2 - x1) : 1,
+            y1 == y2 ? 1 : Math.Abs(y2 - y1));
+    }
+#endif
+
     /// <summary>
     ///  Draws a border for the in the 3D style of the popup button.
     /// </summary>
     protected internal static void Draw3DLiteBorder(IDeviceContext deviceContext, Rectangle r, ColorData colors, bool up)
     {
+#if LIBREWINFORMS_PORTABLE
+        Graphics graphics = GetPortableGraphics(deviceContext);
+        Color shadow = GetContrastingBorderColor(colors.ButtonShadow);
+        Color topLeft = up ? colors.Highlight : shadow;
+        Color bottomRight = up ? shadow : colors.Highlight;
+        DrawPortableLine(graphics, topLeft, r.Left, r.Top, r.Right, r.Top);
+        DrawPortableLine(graphics, topLeft, r.Left, r.Top, r.Left, r.Bottom - 1);
+        DrawPortableLine(graphics, bottomRight, r.Left, r.Bottom - 1, r.Right, r.Bottom - 1);
+        DrawPortableLine(graphics, bottomRight, r.Right - 1, r.Top, r.Right - 1, r.Bottom);
+#else
         using DeviceContextHdcScope hdc = deviceContext.ToHdcScope();
 
         // Draw counter-clock-wise.
@@ -342,6 +373,7 @@ internal abstract partial class ButtonBaseAdapter
         p1.Offset(0, -1);                                   // Need to paint last pixel too.
         hdc.DrawLine(bottomRightPen, p3, p4);               // Bottom (left-right)
         hdc.DrawLine(bottomRightPen, p4, p1);               // Right  (bottom-up)
+#endif
     }
 
     /// <summary>
@@ -362,7 +394,9 @@ internal abstract partial class ButtonBaseAdapter
         Rectangle top = new(bounds.X + size, bounds.Y, bounds.Width - size * 2, size);
         Rectangle bottom = new(bounds.X + size, bounds.Y + bounds.Height - size, bounds.Width - size * 2, size);
 
+#if !LIBREWINFORMS_PORTABLE
         if (color.HasTransparency())
+#endif
         {
             Graphics g = e.GraphicsInternal;
             using var brush = color.GetCachedSolidBrushScope();
@@ -374,19 +408,26 @@ internal abstract partial class ButtonBaseAdapter
             return;
         }
 
+#if !LIBREWINFORMS_PORTABLE
         using DeviceContextHdcScope hdc = new(e);
         using CreateBrushScope hbrush = new(color);
         hdc.FillRectangle(left, hbrush);
         hdc.FillRectangle(right, hbrush);
         hdc.FillRectangle(top, hbrush);
         hdc.FillRectangle(bottom, hbrush);
+#endif
     }
 
     internal static void DrawFlatFocus(IDeviceContext deviceContext, Rectangle r, Color color)
     {
+#if LIBREWINFORMS_PORTABLE
+        using var focusPen = color.GetCachedPenScope();
+        GetPortableGraphics(deviceContext).DrawRectangle(focusPen, r.X, r.Y, r.Width - 1, r.Height - 1);
+#else
         using DeviceContextHdcScope hdc = deviceContext.ToHdcScope();
         using CreatePenScope focusPen = new(color);
         hdc.DrawRectangle(r, focusPen);
+#endif
     }
 
     /// <summary>
@@ -668,7 +709,9 @@ internal abstract partial class ButtonBaseAdapter
             UseCompatibleTextRendering = Control.UseCompatibleTextRendering
         };
 
+#if !LIBREWINFORMS_PORTABLE
         if (Control.FlatStyle != FlatStyle.System)
+#endif
         {
             if (layout.UseCompatibleTextRendering)
             {

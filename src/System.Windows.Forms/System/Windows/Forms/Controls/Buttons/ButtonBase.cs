@@ -675,7 +675,12 @@ public abstract partial class ButtonBase : Control, ICommandBindingTargetProvide
     ///  no image rendering, and no OnPaint. This is the original behavior of the Win32 controls.
     /// </summary>
     private protected virtual bool OwnerDraw =>
+#if LIBREWINFORMS_PORTABLE
+            // There is no system control that draws itself.
+            true;
+#else
             FlatStyle != FlatStyle.System;
+#endif
 
     bool? ICommandBindingTargetProvider.PreviousEnabledStatus { get; set; }
 
@@ -1028,6 +1033,9 @@ public abstract partial class ButtonBase : Control, ICommandBindingTargetProvide
             {
                 switch (FlatStyle)
                 {
+#if LIBREWINFORMS_PORTABLE
+                    case FlatStyle.System:
+#endif
                     case FlatStyle.Standard:
                         _adapter = CreateStandardAdapter();
                         break;

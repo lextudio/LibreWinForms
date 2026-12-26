@@ -96,6 +96,10 @@ public partial class CheckBox : ButtonBase
         }
     }
 
+#if LIBREWINFORMS_PORTABLE
+    // There is no native button to draw it, in the dark mode either.
+    private protected override bool OwnerDraw => true;
+#else
     private protected override bool OwnerDraw =>
             // We want NO owner draw ONLY when we're
             // * In Dark Mode
@@ -107,6 +111,7 @@ public partial class CheckBox : ButtonBase
                 || Appearance != Appearance.Button
                 || FlatStyle != FlatStyle.Standard)
                 && base.OwnerDraw;
+#endif
 
     [SRCategory(nameof(SR.CatPropertyChanged))]
     [SRDescription(nameof(SR.CheckBoxOnAppearanceChangedDescr))]

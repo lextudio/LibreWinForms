@@ -83,10 +83,14 @@ public static class RadioButtonRenderer
         }
         else
         {
+#if LIBREWINFORMS_PORTABLE
+            glyphBounds = new Rectangle(glyphLocation, GetGlyphSize(graphics, state));
+#else
             using (DeviceContextHdcScope hdc = graphics.ToHdcScope())
             {
                 glyphBounds = new Rectangle(glyphLocation, GetGlyphSize(hdc, state, hwnd));
             }
+#endif
 
             ControlPaint.DrawRadioButton(graphics, glyphBounds, ConvertToButtonState(state));
         }
@@ -133,10 +137,14 @@ public static class RadioButtonRenderer
         HWND hwnd)
     {
         Rectangle glyphBounds;
+#if LIBREWINFORMS_PORTABLE
+        glyphBounds = new Rectangle(glyphLocation, GetGlyphSize(g, state));
+#else
         using (DeviceContextHdcScope hdc = g.ToHdcScope())
         {
             glyphBounds = new Rectangle(glyphLocation, GetGlyphSize(hdc, state, hwnd));
         }
+#endif
 
         Color textColor;
 
@@ -222,10 +230,14 @@ public static class RadioButtonRenderer
         HWND hwnd)
     {
         Rectangle glyphBounds;
+#if LIBREWINFORMS_PORTABLE
+        glyphBounds = new Rectangle(glyphLocation, GetGlyphSize(g, state));
+#else
         using (DeviceContextHdcScope hdc = g.ToHdcScope())
         {
             glyphBounds = new Rectangle(glyphLocation, GetGlyphSize(hdc, state, hwnd));
         }
+#endif
 
         Color textColor;
 

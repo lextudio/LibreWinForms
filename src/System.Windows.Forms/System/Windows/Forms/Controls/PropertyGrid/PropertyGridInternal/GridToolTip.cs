@@ -3,6 +3,46 @@
 
 namespace System.Windows.Forms.PropertyGridInternal;
 
+#if LIBREWINFORMS_PORTABLE
+/// <summary>Shows the texts of the grid by the ordinary <see cref="Forms.ToolTip"/>.</summary>
+internal class GridToolTip : Control
+{
+    private readonly Control[] _controls;
+    private readonly ToolTip _tip = new();
+    private string? _text;
+
+    internal GridToolTip(Control[] controls) => _controls = controls;
+
+    public string? ToolTip
+    {
+        get => _text;
+        set
+        {
+            if (_text == value)
+            {
+                return;
+            }
+
+            _text = value;
+            foreach (Control control in _controls)
+            {
+                _tip.SetToolTip(control, null);
+                _tip.SetToolTip(control, value);
+            }
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _tip.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+}
+#else
 internal class GridToolTip : Control
 {
     private readonly Control[] _controls;
@@ -182,3 +222,4 @@ internal class GridToolTip : Control
         base.WndProc(ref msg);
     }
 }
+#endif

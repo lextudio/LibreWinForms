@@ -8204,14 +8204,14 @@ public partial class DataGridView
             <BODY>
             <!--StartFragment-->
 
-            """;
+            """.ReplaceLineEndings("\r\n"); // The offsets count these line ends, whatever the source file has.
         sbContent.Insert(0, prefix);
         sbContent.Append("""
 
                 <!--EndFragment-->
                 </BODY>
                 </HTML>
-                """);
+                """.ReplaceLineEndings("\r\n"));
 
         sourceBytes = Encoding.Unicode.GetBytes(sbContent.ToString());
         destinationBytes = Encoding.Convert(Encoding.Unicode, Encoding.UTF8, sourceBytes);
@@ -26452,8 +26452,12 @@ public partial class DataGridView
         // The mouse probably is not over the same cell after the scroll.
         UpdateMouseEnteredCell(hti: null, e: null);
 
+#if LIBREWINFORMS_PORTABLE
+        Invalidate(rowsRect);
+#else
         RECT scrollArea = rowsRect;
         PInvoke.ScrollWindow(this, 0, deltaY, &scrollArea, &scrollArea);
+#endif
         if (invalidateTopOfRowHeaders)
         {
             rowsRect.X = _layout.Inside.X;

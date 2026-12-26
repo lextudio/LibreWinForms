@@ -239,7 +239,7 @@ public partial class CanonicalLifecycleTests
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public void NativeListScroll_UnsupportedModesStayExplicit(int mode)
+    public void NativeListScroll_EveryModeScrolls(int mode)
     {
         RunNativeListScroll((_, _, list, provider, _) =>
         {
@@ -251,7 +251,10 @@ public partial class CanonicalLifecycleTests
                 case 3: list.HorizontalScrollbar = true; break;
             }
 
-            Assert.Throws<PlatformNotSupportedException>(() => provider.Emit(ScrollPacket(NativePointerScrollUnit.Lines, 0, -1)));
+            provider.Emit(ScrollPacket(NativePointerScrollUnit.Lines, 0, -1));
+            // Several columns scroll by a column.
+            Assert.Equal(mode == 2 ? list.IndexFromPoint(1, 1) : 1, list.TopIndex);
+            Assert.True(list.TopIndex > 0);
         });
     }
 

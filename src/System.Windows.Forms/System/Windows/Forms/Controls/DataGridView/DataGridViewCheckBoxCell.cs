@@ -1357,12 +1357,16 @@ public partial class DataGridViewCheckBoxCell : DataGridViewCell, IDataGridViewE
                                 using (Graphics offscreen = Graphics.FromImage(bitmap))
                                 {
                                     offscreen.Clear(Color.Transparent);
+#if LIBREWINFORMS_PORTABLE
+                                    ControlPaint.DrawMenuGlyph(offscreen, rcCheck, MenuGlyph.Checkmark, Color.Black, Color.Transparent);
+#else
                                     using DeviceContextHdcScope hdc = offscreen.ToHdcScope();
                                     PInvoke.DrawFrameControl(
                                         hdc,
                                         ref rcCheck,
                                         (uint)DFC_TYPE.DFC_MENU,
                                         (uint)DFCS_STATE.DFCS_MENUCHECK);
+#endif
                                 }
 
                                 bitmap.MakeTransparent();

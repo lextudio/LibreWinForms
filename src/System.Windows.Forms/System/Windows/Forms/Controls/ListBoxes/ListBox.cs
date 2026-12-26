@@ -255,12 +255,15 @@ public partial class ListBox : ListControl
                 {
                     RecreateHandle();
                 }
-#if !LIBREWINFORMS_PORTABLE
                 else if (IsHandleCreated)
                 {
+#if LIBREWINFORMS_PORTABLE
+                    InvalidatePortableRows();
+                    Invalidate();
+#else
                     PInvokeCore.SendMessage(this, PInvoke.LB_SETCOLUMNWIDTH, (WPARAM)_columnWidth);
-                }
 #endif
+                }
             }
         }
     }
@@ -425,7 +428,9 @@ public partial class ListBox : ListControl
 
     internal int FocusedIndex =>
 #if LIBREWINFORMS_PORTABLE
-        IsHandleCreated ? SelectedIndex : -1;
+        !IsHandleCreated ? -1
+            : _selectionMode == SelectionMode.One ? SelectedIndex
+            : Math.Clamp(_portableCaret, 0, Math.Max(0, Items.Count - 1));
 #else
         IsHandleCreated ? (int)PInvokeCore.SendMessage(this, PInvoke.LB_GETCARETINDEX) : -1;
 #endif
@@ -603,7 +608,8 @@ public partial class ListBox : ListControl
                 if (_drawMode == DrawMode.OwnerDrawFixed && IsHandleCreated)
                 {
 #if LIBREWINFORMS_PORTABLE
-                    EnsurePortableListMode();
+                    InvalidatePortableRows();
+                    Invalidate();
 #else
                     BeginUpdate();
                     PInvokeCore.SendMessage(this, PInvoke.LB_SETITEMHEIGHT, 0, value);
@@ -1133,16 +1139,8 @@ public partial class ListBox : ListControl
     public int TopIndex
     {
 #if LIBREWINFORMS_PORTABLE
-        get
-        {
-            EnsurePortableListMode();
-            return GetPortableTopIndex();
-        }
-        set
-        {
-            EnsurePortableListMode();
-            SetPortableTopIndex(value);
-        }
+        get => GetPortableTopIndex();
+        set => SetPortableTopIndex(value);
 #else
         get => IsHandleCreated ? (int)PInvokeCore.SendMessage(this, PInvoke.LB_GETTOPINDEX) : _topIndex;
         set
@@ -1447,8 +1445,7 @@ public partial class ListBox : ListControl
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Math.Max(1, itemCount));
 
 #if LIBREWINFORMS_PORTABLE
-        EnsurePortableListMode();
-        return PortableRowHeight;
+        return GetPortableItemHeight(index);
 #else
 
         if (_drawMode != DrawMode.OwnerDrawVariable)
@@ -1480,7 +1477,6 @@ public partial class ListBox : ListControl
     {
         CheckIndex(index);
 #if LIBREWINFORMS_PORTABLE
-        EnsurePortableListMode();
         return GetPortableRowRectangle(index);
 #else
         RECT rect = default;
@@ -1556,13 +1552,7 @@ public partial class ListBox : ListControl
     public int IndexFromPoint(int x, int y)
     {
 #if LIBREWINFORMS_PORTABLE
-        EnsurePortableListMode();
-        Rectangle viewport = GetPortableListViewport();
-        if (!viewport.Contains(x, y))
-            return NoMatches;
-
-        int index = GetPortableTopIndex() + (y - viewport.Top) / PortableRowHeight;
-        return index < Items.Count ? index : NoMatches;
+        return GetPortableIndexFromPoint(x, y);
 #else
         // NT4 SP6A : SendMessage Fails. So First check whether the point is in Client Co-ordinates and then
         // call SendMessage.
@@ -1588,6 +1578,7 @@ public partial class ListBox : ListControl
     {
         Debug.Assert(IsHandleCreated, "Shouldn't be calling Native methods before the handle is created.");
 #if LIBREWINFORMS_PORTABLE
+        InvalidatePortableRows();
         return Items.Count - 1;
 #else
         int insertIndex = (int)PInvokeCore.SendMessage(this, PInvoke.LB_ADDSTRING, 0, GetItemText(item));
@@ -1615,7 +1606,11 @@ public partial class ListBox : ListControl
     private void NativeClear()
     {
         Debug.Assert(IsHandleCreated, "Shouldn't be calling Native methods before the handle is created.");
-#if !LIBREWINFORMS_PORTABLE
+#if LIBREWINFORMS_PORTABLE
+        InvalidatePortableRows();
+        _portableCaret = 0;
+        _portableAnchor = 0;
+#else
         PInvokeCore.SendMessage(this, PInvoke.LB_RESETCONTENT);
 #endif
     }
@@ -1653,6 +1648,9 @@ public partial class ListBox : ListControl
     {
         Debug.Assert(IsHandleCreated, "Shouldn't be calling Native methods before the handle is created.");
 #if LIBREWINFORMS_PORTABLE
+        // The item can be a new value in the entry of an old one.
+        _portableHeights?.Remove(Items.InnerArray.GetEntryObject(index));
+        InvalidatePortableRows();
         return index;
 #else
         int insertIndex = (int)PInvokeCore.SendMessage(this, PInvoke.LB_INSERTSTRING, (uint)index, GetItemText(item));
@@ -1683,7 +1681,9 @@ public partial class ListBox : ListControl
     {
         Debug.Assert(IsHandleCreated, "Shouldn't be calling Native methods before the handle is created.");
 
-#if !LIBREWINFORMS_PORTABLE
+#if LIBREWINFORMS_PORTABLE
+        InvalidatePortableRows();
+#else
         bool selected = (int)PInvokeCore.SendMessage(this, PInvoke.LB_GETSEL, (WPARAM)index) > 0;
         PInvokeCore.SendMessage(this, PInvoke.LB_DELETESTRING, (WPARAM)index);
 
@@ -1706,7 +1706,13 @@ public partial class ListBox : ListControl
         Debug.Assert(IsHandleCreated, "Should only call Native methods after the handle has been created");
         Debug.Assert(_selectionMode != SelectionMode.None, "Guard against setting selection for None selection mode outside this code.");
 
-#if !LIBREWINFORMS_PORTABLE
+#if LIBREWINFORMS_PORTABLE
+        if (value && IsPortableMultipleSelection)
+        {
+            _portableAnchor = index;
+            MovePortableCaret(index);
+        }
+#else
         if (_selectionMode == SelectionMode.One)
         {
             PInvokeCore.SendMessage(this, PInvoke.LB_SETCURSEL, (WPARAM)(value ? index : -1));
@@ -1727,7 +1733,18 @@ public partial class ListBox : ListControl
     {
         Debug.Assert(IsHandleCreated, "Should only call native methods if handle is created");
 
-#if !LIBREWINFORMS_PORTABLE
+#if LIBREWINFORMS_PORTABLE
+        // A list with another selection mode keeps what that mode can select.
+        bool keep = _selectionMode != SelectionMode.None;
+        for (int i = 0; i < Items.Count; i++)
+        {
+            if (SelectedItems.GetSelected(i))
+            {
+                SelectedItems.SetSelected(i, keep);
+                keep &= _selectionMode != SelectionMode.One;
+            }
+        }
+#else
         // Clear the selection state.
         int cnt = Items.Count;
         for (int i = 0; i < cnt; i++)
@@ -1819,7 +1836,11 @@ public partial class ListBox : ListControl
     {
         base.OnHandleCreated(e);
 
-#if !LIBREWINFORMS_PORTABLE
+#if LIBREWINFORMS_PORTABLE
+        // A new native list asks for the heights of its items.
+        ResetPortableHeights();
+        _ = GetPortableOffsets();
+#else
         // Get the current locale to set the Scrollbars
         PInvokeCore.SendMessage(this, PInvoke.LB_SETLOCALE, (WPARAM)PInvokeCore.GetThreadLocale());
 
@@ -1950,8 +1971,8 @@ public partial class ListBox : ListControl
 #if LIBREWINFORMS_PORTABLE
         // Keep the source-owned row visible before publishing the canonical
         // selection notifications. No second backend selection is maintained.
-        if (_drawMode == DrawMode.Normal && !_multiColumn && _selectionMode == SelectionMode.One)
-            EnsurePortableSelectedRowVisible();
+        if (_selectionMode == SelectionMode.One)
+            EnsurePortableRowVisible(SelectedIndex);
         Invalidate();
 #endif
         if (IsHandleCreated && IsAccessibilityObjectCreated)
@@ -2201,10 +2222,18 @@ public partial class ListBox : ListControl
                 _selectedValueChangedFired = false;
             }
 
+#if LIBREWINFORMS_PORTABLE
+            int position = DataManager.Position;
+            if (IsHandleCreated && SelectionMode != SelectionMode.None && position >= 0 && position < Items.Count)
+            {
+                SelectedItems.SetSelected(position, true);
+            }
+#else
             if (IsHandleCreated)
             {
                 PInvokeCore.SendMessage(this, PInvoke.LB_SETCURSEL, (WPARAM)DataManager.Position);
             }
+#endif
 
             // if the list changed and we still did not fire the
             // onSelectedChanged event, then fire it now;
@@ -2347,7 +2376,7 @@ public partial class ListBox : ListControl
 #if LIBREWINFORMS_PORTABLE
         // Collection add/replace/remove/clear and font updates all reach this
         // existing notification point, including batched updates.
-        InvalidatePortableListScrollFrame();
+        InvalidatePortableRows();
         _topIndex = GetPortableTopIndex();
         Invalidate();
 #endif
@@ -2413,7 +2442,7 @@ public partial class ListBox : ListControl
     {
 #if LIBREWINFORMS_PORTABLE
         if (IsHandleCreated && UseCustomTabOffsets)
-            EnsurePortableListMode();
+            Invalidate();
 #else
         if (IsHandleCreated && UseCustomTabOffsets && CustomTabOffsets is not null)
         {

@@ -12,13 +12,26 @@ namespace LibreWinForms.CanonicalLifecycle.Tests;
 public partial class CanonicalLifecycleTests
 {
     /// <summary>
-    ///  Every property that the designer offers can be set on a shown control without a call into Windows.
+    ///  Every property that the designer offers can be set on a shown control, which then paints, without a call into Windows.
     /// </summary>
     [Fact]
     public void PropertiesOfShownControlsNeedNoNativeCall()
     {
         // The text service of the new process has rich text, which RichTextBox needs.
         if (RunDpiCaseInNewProcess(retainedTextLayout: true)) return;
+        SweepProperties();
+    }
+
+    [Fact]
+    public void PropertiesOfShownControlsNeedNoNativeCallWithVisualStyles()
+    {
+        if (RunDpiCaseInNewProcess(retainedTextLayout: true)) return;
+        Application.EnableVisualStyles();
+        SweepProperties();
+    }
+
+    private static void SweepProperties()
+    {
         UseHeadlessPlatform(autoCloseWindows: false);
         List<string> failures = [];
 
@@ -45,6 +58,7 @@ public partial class CanonicalLifecycleTests
             }
 
             Form? form = null;
+            using Bitmap bitmap = new(300, 300);
             try
             {
                 Control control = (Control)Activator.CreateInstance(type)!;
@@ -77,6 +91,16 @@ public partial class CanonicalLifecycleTests
                     catch (Exception exception) when (!IsNativeCall(exception))
                     {
                         // A value that the property does not take.
+                        continue;
+                    }
+
+                    if (!form.IsDisposed)
+                    {
+                        form.DrawToBitmap(bitmap, new(Point.Empty, bitmap.Size));
+                        if (control is ToolStripDropDown { IsDisposed: false })
+                        {
+                            control.DrawToBitmap(bitmap, new(Point.Empty, bitmap.Size));
+                        }
                     }
                 }
             }
@@ -117,7 +141,8 @@ public partial class CanonicalLifecycleTests
         }
         else if (type.IsEnum)
         {
-            foreach (object value in Enum.GetValues(type))
+            // Some have more than sixty, such as the accessible roles.
+            foreach (object value in Enum.GetValues(type).Cast<object>().Take(12))
             {
                 yield return value;
             }

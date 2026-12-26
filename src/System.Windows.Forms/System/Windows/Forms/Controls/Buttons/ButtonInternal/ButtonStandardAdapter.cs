@@ -72,11 +72,14 @@ internal class ButtonStandardAdapter : ButtonBaseAdapter
             bool isHighContrastHighlighted = up && IsHighContrastHighlighted();
             Color color = isHighContrastHighlighted ? SystemColors.Highlight : Control.BackColor;
 
+#if !LIBREWINFORMS_PORTABLE
             if (color.HasTransparency())
+#endif
             {
                 using var brush = color.GetCachedSolidBrushScope();
                 e.GraphicsInternal.FillRectangle(brush, bounds);
             }
+#if !LIBREWINFORMS_PORTABLE
             else
             {
                 using DeviceContextHdcScope hdc = new(e);
@@ -86,6 +89,7 @@ internal class ButtonStandardAdapter : ButtonBaseAdapter
                         ? PInvokeCore.GetSysColorBrush(SYS_COLOR_INDEX.COLOR_HIGHLIGHT)
                         : Control.BackColorBrush);
             }
+#endif
         }
 
         // This code is mostly taken from the non-themed rendering code path.

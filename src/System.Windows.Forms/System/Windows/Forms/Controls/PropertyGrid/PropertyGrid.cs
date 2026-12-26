@@ -3337,6 +3337,7 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
                 // Properties window is already selected, pass on to parent.
                 bool result = base.ProcessDialogKey(keyData);
 
+#if !LIBREWINFORMS_PORTABLE
                 // If we're not hosted in a windows forms thing, just give the parent the focus.
                 if (!result && Parent is null)
                 {
@@ -3346,6 +3347,7 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
                         PInvoke.SetFocus(hWndParent);
                     }
                 }
+#endif
 
                 return result;
             }

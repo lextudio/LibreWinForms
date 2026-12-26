@@ -305,6 +305,9 @@ public partial class TreeNode : MarshalByRefObject, ICloneable, ISerializable
         set
         {
             CheckedStateInternal = value;
+#if LIBREWINFORMS_PORTABLE
+            TreeView?.PortableNodeChanged();
+#else
             if (HTREEITEMInternal == IntPtr.Zero)
             {
                 return;
@@ -325,6 +328,7 @@ public partial class TreeNode : MarshalByRefObject, ICloneable, ISerializable
 
             item.state |= value ? CHECKED : UNCHECKED;
             PInvokeCore.SendMessage(tv, PInvoke.TVM_SETITEMW, 0, ref item);
+#endif
         }
     }
 
@@ -1307,9 +1311,14 @@ public partial class TreeNode : MarshalByRefObject, ICloneable, ISerializable
     /// </summary>
     public void BeginEdit()
     {
+#if LIBREWINFORMS_PORTABLE
+        if (TreeView is { IsHandleCreated: true } tv)
+        {
+#else
         if (HTREEITEMInternal != IntPtr.Zero)
         {
             TreeView tv = TreeView!;
+#endif
             if (!tv.LabelEdit)
             {
                 throw new InvalidOperationException(SR.TreeNodeBeginEditFailed);
@@ -1320,7 +1329,11 @@ public partial class TreeNode : MarshalByRefObject, ICloneable, ISerializable
                 tv.Focus();
             }
 
+#if LIBREWINFORMS_PORTABLE
+            tv.BeginPortableLabelEdit(this);
+#else
             PInvokeCore.SendMessage(tv, PInvoke.TVM_EDITLABELW, 0, (LPARAM)HTREEITEMInternal);
+#endif
         }
     }
 
@@ -1655,7 +1668,11 @@ public partial class TreeNode : MarshalByRefObject, ICloneable, ISerializable
             return;
         }
 
+#if LIBREWINFORMS_PORTABLE
+        tv.EndPortableLabelEdit(commit: !cancel);
+#else
         PInvokeCore.SendMessage(tv, PInvoke.TVM_ENDEDITLABELNOW, (WPARAM)(BOOL)cancel);
+#endif
     }
 
     /// <summary>

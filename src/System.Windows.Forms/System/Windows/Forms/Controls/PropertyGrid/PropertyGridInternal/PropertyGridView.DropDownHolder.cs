@@ -56,6 +56,9 @@ internal partial class PropertyGridView
             MinimizeBox = false;
             MaximizeBox = false;
             Text = string.Empty;
+#if LIBREWINFORMS_PORTABLE
+            FormBorderStyle = FormBorderStyle.None;
+#endif
             FormBorderStyle = FormBorderStyle.None;
             AutoScaleMode = AutoScaleMode.None; // children may scale, but we won't interfere.
             _mouseHook = new(this, this, gridView);
@@ -72,10 +75,18 @@ internal partial class PropertyGridView
                 cp.Style |= unchecked((int)(WINDOW_STYLE.WS_POPUP | WINDOW_STYLE.WS_BORDER));
                 cp.ExStyle |= (int)WINDOW_EX_STYLE.WS_EX_TOOLWINDOW;
                 cp.ClassStyle |= (int)WNDCLASS_STYLES.CS_DROPSHADOW;
+#if LIBREWINFORMS_PORTABLE
+                // The owner is a window, not a control in it.
+                if (_gridView?.TopLevelControlInternal is { } topLevel)
+                {
+                    cp.Parent = topLevel.Handle;
+                }
+#else
                 if (_gridView is not null && _gridView.ParentInternal is not null)
                 {
                     cp.Parent = _gridView.ParentInternal.Handle;
                 }
+#endif
 
                 return cp;
             }
@@ -161,6 +172,10 @@ internal partial class PropertyGridView
         {
             // Push a modal loop. This seems expensive, but it is a better user model than
             // returning from DropDownControl immediately.
+#if LIBREWINFORMS_PORTABLE
+            LibreWinForms.Platform.LibrePlatform.Current.ThreadDispatchers.GetForCurrentThread()
+                .RunNested(() => Visible && !IsDisposed, CancellationToken.None);
+#else
             while (Visible)
             {
                 Application.DoEventsModal();
@@ -171,7 +186,43 @@ internal partial class PropertyGridView
                     QUEUE_STATUS_FLAGS.QS_ALLINPUT,
                     MSG_WAIT_FOR_MULTIPLE_OBJECTS_EX_FLAGS.MWMO_INPUTAVAILABLE);
             }
+#endif
         }
+
+#if LIBREWINFORMS_PORTABLE
+        /// <summary>Whether this window or one that it owns, such as a dialog box of the editor, is active.</summary>
+        internal bool IsActiveOrOwnsActive
+        {
+            get
+            {
+                for (Form? form = ActiveForm; form is not null; form = form.Owner)
+                {
+                    if (form == this)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        protected override void OnDeactivate(EventArgs e)
+        {
+            base.OnDeactivate(e);
+            // The next window becomes active after this event.
+            if (Visible && IsHandleCreated)
+            {
+                BeginInvoke(() =>
+                {
+                    if (Visible && !IsActiveOrOwnsActive)
+                    {
+                        _gridView.CloseDropDownInternal(resetFocus: false);
+                    }
+                });
+            }
+        }
+#endif
 
         public Control? Component => _currentControl;
 

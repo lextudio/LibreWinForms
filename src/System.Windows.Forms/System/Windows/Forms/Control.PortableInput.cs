@@ -712,6 +712,16 @@ public unsafe partial class Control
                 break;
             case LibreInputEventKind.PointerDown:
                 SetPortableButtonState(button, isDown: true);
+                // A press in an MDI child activates it.
+                for (Control? parent = target; parent is not null; parent = parent.ParentInternal)
+                {
+                    if (parent is Form { IsMdiChild: true } child)
+                    {
+                        child.Activate();
+                        break;
+                    }
+                }
+
                 if (button == MouseButtons.Left && target.GetStyle(ControlStyles.Selectable))
                 {
                     target.Focus();
@@ -1075,11 +1085,14 @@ public unsafe partial class Control
             previous.OnMouseLeave(EventArgs.Empty);
     }
 
-    private void RefreshPortableCursor(bool force = false)
+    /// <summary>The cursor over this control, which some controls change for a part of them.</summary>
+    internal virtual Cursor PortableCursor => Cursor;
+
+    internal void RefreshPortableCursor(bool force = false)
     {
         Control root = GetPortableTopLevelControl();
         Control? target = root._portableCapturedControl ?? root._portableHoveredControl;
-        Cursor cursor = target?.Cursor ?? Cursors.Default;
+        Cursor cursor = target?.PortableCursor ?? Cursors.Default;
         LibreCursorShape shape = cursor.PortableShape;
         if (!force && root._portableAppliedCursorShape == shape)
         {
