@@ -395,6 +395,12 @@ internal sealed class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, IL
         try
         {
             _window.Initialize();
+            if (OperatingSystem.IsLinux() && _window.Native?.Wayland is { } wayland)
+            {
+                // GLFW itself exchanges text only.
+                LeXtudio.UI.Hosting.ClipboardHost.UseWaylandDisplay(wayland.Display);
+            }
+
             ApplyControllerBorder(_usesOwnedCocoaPopup ? LibreWindowBorder.Hidden : ResolveBorder(options.Options));
             if (_usesOwnedCocoaPopup)
                 ApplyNativeOption(() => _controller.SetTopMost(silkOptions.TopMost), "topmost level");

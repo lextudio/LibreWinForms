@@ -3,27 +3,20 @@
 
 using LeXtudio.UI.Hosting;
 using LibreWinForms.Platform;
-using Silk.NET.GLFW;
 
 namespace LibreWinForms.ProGPU;
 
 /// <summary>
-/// The clipboard of the system, which Windows Presentation Foundation in the same process uses too. Where only GLFW
-/// reaches it, other programs get text; everything else stays available to this process.
+/// The clipboard of the system, which Windows Presentation Foundation in the same process uses too.
 /// </summary>
 public sealed class ProGpuClipboardService : ILibreClipboardService
 {
-    private readonly ProGpuDispatcher _dispatcher;
-
-    public ProGpuClipboardService(ProGpuDispatcher dispatcher)
+    public ProGpuClipboardService()
     {
-        _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         if (string.Equals(Environment.GetEnvironmentVariable("PROGPU_WPF_LINUX_WINDOWING"), "x11", StringComparison.OrdinalIgnoreCase))
         {
             ClipboardHost.UseX11Windows();
         }
-
-        ClipboardHost.UseText(CreateText(ReadGlfwText, WriteGlfwText));
     }
 
     public bool IsSupported => true;
@@ -53,53 +46,6 @@ public sealed class ProGpuClipboardService : ILibreClipboardService
         }
 
         ClipboardHost.Set(data, values);
-    }
-
-    // GLFW belongs to the thread of the windows.
-    internal TextClipboard CreateText(Func<string?> read, Action<string> write)
-    {
-        ArgumentNullException.ThrowIfNull(read);
-        ArgumentNullException.ThrowIfNull(write);
-        return new TextClipboard(
-            () =>
-            {
-                string? text = null;
-                Send(() => text = read());
-                return text;
-            },
-            text => Send(() => write(text)),
-            IsClipboardUnavailable);
-    }
-
-    private void Send(Action action)
-    {
-        if (_dispatcher.CheckAccess())
-        {
-            action();
-        }
-        else
-        {
-            _dispatcher.Send(action);
-        }
-    }
-
-    private static bool IsClipboardUnavailable(Exception exception)
-        => exception is DllNotFoundException
-            or EntryPointNotFoundException
-            or GlfwException
-            or InvalidOperationException;
-
-    private static unsafe string? ReadGlfwText()
-    {
-        // The clipboard can be used before the first window.
-        SourceWindowFactory.EnsureSilkPlatformsRegistered();
-        return GlfwProvider.GLFW.Value.GetClipboardString(window: null);
-    }
-
-    private static unsafe void WriteGlfwText(string text)
-    {
-        SourceWindowFactory.EnsureSilkPlatformsRegistered();
-        GlfwProvider.GLFW.Value.SetClipboardString(window: null, text);
     }
 
     private sealed class SystemDataTransfer(ClipboardData data) : ILibreDataTransfer

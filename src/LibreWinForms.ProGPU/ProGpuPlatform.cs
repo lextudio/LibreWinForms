@@ -149,7 +149,7 @@ public static class ProGpuPlatform
             new DefaultLibreInputLanguageService(CultureInfo.CurrentCulture),
             dragDrop,
             popups,
-            new ProGpuClipboardService(dispatcher));
+            new ProGpuClipboardService());
     }
 
     public static void Register() => LibrePlatform.Register(CreateServices());

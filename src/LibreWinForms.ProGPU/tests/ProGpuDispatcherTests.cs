@@ -106,10 +106,9 @@ public class ProGpuDispatcherTests
     [Fact]
     public void Clipboard_PreservesRichDataAndSynchronizesSystemText()
     {
-        using ProGpuDispatcher dispatcher = new();
         string? systemText = null;
-        ProGpuClipboardService clipboard = new(dispatcher);
-        ClipboardHost.UseHost(clipboard.CreateText(() => systemText, value => systemText = value));
+        ProGpuClipboardService clipboard = new();
+        ClipboardHost.UseHost(new TextClipboard(() => systemText, value => systemText = value, _ => false));
         TestDataTransfer rich = new(new Dictionary<string, object?>
         {
             ["UnicodeText"] = "inside",
