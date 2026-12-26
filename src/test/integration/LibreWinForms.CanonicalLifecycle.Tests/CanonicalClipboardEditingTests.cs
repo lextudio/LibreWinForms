@@ -337,8 +337,9 @@ public partial class CanonicalLifecycleTests
     [Fact]
     public void PortableDataFormatsGiveEachNameItsOwnId()
     {
-        DataFormats.Format unknown = DataFormats.GetFormat(0xC123);
-        unknown.Name.Should().Be("Format49443");
+        // A number for private use: Windows has no name for it. From 0xC000 up any program may have registered one.
+        DataFormats.Format unknown = DataFormats.GetFormat(0x0201);
+        unknown.Name.Should().Be("Format513");
         DataFormats.Format rtf = DataFormats.GetFormat(DataFormats.Rtf);
         DataFormats.Format html = DataFormats.GetFormat(DataFormats.Html);
         rtf.Id.Should().BeInRange(0xC000, 0xFFFF).And.NotBe(html.Id);

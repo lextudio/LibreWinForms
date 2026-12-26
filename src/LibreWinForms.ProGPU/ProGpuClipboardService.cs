@@ -1,6 +1,7 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Runtime.InteropServices;
 using LibreWinForms.Platform;
 using OpenAvalon.Desktop;
 using Silk.NET.GLFW;
@@ -11,7 +12,7 @@ namespace LibreWinForms.ProGPU;
 /// The clipboard of the system, which Windows Presentation Foundation in the same process uses too. Where only GLFW
 /// reaches it, other programs get text; everything else stays available to this process.
 /// </summary>
-public sealed class ProGpuClipboardService : ILibreClipboardService
+public sealed partial class ProGpuClipboardService : ILibreClipboardService
 {
     private readonly ProGpuDispatcher _dispatcher;
     // Null for the ones of this desktop.
@@ -109,10 +110,91 @@ public sealed class ProGpuClipboardService : ILibreClipboardService
 
     private static unsafe string? ReadGlfwText()
     {
+        if (OperatingSystem.IsWindows())
+        {
+            return ReadWindowsText();
+        }
+
         // The clipboard can be used before the first window.
         SourceWindowFactory.EnsureSilkPlatformsRegistered();
         return GlfwProvider.GLFW.Value.GetClipboardString(window: null);
     }
+
+    /// <summary>
+    /// GLFW reports a clipboard without text while it has it open, and Silk.NET throws from that report: GLFW never
+    /// closes the clipboard then, and no other program can use it until this process ends.
+    /// </summary>
+    internal static unsafe string? ReadWindowsText()
+    {
+        const uint UnicodeText = 13;
+
+        // Without opening the clipboard, which another program may hold at the moment.
+        if (!IsClipboardFormatAvailable(UnicodeText))
+        {
+            return null;
+        }
+
+        for (int attempt = 0; !OpenClipboard(0); attempt++)
+        {
+            if (attempt == 5)
+            {
+                throw new InvalidOperationException("Another program holds the clipboard.");
+            }
+
+            Thread.Sleep(5);
+        }
+
+        try
+        {
+            nint handle = GetClipboardData(UnicodeText);
+            char* text = handle == 0 ? null : (char*)GlobalLock(handle);
+            if (text is null)
+            {
+                return null;
+            }
+
+            try
+            {
+                // The block may lack the terminating null.
+                ReadOnlySpan<char> block = new(text, checked((int)(GlobalSize(handle) / sizeof(char))));
+                int end = block.IndexOf('\0');
+                return new string(end < 0 ? block : block[..end]);
+            }
+            finally
+            {
+                GlobalUnlock(handle);
+            }
+        }
+        finally
+        {
+            CloseClipboard();
+        }
+    }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsClipboardFormatAvailable(uint format);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool OpenClipboard(nint newOwner);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool CloseClipboard();
+
+    [LibraryImport("user32.dll")]
+    private static partial nint GetClipboardData(uint format);
+
+    [LibraryImport("kernel32.dll")]
+    private static partial nint GlobalLock(nint memory);
+
+    [LibraryImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GlobalUnlock(nint memory);
+
+    [LibraryImport("kernel32.dll")]
+    private static partial nuint GlobalSize(nint memory);
 
     private static unsafe void WriteGlfwText(string text)
     {

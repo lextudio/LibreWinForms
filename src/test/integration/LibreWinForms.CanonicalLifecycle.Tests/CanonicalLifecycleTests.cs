@@ -11,6 +11,7 @@ using System.Drawing.Imaging;
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.ExceptionServices;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using System.Windows.Forms.VisualStyles;
 using FluentAssertions;
@@ -46,6 +47,30 @@ public partial class CanonicalLifecycleTests
         Clipboard.GetDataObject().Should().BeNull();
         Clipboard.GetText().Should().BeEmpty();
     }
+
+    [Fact]
+    public void DataFormats_NumberFormatsAsWindowsDoes()
+    {
+        string name = $"LibreWinForms.Tests.{Guid.NewGuid():N}";
+
+        DataFormats.Format format = DataFormats.GetFormat(name);
+
+        format.Id.Should().BeInRange(0xC000, 0xFFFF);
+        DataFormats.GetFormat(name + ".Other").Id.Should().NotBe(format.Id);
+        DataFormats.GetFormat(format.Id).Name.Should().Be(name);
+
+        if (OperatingSystem.IsWindows())
+        {
+            // OLE puts data on the clipboard only under a number that Windows gave the name.
+            format.Id.Should().Be((int)RegisterClipboardFormat(name));
+
+            string foreign = name + ".Foreign";
+            DataFormats.GetFormat((int)RegisterClipboardFormat(foreign)).Name.Should().Be(foreign);
+        }
+    }
+
+    [DllImport("user32.dll", EntryPoint = "RegisterClipboardFormatW", CharSet = CharSet.Unicode)]
+    private static extern uint RegisterClipboardFormat(string name);
 
     [Fact]
     public void Clipboard_ExchangesImagesAndStreamsAsBytes()

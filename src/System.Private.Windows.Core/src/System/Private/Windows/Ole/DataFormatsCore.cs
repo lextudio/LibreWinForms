@@ -43,12 +43,21 @@ internal static class DataFormatsCore<T> where T : IDataFormat<T>, new()
 
             // Need to add this format string
 #if LIBREWINFORMS_PORTABLE
-            // The portable clipboard identifies formats by name, so an ID only has to be unique in this process. It
-            // comes from the range that Windows uses for registered formats.
-            uint formatId = 0xC000;
-            while (s_formatList?.Exists(known => known.Id == formatId) == true)
+            uint formatId;
+            if (OperatingSystem.IsWindows())
             {
-                formatId++;
+                // OLE and the other programs know a format by the ID that Windows gives its name.
+                formatId = PInvokeCore.RegisterClipboardFormat(format);
+            }
+            else
+            {
+                // The portable clipboard identifies formats by name, so an ID only has to be unique in this process.
+                // It comes from the range that Windows uses for registered formats.
+                formatId = 0xC000;
+                while (s_formatList?.Exists(known => known.Id == formatId) == true)
+                {
+                    formatId++;
+                }
             }
 #else
             uint formatId = PInvokeCore.RegisterClipboardFormat(format);
@@ -109,17 +118,20 @@ internal static class DataFormatsCore<T> where T : IDataFormat<T>, new()
             // giving a required capacity of 256 chars.
 
             string? name = null;
-#if !LIBREWINFORMS_PORTABLE
-            Span<char> buffer = stackalloc char[256];
-            fixed (char* pBuffer = buffer)
+#if LIBREWINFORMS_PORTABLE
+            if (OperatingSystem.IsWindows())
+#endif
             {
-                int length = PInvokeCore.GetClipboardFormatName(shortId, pBuffer, 256);
-                if (length != 0)
+                Span<char> buffer = stackalloc char[256];
+                fixed (char* pBuffer = buffer)
                 {
-                    name = buffer[..length].ToString();
+                    int length = PInvokeCore.GetClipboardFormatName(shortId, pBuffer, 256);
+                    if (length != 0)
+                    {
+                        name = buffer[..length].ToString();
+                    }
                 }
             }
-#endif
 
             // This can happen if windows adds a standard format that we don't know about,
             // so we should play it safe.

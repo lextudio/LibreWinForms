@@ -1,6 +1,7 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Runtime.InteropServices;
 using System.Text;
 using FluentAssertions;
 using OpenAvalon.Desktop;
@@ -8,10 +9,89 @@ using Xunit;
 
 namespace LibreWinForms.ProGPU.Tests;
 
-public sealed class DesktopClipboardTests
+public sealed partial class DesktopClipboardTests
 {
     private static readonly byte[] s_png = Convert.FromBase64String(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
+    [Fact]
+    public void ReadWindowsText_LeavesTheClipboardToOthers()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        // A number for private use, so without text.
+        PutOnWindowsClipboard(format: 0x0200, "picture");
+        ProGpuClipboardService.ReadWindowsText().Should().BeNull();
+        CanAnotherThreadOpenTheClipboard().Should().BeTrue();
+
+        PutOnWindowsClipboard(format: 13, "text");
+        ProGpuClipboardService.ReadWindowsText().Should().Be("text");
+        CanAnotherThreadOpenTheClipboard().Should().BeTrue();
+    }
+
+    private static void PutOnWindowsClipboard(uint format, string text)
+    {
+        OpenWindowsClipboard().Should().BeTrue();
+        try
+        {
+            EmptyClipboard().Should().BeTrue();
+            SetClipboardData(format, Marshal.StringToHGlobalUni(text)).Should().NotBe(0);
+        }
+        finally
+        {
+            CloseClipboard();
+        }
+    }
+
+    private static bool CanAnotherThreadOpenTheClipboard()
+    {
+        bool opened = false;
+        Thread other = new(() =>
+        {
+            opened = OpenWindowsClipboard();
+            if (opened)
+            {
+                CloseClipboard();
+            }
+        });
+        other.Start();
+        other.Join();
+        return opened;
+    }
+
+    // The clipboard history of Windows opens it for a moment after every change.
+    private static bool OpenWindowsClipboard()
+    {
+        for (int attempt = 0; attempt < 50; attempt++)
+        {
+            if (OpenClipboard(0))
+            {
+                return true;
+            }
+
+            Thread.Sleep(20);
+        }
+
+        return false;
+    }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool OpenClipboard(nint newOwner);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool EmptyClipboard();
+
+    [LibraryImport("user32.dll")]
+    private static partial nint SetClipboardData(uint format, nint memory);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool CloseClipboard();
 
     [Fact]
     public void Get_GivesTheSourceOnlyWhileItIsOnTheClipboard()
