@@ -32,6 +32,7 @@
     <PackageVersion Include="LibreWinForms.System.Windows.Forms" Version="$(LibreWinFormsCanonicalPackageVersion)" />
     <PackageVersion Include="ProGPU.System.Drawing.Common" Version="$(LibreWinFormsProGpuPackageVersion)" />
     <PackageVersion Include="ProGPU.RichText.Native" Version="$(LibreWinFormsProGpuPackageVersion)" />
+    <PackageReference Include="LeXtudio.UI.Clipboard" />
     <!-- The window's text input (TextCoreTextInput) needs it as soon as a window opens. -->
     <PackageReference Include="LeXtudio.UI.Text.Core" />
     <PackageReference Include="LibreWinForms.System.Windows.Forms" />
