@@ -11,7 +11,7 @@ namespace LibreWinForms.ProGPU;
 /// Provides a renderer-neutral portable theme baseline. Platform-specific theme
 /// integrations can replace this service without changing canonical WinForms.
 /// </summary>
-public sealed class ProGpuVisualStyleService : ILibreVisualStyleService
+public sealed partial class ProGpuVisualStyleService : ILibreVisualStyleService
 {
     public bool IsEnabled => true;
 
@@ -83,6 +83,16 @@ public sealed class ProGpuVisualStyleService : ILibreVisualStyleService
                     graphics.FillRectangle(separator, bounds.Right - 1, bounds.Top, 1, bounds.Height);
                 }
 
+                return;
+            }
+
+            if (bounds.Width <= 0 || bounds.Height <= 0)
+            {
+                return;
+            }
+
+            if (TryDrawPart(graphics, className, part, state, bounds))
+            {
                 return;
             }
 
@@ -222,10 +232,10 @@ public sealed class ProGpuVisualStyleService : ILibreVisualStyleService
         return property switch
         {
             LibreVisualStyleColorProperty.Border => Color.FromArgb(255, 112, 112, 112),
-            LibreVisualStyleColorProperty.Fill => state == 4
+            LibreVisualStyleColorProperty.Fill => GetPartState(className, part, state) == PartState.Disabled
                 ? Color.FromArgb(255, 240, 240, 240)
                 : Color.FromArgb(255, 250, 250, 250),
-            LibreVisualStyleColorProperty.Text => state == 4
+            LibreVisualStyleColorProperty.Text => GetPartState(className, part, state) == PartState.Disabled
                 ? Color.FromArgb(255, 109, 109, 109)
                 : Color.FromArgb(255, 0, 0, 0),
             LibreVisualStyleColorProperty.Accent => Color.FromArgb(255, 0, 120, 215),
@@ -516,7 +526,7 @@ public sealed class ProGpuVisualStyleService : ILibreVisualStyleService
     public bool IsBackgroundPartiallyTransparent(string className, int part, int state)
     {
         ValidateElement(className, part);
-        return false;
+        return IsTransparent(className, part);
     }
 
     public Rectangle DrawEdge(
@@ -676,6 +686,14 @@ public sealed class ProGpuVisualStyleService : ILibreVisualStyleService
         if (format.HasFlag(LibreVisualStyleTextFormat.RightToLeft))
         {
             stringFormat.FormatFlags |= StringFormatFlags.DirectionRightToLeft;
+
+            // Near and far follow the reading direction, the left and right of the flags do not.
+            stringFormat.Alignment = stringFormat.Alignment switch
+            {
+                StringAlignment.Near => StringAlignment.Far,
+                StringAlignment.Far => StringAlignment.Near,
+                var center => center,
+            };
         }
 
         stringFormat.Trimming = format switch

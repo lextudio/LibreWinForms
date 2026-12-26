@@ -3,6 +3,9 @@
 
 #if LIBREWINFORMS_PORTABLE
 using System.Drawing;
+using System.Drawing.Drawing2D;
+
+#pragma warning disable RS0016 // Portable overrides implement inherited API without adding new public contracts.
 
 namespace System.Windows.Forms;
 
@@ -95,6 +98,257 @@ public partial class TabControl
             TabAlignment.Right => new Rectangle(PortablePageInset, PortablePageInset, acrossLength, alongLength),
             _ => new Rectangle(PortablePageInset, strip, alongLength, acrossLength),
         };
+    }
+
+    private int _portableHotTab = -1;
+
+    /// <summary>The header at a point in client coordinates, or -1.</summary>
+    private int GetPortableTabAt(Point point)
+    {
+        for (int i = 0; i < TabCount; i++)
+        {
+            if (((Rectangle)GetPortableTabRect(i)).Contains(point))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        if (TabCount > 0)
+        {
+            Graphics graphics = e.Graphics;
+            if (Appearance == TabAppearance.Normal)
+            {
+                PaintPortablePane(graphics);
+            }
+
+            int selected = SelectedIndex;
+            for (int i = 0; i < TabCount; i++)
+            {
+                if (i != selected)
+                {
+                    PaintPortableTab(graphics, i, isSelected: false);
+                }
+            }
+
+            // The selected header lies over its neighbors and over the edge of the page.
+            if (selected >= 0 && selected < TabCount)
+            {
+                PaintPortableTab(graphics, selected, isSelected: true);
+            }
+        }
+
+        base.OnPaint(e);
+    }
+
+    private void PaintPortablePane(Graphics graphics)
+    {
+        int strip = GetPortableTabStripThickness();
+        Size size = ClientSize;
+        Rectangle pane = Alignment switch
+        {
+            TabAlignment.Bottom => new(0, 0, size.Width, size.Height - strip),
+            TabAlignment.Left => new(strip, 0, size.Width - strip, size.Height),
+            TabAlignment.Right => new(0, 0, size.Width - strip, size.Height),
+            _ => new(0, strip, size.Width, size.Height - strip),
+        };
+        if (pane.Width <= 0 || pane.Height <= 0)
+        {
+            return;
+        }
+
+        if (Application.RenderWithVisualStyles)
+        {
+            TabRenderer.DrawTabPage(graphics, pane);
+        }
+        else
+        {
+            ControlPaint.DrawBorder3D(graphics, pane, Border3DStyle.RaisedInner);
+        }
+    }
+
+    private void PaintPortableTab(Graphics graphics, int index, bool isSelected)
+    {
+        Rectangle bounds = GetPortableTabRect(index);
+        TabPage page = _tabPages[index];
+        if (_drawMode == TabDrawMode.OwnerDrawFixed)
+        {
+            PaintPortableTabFace(graphics, bounds, index, isSelected);
+            using DrawItemEventArgs draw = new(
+                graphics,
+                Font,
+                bounds,
+                index,
+                isSelected ? DrawItemState.Selected : DrawItemState.None,
+                ForeColor,
+                BackColor);
+            OnDrawItem(draw);
+            return;
+        }
+
+        PaintPortableTabFace(graphics, bounds, index, isSelected);
+
+        // Texts and pictures of the headers at the sides are turned: up at the left, down at the right.
+        GraphicsState state = graphics.Save();
+        try
+        {
+            graphics.TranslateTransform(bounds.X + (bounds.Width / 2f), bounds.Y + (bounds.Height / 2f));
+            int length = IsPortableVertical ? bounds.Height : bounds.Width;
+            int thickness = IsPortableVertical ? bounds.Width : bounds.Height;
+            if (IsPortableVertical)
+            {
+                graphics.RotateTransform(Alignment == TabAlignment.Left ? -90 : 90);
+            }
+
+            // A header that is not selected begins two pixels lower.
+            float shift = isSelected || Appearance != TabAppearance.Normal ? 0 : Alignment == TabAlignment.Bottom ? -1 : 1;
+            RectangleF content = new(-length / 2f, (-thickness / 2f) + shift, length, thickness);
+            if (_imageList is not null && page.ImageIndexer.ActualIndex is >= 0 and int image && image < _imageList.Images.Count)
+            {
+                Size size = _imageList.ImageSize;
+                using Image picture = _imageList.Images[image];
+                graphics.DrawImage(picture, content.X + _padding.X, content.Y + ((thickness - size.Height) / 2), size.Width, size.Height);
+                float used = _padding.X + size.Width;
+                content = new(content.X + used, content.Y, Math.Max(0, content.Width - used), content.Height);
+            }
+
+            using StringFormat format = new(StringFormatFlags.NoWrap)
+            {
+                Alignment = StringAlignment.Center,
+                LineAlignment = StringAlignment.Center,
+                HotkeyPrefix = System.Drawing.Text.HotkeyPrefix.Show
+            };
+            using SolidBrush brush = new(Enabled ? ForeColor : SystemColors.GrayText);
+            graphics.DrawString(page.Text, Font, brush, content, format);
+        }
+        finally
+        {
+            graphics.Restore(state);
+        }
+
+        if (isSelected && Focused && ShowFocusCues)
+        {
+            ControlPaint.DrawFocusRectangle(graphics, Rectangle.Inflate(bounds, -3, -3));
+        }
+    }
+
+    private void PaintPortableTabFace(Graphics graphics, Rectangle bounds, int index, bool isSelected)
+    {
+        bool isHot = index == _portableHotTab;
+        if (Appearance != TabAppearance.Normal)
+        {
+            if (Application.RenderWithVisualStyles)
+            {
+                ButtonRenderer.DrawButton(graphics, bounds, !Enabled ? VisualStyles.PushButtonState.Disabled
+                    : isSelected ? VisualStyles.PushButtonState.Pressed
+                    : isHot ? VisualStyles.PushButtonState.Hot
+                    : VisualStyles.PushButtonState.Normal);
+            }
+            else if (isSelected || Appearance == TabAppearance.Buttons)
+            {
+                ControlPaint.DrawButton(graphics, bounds, isSelected ? ButtonState.Pushed : ButtonState.Normal);
+            }
+
+            return;
+        }
+
+        // Everything is painted as at the top and then turned to its side.
+        Size size = ClientSize;
+        Rectangle top = Alignment switch
+        {
+            TabAlignment.Bottom => new(bounds.X, 0, bounds.Width, bounds.Height),
+            TabAlignment.Left or TabAlignment.Right => new(bounds.Y, 0, bounds.Height, bounds.Width),
+            _ => bounds,
+        };
+        top = isSelected
+            ? Rectangle.FromLTRB(Math.Max(0, top.Left - 2), 0, top.Right + 2, top.Bottom + 1)
+            : Rectangle.FromLTRB(top.Left, 2, top.Right, top.Bottom);
+
+        GraphicsState state = graphics.Save();
+        try
+        {
+            using Matrix side = Alignment switch
+            {
+                TabAlignment.Bottom => new(1, 0, 0, -1, 0, size.Height),
+                TabAlignment.Left => new(0, 1, 1, 0, 0, 0),
+                TabAlignment.Right => new(0, 1, -1, 0, size.Width, 0),
+                _ => new(),
+            };
+            graphics.MultiplyTransform(side);
+            if (Application.RenderWithVisualStyles)
+            {
+                TabRenderer.DrawTabItem(graphics, top, !Enabled ? VisualStyles.TabItemState.Disabled
+                    : isSelected ? VisualStyles.TabItemState.Selected
+                    : isHot ? VisualStyles.TabItemState.Hot
+                    : VisualStyles.TabItemState.Normal);
+            }
+            else
+            {
+                using SolidBrush brush = new(SystemColors.Control);
+                graphics.FillRectangle(brush, top);
+                ControlPaint.DrawBorder3D(graphics, top, Border3DStyle.RaisedInner, Border3DSide.Left | Border3DSide.Top | Border3DSide.Right);
+            }
+        }
+        finally
+        {
+            graphics.Restore(state);
+        }
+    }
+
+    internal override bool ProcessPortableMouseDownDefault(MouseEventArgs e, in PortablePointerDispatchContext context)
+    {
+        if (e.Button == MouseButtons.Left && Enabled && GetPortableTabAt(e.Location) is >= 0 and int index)
+        {
+            SelectedIndex = index;
+        }
+
+        return context.IsCurrent;
+    }
+
+    internal override bool ProcessPortableMouseMoveDefault(MouseEventArgs e, in PortablePointerDispatchContext context)
+    {
+        SetPortableHotTab(GetPortableTabAt(e.Location));
+        return context.IsCurrent;
+    }
+
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        SetPortableHotTab(-1);
+        base.OnMouseLeave(e);
+    }
+
+    private void SetPortableHotTab(int index)
+    {
+        if (index != _portableHotTab)
+        {
+            _portableHotTab = index;
+            Invalidate();
+        }
+    }
+
+    internal override void ProcessPortableDefaultKeyMessage(ref Message message)
+    {
+        if (!Enabled || message.MsgInternal != PInvokeCore.WM_KEYDOWN || TabCount == 0)
+        {
+            return;
+        }
+
+        int index = (Keys)(int)message.WParamInternal switch
+        {
+            Keys.Left or Keys.Up => Math.Max(0, SelectedIndex - 1),
+            Keys.Right or Keys.Down => Math.Min(TabCount - 1, SelectedIndex + 1),
+            Keys.Home => 0,
+            Keys.End => TabCount - 1,
+            _ => SelectedIndex,
+        };
+        if (index != SelectedIndex)
+        {
+            SelectedIndex = index;
+        }
     }
 }
 #endif

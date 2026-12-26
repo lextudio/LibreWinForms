@@ -1251,6 +1251,10 @@ public partial class TabControl : Control
         return (keyData & Keys.KeyCode) switch
         {
             Keys.PageUp or Keys.PageDown or Keys.Home or Keys.End => true,
+#if LIBREWINFORMS_PORTABLE
+            // The native tab control answers WM_GETDLGCODE with DLGC_WANTARROWS.
+            Keys.Left or Keys.Right or Keys.Up or Keys.Down => true,
+#endif
             _ => base.IsInputKey(keyData),
         };
     }

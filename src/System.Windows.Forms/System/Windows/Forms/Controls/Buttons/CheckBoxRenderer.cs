@@ -243,7 +243,7 @@ public static class CheckBoxRenderer
 
 #if LIBREWINFORMS_PORTABLE
         InitializeRenderer((int)state);
-        return t_visualStyleRenderer.GetPartSize(deviceContext, ThemeSizeType.Draw);
+        return VisualStyleRenderer.ScalePortableGlyph(t_visualStyleRenderer.GetPartSize(deviceContext, ThemeSizeType.Draw), hwnd);
 #else
         using DeviceContextHdcScope hdc = deviceContext.ToHdcScope();
         return GetGlyphSize(hdc, state, hwnd);

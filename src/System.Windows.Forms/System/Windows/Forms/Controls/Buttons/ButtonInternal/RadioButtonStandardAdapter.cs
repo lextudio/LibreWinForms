@@ -66,7 +66,8 @@ internal class RadioButtonStandardAdapter : RadioButtonBaseAdapter
 #if LIBREWINFORMS_PORTABLE
             layout.CheckSize = RadioButtonRenderer.GetGlyphSize(
                 e.GraphicsInternal,
-                RadioButtonRenderer.ConvertFromButtonState(GetState(), b.MouseIsOver)).Width;
+                RadioButtonRenderer.ConvertFromButtonState(GetState(), b.MouseIsOver),
+                b.HWNDInternal).Width;
 #else
             using var screen = GdiCache.GetScreenHdc();
             layout.CheckSize = RadioButtonRenderer.GetGlyphSize(

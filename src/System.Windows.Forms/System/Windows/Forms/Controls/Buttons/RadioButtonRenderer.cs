@@ -74,7 +74,7 @@ public static class RadioButtonRenderer
             InitializeRenderer((int)state);
             glyphBounds = new Rectangle(
                 glyphLocation,
-                t_visualStyleRenderer.GetPartSize(graphics, ThemeSizeType.Draw));
+                GetGlyphSize(graphics, state, hwnd));
             t_visualStyleRenderer.DrawBackground(graphics, glyphBounds);
 #else
             using DeviceContextHdcScope hdc = graphics.ToHdcScope();
@@ -271,18 +271,25 @@ public static class RadioButtonRenderer
     public static Size GetGlyphSize(Graphics g, RadioButtonState state)
     {
 #if LIBREWINFORMS_PORTABLE
-        if (RenderWithVisualStyles)
-        {
-            InitializeRenderer((int)state);
-            return t_visualStyleRenderer.GetPartSize(g, ThemeSizeType.Draw);
-        }
-
-        return new Size(13, 13);
+        return GetGlyphSize(g, state, HWND.Null);
 #else
         using DeviceContextHdcScope hdc = g.ToHdcScope();
         return GetGlyphSize(hdc, state, HWND.Null);
 #endif
     }
+
+#if LIBREWINFORMS_PORTABLE
+    internal static Size GetGlyphSize(Graphics g, RadioButtonState state, HWND hwnd)
+    {
+        if (!RenderWithVisualStyles)
+        {
+            return new Size(13, 13);
+        }
+
+        InitializeRenderer((int)state);
+        return VisualStyleRenderer.ScalePortableGlyph(t_visualStyleRenderer.GetPartSize(g, ThemeSizeType.Draw), hwnd);
+    }
+#endif
 
     internal static Size GetGlyphSize(HDC hdc, RadioButtonState state, HWND hwnd)
     {

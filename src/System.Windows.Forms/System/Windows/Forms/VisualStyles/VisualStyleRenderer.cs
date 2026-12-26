@@ -91,6 +91,12 @@ public sealed class VisualStyleRenderer : IHandle<HTHEME>
         }
     }
 
+#if LIBREWINFORMS_PORTABLE
+    // Windows answers for the resolution of the window; the portable parts have their size at 96 dpi.
+    internal static Size ScalePortableGlyph(Size size, HWND hwnd)
+        => !hwnd.IsNull && Control.FromHandle(hwnd) is { } control ? control.LogicalToDeviceUnits(size) : size;
+#endif
+
     /// <summary>
     ///  Returns true if the element is defined by the current visual style, else false.
     ///  Note:

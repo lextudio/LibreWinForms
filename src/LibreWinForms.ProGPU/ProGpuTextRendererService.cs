@@ -390,6 +390,14 @@ public sealed class ProGpuTextRendererService : ILibreTextRendererService, ILibr
         if (format.HasFlag(LibreTextFormat.RightToLeft))
         {
             stringFormat.FormatFlags |= StringFormatFlags.DirectionRightToLeft;
+
+            // Near and far follow the reading direction, the left and right of the flags do not.
+            stringFormat.Alignment = stringFormat.Alignment switch
+            {
+                StringAlignment.Near => StringAlignment.Far,
+                StringAlignment.Far => StringAlignment.Near,
+                var center => center,
+            };
         }
 
         stringFormat.Trimming = format switch
