@@ -366,7 +366,7 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
                 CanClose: request.CanClose);
             ILibreWindow window = _window = service._windows.Create(options, this);
             Vector4 background = Session.Theme.Window;
-            (window as SilkLibreWindow)?.UseDialogFrame(dark: background.X + background.Y + background.Z < 1.5f);
+            (window as IDialogFrameWindow)?.UseDialogFrame(dark: background.X + background.Y + background.Z < 1.5f);
             // Each call can bring input that ends the dialog.
             if (Session.IsOpen) window.Show();
             if (Session.IsOpen) service._painting.InvalidateAll(window.Handle);
@@ -596,4 +596,14 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
 
         public object? GetData(string format, bool autoConvert) => Contains(format, autoConvert) ? text : null;
     }
+}
+
+/// <summary>A window that can have the frame of a dialog.</summary>
+internal interface IDialogFrameWindow
+{
+    /// <summary>
+    ///  Gives the window the frame of a dialog: a title bar that is light or dark as its contents, and on Windows the
+    ///  usual close button. Call it before the window is shown.
+    /// </summary>
+    void UseDialogFrame(bool dark);
 }

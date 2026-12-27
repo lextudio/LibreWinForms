@@ -280,7 +280,7 @@ public sealed class SilkWindowService : ILibreWindowService, ILibreExternalWindo
         => !owner.IsNull && owner.Kind == LibreHandleKind.Window;
 }
 
-internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, ILibreModalWindow, IProGpuLoopParticipant, INativePopupAdmissionHost, INativeCharacterTarget, IProGpuDragInputWindow, INativePointerTarget
+internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, ILibreModalWindow, IProGpuLoopParticipant, INativePopupAdmissionHost, INativeCharacterTarget, IProGpuDragInputWindow, INativePointerTarget, IDialogFrameWindow
 {
     private readonly SilkWindowService _service;
     private readonly ProGpuDispatcher _dispatcher;
@@ -467,13 +467,9 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
 
     internal NativeWindowHandle NativeHandle => _controller.Handle;
 
-    /// <summary>
-    ///  Gives the window the frame of a dialog: a title bar that is light or dark as its contents, and on Windows the
-    ///  usual close button. A window outside the taskbar is a tool window there, with a small title bar and close button;
-    ///  its owner keeps a dialog out of the taskbar as well, and one without an owner is in it, as a message box of
-    ///  Windows is. Call it before the window is shown.
-    /// </summary>
-    internal void UseDialogFrame(bool dark)
+    // A window outside the taskbar is a tool window on Windows, with a small title bar and close button. The owner
+    // keeps a dialog out of the taskbar as well, and one without an owner is in it, as a message box of Windows is.
+    public void UseDialogFrame(bool dark)
     {
         VerifyAccess();
         _controller.SetTheme(dark ? NativeWindowTheme.Dark : NativeWindowTheme.Light);
