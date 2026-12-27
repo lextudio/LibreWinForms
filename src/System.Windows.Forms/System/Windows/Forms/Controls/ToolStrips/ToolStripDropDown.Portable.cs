@@ -11,7 +11,7 @@ namespace System.Windows.Forms;
 public partial class ToolStripDropDown
 {
     private ToolStripDropDown? _portableActivationRoot;
-    private Form? _portableActivationOwner;
+    private Control? _portableActivationOwner;
     private List<ToolStrip>? _portableActivationMenus;
     private List<ToolStripDropDown>? _portableActivationMembers;
     private int _portableOpeningDepth;
@@ -23,8 +23,11 @@ public partial class ToolStripDropDown
     {
         if (!TopLevel)
             return;
-        Form owner = root._portableActivationOwner
+        Control owner = root._portableActivationOwner
             ?? throw new InvalidOperationException("A top-level dropdown requires a native Form owner.");
+        // A menu can be shared by a form and a hosted tree, whose windows are of different kinds.
+        if (IsHandleCreated && !ReferenceEquals(PortablePopupHost, owner.PortableHost))
+            RecreateHandle();
         _ = Handle;
         SetPortablePopupOwner(owner);
         if (ReferenceEquals(root, this) && root._portableActivationMembers is { } members)
@@ -73,19 +76,37 @@ public partial class ToolStripDropDown
             // Like the native foreground snapshot, retain ownership before
             // Opening callbacks can activate another window. A source owner
             // takes precedence over the currently active, unrelated Form.
-            Form? owner = SourceControlInternal?.FindForm() ?? OwnerToolStrip?.FindForm();
+            Control? owner = GetPortableMenuOwner(SourceControlInternal) ?? GetPortableMenuOwner(OwnerToolStrip);
             if (owner is null && SourceControlInternal is null && OwnerToolStrip is null)
-                owner = Form.ActiveForm;
+                owner = (Control?)Form.ActiveForm ?? PortableInputHostRoot;
             // Another program can be the active one, for example when a timer opens the menu.
             owner ??= Application.OpenForms.Cast<Form>().LastOrDefault(form => form is { TopLevel: true, Visible: true, IsHandleCreated: true });
-            if (root._portableActivationOwner is Form previousOwner)
-                previousOwner.Deactivate -= root.OnPortableOwnerDeactivated;
+            root.DetachPortableActivationOwner();
             root._portableActivationOwner = owner;
-            if (owner is Form activationOwner)
+            if (owner is { PortableHost: not null })
+                owner.PortableHostDeactivated += root.OnPortableOwnerDeactivated;
+            else if (owner is Form activationOwner)
                 activationOwner.Deactivate += root.OnPortableOwnerDeactivated;
         }
 
         return root;
+    }
+
+    private void DetachPortableActivationOwner()
+    {
+        if (_portableActivationOwner is Form form)
+            form.Deactivate -= OnPortableOwnerDeactivated;
+        if (_portableActivationOwner is { } owner)
+            owner.PortableHostDeactivated -= OnPortableOwnerDeactivated;
+        _portableActivationOwner = null;
+    }
+
+    /// <summary>The host of the tree this menu belongs to; <see langword="null"/> for a menu of a form.</summary>
+    internal ILibreControlHost? GetPortableMenuHost()
+    {
+        ToolStripDropDown first = GetFirstDropDown();
+        return (first._portableActivationRoot?._portableActivationOwner
+            ?? GetPortableMenuOwner(first.SourceControlInternal) ?? GetPortableMenuOwner(first.OwnerToolStrip))?.PortableHost;
     }
 
     private void OnPortableOwnerDeactivated(object? sender, EventArgs e)
@@ -131,9 +152,7 @@ public partial class ToolStripDropDown
         if (root is not null && (root._portableActivationMembers is not { Count: > 0 }
             || (disposing && ReferenceEquals(root, this))))
         {
-            if (root._portableActivationOwner is Form owner)
-                owner.Deactivate -= root.OnPortableOwnerDeactivated;
-            root._portableActivationOwner = null;
+            root.DetachPortableActivationOwner();
             if (root._portableActivationMembers is { } members)
             {
                 foreach (ToolStripDropDown member in members)

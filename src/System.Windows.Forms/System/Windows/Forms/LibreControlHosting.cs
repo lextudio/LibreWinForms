@@ -7,6 +7,23 @@ using LibreWinForms.Platform;
 
 namespace System.Windows.Forms;
 
+/// <summary>What a hosted control tree needs of the window it is in. All places are in the pixels of the tree.</summary>
+public interface ILibreControlHost
+{
+    /// <summary>The place of the tree's origin on the screen.</summary>
+    LibrePoint ScreenOrigin { get; }
+
+    /// <summary>The part of the screen a menu at <paramref name="bounds"/> has to stay in; empty when that is not known.</summary>
+    LibreRectangle GetWorkArea(LibreRectangle bounds);
+
+    /// <summary>
+    /// Creates the window of a menu. The host paints <paramref name="popup"/> with <see cref="LibreControlHosting.Paint"/>,
+    /// is told of changes by <see cref="LibreControlHosting.SetInvalidated"/>, and sends input to <paramref name="events"/>.
+    /// The window must not take the keyboard focus.
+    /// </summary>
+    ILibreWindow CreatePopup(Control popup, in LibreWindowCreateOptions options, ILibreWindowEvents events);
+}
+
 /// <summary>
 /// Lets another UI framework host a LibreWinForms control tree that has no window of its own: the host
 /// draws the tree into its own surface and forwards input to it. The WPF <c>WindowsFormsHost</c> is the
@@ -36,6 +53,26 @@ public static class LibreControlHosting
     {
         ArgumentNullException.ThrowIfNull(root);
         return root.DispatchPortableInput(inputEvent);
+    }
+
+    /// <summary>
+    /// Tells the tree rooted at <paramref name="root"/> where it is on the screen and gives it windows for its menus.
+    /// <see langword="null"/> takes the host away again and closes the menus that are open.
+    /// </summary>
+    public static void SetHost(Control root, ILibreControlHost? host)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        root.SetPortableHost(host);
+    }
+
+    /// <summary>
+    /// Closes the menus of the tree rooted at <paramref name="root"/>, as when a form is left: the host's window was left, or
+    /// something else in it was clicked.
+    /// </summary>
+    public static void CloseMenus(Control root)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        root.NotifyPortableHostDeactivated();
     }
 
     /// <summary>

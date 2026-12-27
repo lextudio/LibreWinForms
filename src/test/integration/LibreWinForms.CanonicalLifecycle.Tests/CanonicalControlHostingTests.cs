@@ -90,4 +90,93 @@ public partial class CanonicalLifecycleTests
             return used;
         }
     }
+
+    [Fact]
+    public void ControlHosting_ShowsMenusInWindowsOfTheHost()
+    {
+        UseHeadlessPlatform(autoCloseWindows: false);
+        using ContainerControl root = new() { Size = new Size(200, 200) };
+        using ContextMenuStrip menu = new();
+        using Panel panel = new() { Bounds = new Rectangle(20, 30, 100, 100), ContextMenuStrip = menu };
+        ToolStripMenuItem more = new("More");
+        ToolStripMenuItem child = new("Child");
+        int clicks = 0;
+        child.Click += (_, _) => clicks++;
+        more.DropDownItems.Add(child);
+        menu.Items.Add("Open");
+        menu.Items.Add(more);
+        root.Controls.Add(panel);
+        root.CreateControl();
+        TestControlHost host = new();
+        LibreControlHosting.SetHost(root, host);
+        Send(LibreInputEventKind.FocusGained);
+        panel.PointToScreen(Point.Empty).Should().Be(new Point(1020, 530));
+
+        RightClick();
+        menu.Visible.Should().BeTrue();
+        menu.SourceControl.Should().BeSameAs(panel);
+        menu.Location.Should().Be(new Point(1030, 540));
+        host.Popups.Should().Equal(menu);
+
+        // The keyboard stays with the host, which hands every key to the menu.
+        Key(LibreKey.Down);
+        Key(LibreKey.Down);
+        more.Selected.Should().BeTrue();
+        Key(LibreKey.Right);
+        more.DropDown.Visible.Should().BeTrue();
+        host.Popups.Should().Equal(menu, more.DropDown);
+        more.DropDown.Right.Should().BeLessThanOrEqualTo(host.GetWorkArea(default).Width);
+        Key(LibreKey.Enter);
+        clicks.Should().Be(1);
+        menu.Visible.Should().BeFalse();
+
+        RightClick();
+        Send(LibreInputEventKind.PointerDown, new LibrePoint(150, 150), LibrePointerButton.Primary);
+        menu.Visible.Should().BeFalse("something else in the tree was clicked");
+        Send(LibreInputEventKind.PointerUp, new LibrePoint(150, 150), LibrePointerButton.Primary);
+
+        RightClick();
+        LibreControlHosting.CloseMenus(root);
+        menu.Visible.Should().BeFalse("the window of the host was left");
+
+        // The same menu over a form is in a window of the platform again.
+        int lent = host.Popups.Count;
+        using Form form = new() { ShowIcon = false };
+        form.Show();
+        menu.Show(form, Point.Empty);
+        menu.Visible.Should().BeTrue();
+        host.Popups.Should().HaveCount(lent);
+        menu.Close();
+
+        void RightClick()
+        {
+            Send(LibreInputEventKind.PointerDown, new LibrePoint(30, 40), LibrePointerButton.Secondary);
+            Send(LibreInputEventKind.PointerUp, new LibrePoint(30, 40), LibrePointerButton.Secondary);
+        }
+
+        void Key(LibreKey key)
+        {
+            LibreControlHosting.DispatchInput(root, new(LibreInputEventKind.KeyDown, 0, default, key, null, default, default, default))
+                .Should().BeTrue(key.ToString());
+            LibreControlHosting.DispatchInput(root, new(LibreInputEventKind.KeyUp, 0, default, key, null, default, default, default));
+        }
+
+        void Send(LibreInputEventKind kind, LibrePoint position = default, LibrePointerButton button = default)
+            => LibreControlHosting.DispatchInput(root, new(kind, 0, default, default, null, position, default, button));
+    }
+
+    private sealed class TestControlHost : ILibreControlHost
+    {
+        internal List<Control> Popups { get; } = [];
+
+        public LibrePoint ScreenOrigin => new(1000, 500);
+
+        public LibreRectangle GetWorkArea(LibreRectangle bounds) => new(0, 0, 1150, 900);
+
+        public ILibreWindow CreatePopup(Control popup, in LibreWindowCreateOptions options, ILibreWindowEvents events)
+        {
+            Popups.Add(popup);
+            return LibrePlatform.Current.Windows.Create(options, events);
+        }
+    }
 }

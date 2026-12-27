@@ -1143,7 +1143,8 @@ public unsafe partial class NativeWindow : MarshalByRefObject, IWin32Window, IHa
 
     internal void InvalidatePortable(LibreRectangle? dirtyRectangle)
     {
-        if (_portableWindow is null)
+        // The window of a menu that a host lends has no painting service either.
+        if (_portableWindow is null || PortablePopupHost is not null)
         {
             PortableHostInvalidated?.Invoke();
             return;
@@ -1177,7 +1178,7 @@ public unsafe partial class NativeWindow : MarshalByRefObject, IWin32Window, IHa
 
     internal void PresentPortable()
     {
-        if (_portableWindow is not null)
+        if (_portableWindow is not null && PortablePopupHost is null)
         {
             LibrePlatform.Current.Painting.Present(_portableHandle);
         }
@@ -1260,7 +1261,7 @@ public unsafe partial class NativeWindow : MarshalByRefObject, IWin32Window, IHa
         failure?.Throw();
     }
 
-    private ILibreWindow CreatePortableWindow(LibrePlatformServices services, LibreWindowCreateOptions options)
+    private ILibreWindow CreatePortableWindow(LibrePlatformServices services, LibreWindowCreateOptions options, ToolStripDropDown? menu = null)
     {
         PortableWindowEvents events = new(this);
         _portableWindowEvents = events;
@@ -1268,7 +1269,8 @@ public unsafe partial class NativeWindow : MarshalByRefObject, IWin32Window, IHa
         {
             // Some providers report initial bounds/state synchronously from
             // Create, before the returned window or its handle is published.
-            ILibreWindow window = services.Windows.Create(options, events);
+            ILibreWindow window = menu is not null && PortablePopupHost is { } host
+                ? host.CreatePopup(menu, options, events) : services.Windows.Create(options, events);
             if (!ReferenceEquals(_portableWindowEvents, events))
             {
                 window.Dispose();

@@ -14,6 +14,26 @@ public unsafe partial class NativeWindow
     private int _portableOwnerTransitionDepth;
     private bool _portablePopupClosing;
 
+    /// <summary>The host that lent the window of this menu, else <see langword="null"/>.</summary>
+    internal ILibreControlHost? PortablePopupHost { get; private set; }
+
+    // The host places its window itself and closes it with its own. Only the life of the hosted tree is followed here.
+    internal void SetPortablePopupHostOwner(Control owner)
+    {
+        if (_portablePopupClosing || _portableWindow is null
+            || owner.IsDisposed || owner.Disposing || !owner.IsHandleCreated || !owner.Visible
+            || FromHandle(owner.Handle) is not NativeWindow root || root._portableOwnerTransitionDepth != 0)
+        {
+            throw new InvalidOperationException("A dropdown requires a live, visible hosted control.");
+        }
+
+        if (ReferenceEquals(_portablePopupOwner, root))
+            return;
+        DetachPortablePopupOwner();
+        _portablePopupOwner = root;
+        (root._portableOwnedPopups ??= []).Add(this);
+    }
+
     private void CreatePortablePopupWindow(
         LibrePlatformServices services, CreateParams parameters, ToolStripDropDown dropDown)
     {
@@ -24,6 +44,7 @@ public unsafe partial class NativeWindow
             ? ScaleHelper.GetPortableMonitor(bounds).DpiScale : ScaleHelper.InitialSystemDpi / 96d;
         // Source dropdown bounds are already arranged in the active coordinate
         // mode. Do not apply Form's initial autoscaling to them a second time.
+        PortablePopupHost = dropDown.GetPortableMenuHost();
         _portableWindow = CreatePortableWindow(services, new LibreWindowCreateOptions(
             parameters.Caption ?? string.Empty, bounds,
             LibreWindowOptions.Popup | LibreWindowOptions.ToolWindow
@@ -33,7 +54,7 @@ public unsafe partial class NativeWindow
             MinimumSize: default, MaximumSize: default, CanClose: false)
         {
             ScaleOnDpiChange = ScaleHelper.IsThreadPerMonitorV2Aware
-        });
+        }, dropDown);
         _portableHandle = _portableWindow.Handle;
         _portableCoordinateMode = _portableWindow.CoordinateMode;
         _portablePresentationScale = _portableWindow.DpiScale;

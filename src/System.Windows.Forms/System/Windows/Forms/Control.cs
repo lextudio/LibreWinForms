@@ -11696,8 +11696,15 @@ public unsafe partial class Control :
     internal void SetPortableWindowTopMost(bool topMost)
         => _window.SetPortableTopMost(topMost);
 
-    internal void SetPortablePopupOwner(Form owner)
-        => _window.SetPortablePopupOwner(owner);
+    internal void SetPortablePopupOwner(Control owner)
+    {
+        if (owner.PortableHost is not null)
+            _window.SetPortablePopupHostOwner(owner);
+        else
+            _window.SetPortablePopupOwner((Form)owner);
+    }
+
+    internal ILibreControlHost? PortablePopupHost => _window.PortablePopupHost;
 
     internal void SetPortableWindowOpacity(double opacity)
         => _window.SetPortableOpacity(opacity);

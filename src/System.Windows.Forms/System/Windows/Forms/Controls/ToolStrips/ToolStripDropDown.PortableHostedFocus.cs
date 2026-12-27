@@ -8,7 +8,7 @@ public partial class ToolStripDropDown
 {
     private PortableHostedFocus? _portableHostedFocus;
 
-    internal Form? PortableHostedFocusOwner => _portableHostedFocus is { IsLive: true } focus ? focus.Owner : null;
+    internal Control? PortableHostedFocusOwner => _portableHostedFocus is { IsLive: true } focus ? focus.Owner : null;
     internal Control? PortableHostedFocusRestoreTarget => _portableHostedFocus?.RestoreTarget;
 
     internal Control GetPortableHostedKeyboardTarget()
@@ -67,12 +67,12 @@ public partial class ToolStripDropDown
         return false;
     }
 
-    private sealed class PortableHostedFocus(ToolStripDropDown menu, Form owner, Control target, Control? restoreTarget)
+    private sealed class PortableHostedFocus(ToolStripDropDown menu, Control owner, Control target, Control? restoreTarget)
     {
         private readonly nint _menuHandle = menu.Handle;
         private readonly nint _ownerHandle = owner.Handle;
         private readonly List<Control> _controls = CaptureFocusPath(menu, target);
-        internal Form Owner { get; } = owner;
+        internal Control Owner { get; } = owner;
         internal Control Target { get; } = target;
         internal Control? RestoreTarget { get; } = restoreTarget;
         internal bool IsLive => menu is { IsDisposed: false, Disposing: false, Visible: true, IsHandleCreated: true }

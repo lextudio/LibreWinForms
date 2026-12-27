@@ -312,7 +312,7 @@ public partial class Form : ContainerControl
 #endif
 
 #if LIBREWINFORMS_PORTABLE
-    internal bool IsPortableActivationOwner => ReferenceEquals(s_portableActiveForm, this);
+    internal override bool IsPortableActivationOwner => ReferenceEquals(s_portableActiveForm, this);
 
     internal void UpdatePortableActivation(bool focused)
     {

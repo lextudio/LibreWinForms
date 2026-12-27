@@ -334,6 +334,13 @@ public abstract class ToolStripDropDownItem : ToolStripItem
 
         Point itemScreenLocation = TranslatePoint(Point.Empty, ToolStripPointType.ToolStripItemCoords, ToolStripPointType.ScreenCoords);
         dropDownBounds.Location = new Point(itemScreenLocation.X + offset.X, itemScreenLocation.Y + offset.Y);
+#if LIBREWINFORMS_PORTABLE
+        if (DropDown.GetPortableMenuHost() is { } host)
+        {
+            return Control.ConstrainToPortableHost(host, dropDownBounds);
+        }
+
+#endif
         dropDownBounds = WindowsFormsUtils.ConstrainToScreenWorkingAreaBounds(dropDownBounds);
         return dropDownBounds;
     }

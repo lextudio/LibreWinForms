@@ -1176,6 +1176,13 @@ public unsafe partial class Control
             y = checked(y + current._y + insets.Top);
         }
 
+        if (GetPortableTopLevelControl()._portableHost is { } host)
+        {
+            LibrePoint origin = host.ScreenOrigin;
+            x = checked(x + origin.X);
+            y = checked(y + origin.Y);
+        }
+
         return new Point(x, y);
     }
 

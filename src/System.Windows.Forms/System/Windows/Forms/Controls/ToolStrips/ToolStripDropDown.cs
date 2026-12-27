@@ -549,6 +549,13 @@ public partial class ToolStripDropDown : ToolStrip
     {
         get
         {
+#if LIBREWINFORMS_PORTABLE
+            if (GetPortableMenuHost()?.GetWorkArea(new(Left, Top, Width, Height)) is { Width: > 0, Height: > 0 } area)
+            {
+                return new Size(area.Width, area.Height) - Padding.Size;
+            }
+
+#endif
             return Screen.GetWorkingArea(Bounds).Size - Padding.Size;
         }
     }
@@ -1016,6 +1023,13 @@ public partial class ToolStripDropDown : ToolStrip
                 : suggestedBounds.Location;
 
             Rectangle suggestedScreenBounds = new(screenPoint, suggestedBounds.Size);
+#if LIBREWINFORMS_PORTABLE
+            if (GetPortableMenuHost() is { } host)
+            {
+                return ConstrainToPortableHost(host, suggestedScreenBounds);
+            }
+
+#endif
             dropDownBounds = WorkingAreaConstrained
                 ? WindowsFormsUtils.ConstrainToScreenWorkingAreaBounds(suggestedScreenBounds)
                 : WindowsFormsUtils.ConstrainToScreenBounds(suggestedScreenBounds);
@@ -1064,6 +1078,13 @@ public partial class ToolStripDropDown : ToolStrip
         }
 
         dropDownBounds.Location = new Point(start.X + offset.X, start.Y + offset.Y);
+#if LIBREWINFORMS_PORTABLE
+        if (GetPortableMenuHost() is { } host)
+        {
+            return ConstrainToPortableHost(host, dropDownBounds);
+        }
+
+#endif
         if (WorkingAreaConstrained)
         {
             dropDownBounds = WindowsFormsUtils.ConstrainToScreenWorkingAreaBounds(dropDownBounds);
