@@ -63,7 +63,7 @@ public abstract partial class TextBoxBase
     // explicit WM_SYSCHAR still takes the canonical mnemonic path first.
     protected override bool IsInputChar(char charCode) => true;
 
-    internal override void ProcessPortableTranslatedKey(ref Message message)
+    internal override bool ProcessPortableTranslatedKey(ref Message message)
     {
         if (message.MsgInternal == PInvokeCore.WM_KEYDOWN
             && (Keys)(int)message.WParamInternal == Keys.Back
@@ -75,14 +75,17 @@ public abstract partial class TextBoxBase
             // then discard a duplicate host TextInput for this same key.
             ProcessPortableCharacter('\b');
             SuppressPortableKeyPress();
+            return true;
         }
+
+        return false;
     }
 
-    internal override void ProcessPortableDefaultKeyMessage(ref Message message)
+    internal override bool ProcessPortableDefaultKeyMessage(ref Message message)
     {
         if (ReadOnly)
         {
-            return;
+            return false;
         }
 
         if (message.MsgInternal == PInvokeCore.WM_CHAR)
@@ -101,7 +104,7 @@ public abstract partial class TextBoxBase
                 ReplacePortableSelection(GetPortableInputText(character), userInput: true, modified: true, PortableEditKind.Typing);
             }
 
-            return;
+            return true;
         }
 
         if (message.MsgInternal == PInvokeCore.WM_KEYDOWN && ModifierKeys == Keys.None)
@@ -111,8 +114,11 @@ public abstract partial class TextBoxBase
             {
                 DeletePortableSelection(backwards: false);
                 SuppressPortableKeyPress();
+                return true;
             }
         }
+
+        return false;
     }
 
     internal virtual string GetPortableInputText(char character) => character.ToString();

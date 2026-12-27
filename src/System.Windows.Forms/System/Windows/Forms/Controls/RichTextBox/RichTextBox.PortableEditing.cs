@@ -538,7 +538,7 @@ public partial class RichTextBox
         return base.IsInputKey(keyData);
     }
 
-    internal override void ProcessPortableTranslatedKey(ref Message message)
+    internal override bool ProcessPortableTranslatedKey(ref Message message)
     {
         if (message.MsgInternal == PInvokeCore.WM_KEYDOWN
             && (Keys)(int)message.WParamInternal == Keys.Return
@@ -548,65 +548,67 @@ public partial class RichTextBox
         {
             ProcessPortableCharacter('\r');
             SuppressPortableKeyPress();
-            return;
+            return true;
         }
 
-        base.ProcessPortableTranslatedKey(ref message);
+        return base.ProcessPortableTranslatedKey(ref message);
     }
 
-    internal override void ProcessPortableDefaultKeyMessage(ref Message message)
+    internal override bool ProcessPortableDefaultKeyMessage(ref Message message)
     {
         if (_portableDocument is null)
         {
-            return;
+            return false;
         }
 
         if (message.MsgInternal == PInvokeCore.WM_CHAR)
         {
             InsertPortableCharacter((char)(int)message.WParamInternal);
-            return;
+            return true;
         }
 
         if (message.MsgInternal != PInvokeCore.WM_KEYDOWN)
         {
-            return;
+            return false;
         }
 
         Keys keyData = (Keys)(int)message.WParamInternal | ModifierKeys;
         if (MovePortableCaret(keyData))
         {
-            return;
+            return true;
         }
 
         switch (keyData)
         {
             case Keys.Control | Keys.A:
                 SelectAll();
-                break;
+                return true;
             case Keys.Control | Keys.Y:
                 Redo();
-                break;
+                return true;
             case Keys.Delete:
             case Keys.Control | Keys.Delete:
                 DeletePortableText(backwards: false, word: keyData != Keys.Delete);
                 SuppressPortableKeyPress();
-                break;
+                return true;
             case Keys.Control | Keys.Back:
                 DeletePortableText(backwards: true, word: true);
                 SuppressPortableKeyPress();
-                break;
+                return true;
             case Keys.Control | Keys.L when !ReadOnly:
                 ApplyPortableParagraphFormat(new() { Alignment = LibreRichTextAlignment.Left });
-                break;
+                return true;
             case Keys.Control | Keys.R when !ReadOnly:
                 ApplyPortableParagraphFormat(new() { Alignment = LibreRichTextAlignment.Right });
-                break;
+                return true;
             case Keys.Control | Keys.E when !ReadOnly:
                 ApplyPortableParagraphFormat(new() { Alignment = LibreRichTextAlignment.Center });
-                break;
+                return true;
             case Keys.Control | Keys.J when !ReadOnly:
                 ApplyPortableParagraphFormat(new() { Alignment = LibreRichTextAlignment.Justify });
-                break;
+                return true;
+            default:
+                return false;
         }
     }
 

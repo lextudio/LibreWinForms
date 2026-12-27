@@ -595,56 +595,58 @@ public partial class DateTimePicker : IPortableMessageTarget
         });
     }
 
-    internal override void ProcessPortableDefaultKeyMessage(ref Message message)
+    internal override bool ProcessPortableDefaultKeyMessage(ref Message message)
     {
         if (!Enabled)
         {
-            return;
+            return false;
         }
 
         if (message.MsgInternal == PInvokeCore.WM_CHAR)
         {
             TypePortable((char)(nuint)message.WParamInternal);
-            return;
+            return true;
         }
 
         if (message.MsgInternal != PInvokeCore.WM_KEYDOWN && message.MsgInternal != PInvokeCore.WM_SYSKEYDOWN)
         {
-            return;
+            return false;
         }
 
         Keys key = (Keys)(int)message.WParamInternal;
         if (key == Keys.F4 || ((ModifierKeys & Keys.Alt) != 0 && key is Keys.Down or Keys.Up))
         {
             TogglePortableCalendar();
-            return;
+            return true;
         }
 
         if ((ModifierKeys & Keys.Alt) != 0)
         {
-            return;
+            return false;
         }
 
         switch (key)
         {
             case Keys.Left:
                 MovePortablePart(-1);
-                break;
+                return true;
             case Keys.Right:
                 MovePortablePart(1);
-                break;
+                return true;
             case Keys.Up or Keys.Add:
                 SpinPortable(1);
-                break;
+                return true;
             case Keys.Down or Keys.Subtract:
                 SpinPortable(-1);
-                break;
+                return true;
             case Keys.Home:
                 SetPortableLimit(last: false);
-                break;
+                return true;
             case Keys.End:
                 SetPortableLimit(last: true);
-                break;
+                return true;
+            default:
+                return false;
         }
     }
 

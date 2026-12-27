@@ -54,7 +54,8 @@ public unsafe partial class Control
     private uint _portableCanceledTextInputVersion;
     private LibreCursorShape? _portableAppliedCursorShape;
 
-    internal void DispatchPortableInput(in LibreInputEvent inputEvent)
+    /// <returns>For a key: whether a control used it. <see langword="true"/> for all other input.</returns>
+    internal bool DispatchPortableInput(in LibreInputEvent inputEvent)
     {
         Control root = GetPortableTopLevelControl();
         if (inputEvent.Kind == LibreInputEventKind.PointerScroll)
@@ -75,7 +76,7 @@ public unsafe partial class Control
             if (ReferenceEquals(s_portableHoverRoot, root))
                 s_portableHoverRoot = null;
             root.RetirePortableHover();
-            return;
+            return true;
         }
 
         if (inputEvent.Kind == LibreInputEventKind.PointerCancel)
@@ -83,7 +84,7 @@ public unsafe partial class Control
             root.CancelPortablePointerInput(out Exception? failure);
             if (failure is not null)
                 ExceptionDispatchInfo.Capture(failure).Throw();
-            return;
+            return true;
         }
 
         if (inputEvent.Kind == LibreInputEventKind.FocusGained)
@@ -117,7 +118,7 @@ public unsafe partial class Control
 
             if (failure is not null)
                 ExceptionDispatchInfo.Capture(failure).Throw();
-            return;
+            return true;
         }
 
         s_portablePointerRoot = root;
@@ -133,20 +134,18 @@ public unsafe partial class Control
                 root._portableSuppressKeyPress = false;
                 bool firstKeyDown = s_portableKeysDown?.Contains(ToKeys(inputEvent.Key)) != true;
                 SetPortableKeyState(inputEvent.Key, isDown: true);
-                root.DispatchPortableKey(inputEvent.Key, PInvokeCore.WM_KEYDOWN, firstKeyDown);
-                break;
+                return root.DispatchPortableKey(inputEvent.Key, PInvokeCore.WM_KEYDOWN, firstKeyDown);
             case LibreInputEventKind.KeyUp:
                 SetPortableKeyState(inputEvent.Key, isDown: false);
                 try
                 {
-                    root.DispatchPortableKey(inputEvent.Key, PInvokeCore.WM_KEYUP);
+                    return root.DispatchPortableKey(inputEvent.Key, PInvokeCore.WM_KEYUP);
                 }
                 finally
                 {
                     root._portableSuppressKeyPress = false;
                 }
 
-                break;
             case LibreInputEventKind.TextInput:
                 root.DispatchPortableText(inputEvent.Text);
                 break;
@@ -161,6 +160,8 @@ public unsafe partial class Control
                 root.DispatchPortablePointer(inputEvent);
                 break;
         }
+
+        return true;
     }
 
     private static void SetPortableKeyState(LibreKey key, bool isDown)
@@ -408,12 +409,12 @@ public unsafe partial class Control
         }
     }
 
-    private void DispatchPortableKey(LibreKey key, uint messageId, bool firstKeyDown = false)
+    private bool DispatchPortableKey(LibreKey key, uint messageId, bool firstKeyDown = false)
     {
         Keys keyCode = ToKeys(key);
         if (keyCode == Keys.None)
         {
-            return;
+            return false;
         }
 
         Control target = _portableFocusedControl ?? this;
@@ -425,7 +426,7 @@ public unsafe partial class Control
         // must not recreate that recipient for the later release/repeat event.
         if (IsDisposed || Disposing || !IsHandleCreated
             || target.IsDisposed || target.Disposing || !target.IsHandleCreated)
-            return;
+            return false;
         Message message = Message.Create(target.Handle, (int)messageId, (nint)(int)keyCode, 0);
         uint inputVersion = _portableMenuInputVersion;
         uint focusVersion = _portableWindowFocusVersion;
@@ -449,7 +450,15 @@ public unsafe partial class Control
             else
                 menuRelease?.Process();
         }
+
+        return handled || target.IsDisposed || IsPortableNavigationKey(keyCode) && target.IsInputKey(keyCode | ModifierKeys);
     }
+
+    // A control that asks for one of these keys keeps it, even when it does not say that it used it (an arrow at the end of
+    // its text). The host would move the focus or close its dialog with it.
+    private static bool IsPortableNavigationKey(Keys key)
+        => key is Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Home or Keys.End or Keys.PageUp or Keys.PageDown
+            or Keys.Enter or Keys.Escape;
 
     private bool DispatchPortableKeyboardMessage(Control target, ref Message message)
     {
@@ -545,19 +554,23 @@ public unsafe partial class Control
         bool handled = ProcessKeyMessage(ref message);
         if (!IsDisposed)
         {
-            ProcessPortableTranslatedKey(ref message);
+            bool translated = ProcessPortableTranslatedKey(ref message);
             if (!handled && !IsDisposed)
             {
-                ProcessPortableDefaultKeyMessage(ref message);
+                handled = ProcessPortableDefaultKeyMessage(ref message);
             }
+
+            handled |= translated;
         }
 
         return handled || IsDisposed || Disposing;
     }
 
-    internal virtual void ProcessPortableTranslatedKey(ref Message message) { }
+    /// <returns>Whether the control used the key.</returns>
+    internal virtual bool ProcessPortableTranslatedKey(ref Message message) => false;
 
-    internal virtual void ProcessPortableDefaultKeyMessage(ref Message message) { }
+    /// <returns>Whether the control used the key.</returns>
+    internal virtual bool ProcessPortableDefaultKeyMessage(ref Message message) => false;
 
     internal bool IsPortableKeyPressSuppressed
         => GetPortableFocusRoot()._portableSuppressKeyPress;

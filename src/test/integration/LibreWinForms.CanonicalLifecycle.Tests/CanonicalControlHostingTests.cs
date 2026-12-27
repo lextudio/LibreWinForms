@@ -4,6 +4,7 @@
 using System.Drawing;
 using System.Windows.Forms;
 using FluentAssertions;
+using LibreWinForms.Platform;
 using Xunit;
 
 namespace LibreWinForms.CanonicalLifecycle.Tests;
@@ -44,6 +45,49 @@ public partial class CanonicalLifecycleTests
             calls = 0;
             change();
             calls.Should().BePositive(what);
+        }
+    }
+
+    [Fact]
+    public void ControlHosting_TellsTheHostWhichKeysAControlUsed()
+    {
+        UseHeadlessPlatform(autoCloseWindows: false);
+        using ContainerControl root = new() { Size = new Size(200, 200) };
+        using TextBox text = new() { Text = "ab", Bounds = new Rectangle(0, 0, 100, 20) };
+        using ListBox list = new() { Bounds = new Rectangle(0, 30, 100, 60) };
+        using Button button = new() { Bounds = new Rectangle(0, 100, 100, 20) };
+        list.Items.AddRange("one", "two");
+        root.Controls.AddRange(text, list, button);
+        root.CreateControl();
+        LibreControlHosting.DispatchInput(root, new(LibreInputEventKind.FocusGained, 0, default, default, null, default, default, default));
+
+        text.Focus();
+        Uses(LibreKey.Home).Should().BeTrue();
+        Uses(LibreKey.Home).Should().BeTrue("it asks for this key, also at the start of the text");
+        Uses(LibreKey.A, LibreInputModifiers.Control).Should().BeTrue();
+        text.SelectionLength.Should().Be(2);
+        Uses(LibreKey.O, LibreInputModifiers.Control).Should().BeFalse();
+        Uses(LibreKey.F5).Should().BeFalse();
+        Uses(LibreKey.Escape).Should().BeFalse();
+        Uses(LibreKey.Enter).Should().BeFalse();
+        text.Multiline = true;
+        Uses(LibreKey.Enter).Should().BeTrue();
+
+        list.Focus();
+        Uses(LibreKey.Down).Should().BeTrue();
+        list.SelectedIndex.Should().Be(0);
+        Uses(LibreKey.O, LibreInputModifiers.Control).Should().BeFalse();
+
+        button.Focus();
+        button.KeyDown += (_, e) => e.Handled = e.KeyCode == Keys.Escape;
+        Uses(LibreKey.Escape).Should().BeTrue();
+        Uses(LibreKey.F5).Should().BeFalse();
+
+        bool Uses(LibreKey key, LibreInputModifiers modifiers = default)
+        {
+            bool used = LibreControlHosting.DispatchInput(root, new(LibreInputEventKind.KeyDown, 0, modifiers, key, null, default, default, default));
+            LibreControlHosting.DispatchInput(root, new(LibreInputEventKind.KeyUp, 0, modifiers, key, null, default, default, default));
+            return used;
         }
     }
 }

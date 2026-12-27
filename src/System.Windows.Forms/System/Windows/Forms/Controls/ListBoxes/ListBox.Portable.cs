@@ -475,19 +475,19 @@ public partial class ListBox
                 || ((_multiColumn || _horizontalScrollbar) && (keyData & Keys.KeyCode) is Keys.Left or Keys.Right)))
             || base.IsInputKey(keyData);
 
-    internal override void ProcessPortableDefaultKeyMessage(ref Message message)
+    internal override bool ProcessPortableDefaultKeyMessage(ref Message message)
     {
         Keys modifiers = ModifierKeys;
         if (message.MsgInternal != PInvokeCore.WM_KEYDOWN || !Enabled || Items.Count == 0
             || (modifiers != Keys.None && (_selectionMode != SelectionMode.MultiExtended || (modifiers & Keys.Alt) != 0)))
-            return;
+            return false;
 
         PortableListLayout layout = GetPortableListLayout();
         Keys key = (Keys)(int)message.WParamInternal;
         if (!_multiColumn && _horizontalScrollbar && key is Keys.Left or Keys.Right)
         {
             SetPortableLeft(GetPortableLeft(layout) + (key == Keys.Left ? -1 : 1) * Math.Max(1, FontHeight / 2));
-            return;
+            return true;
         }
 
         int current = _selectionMode == SelectionMode.One ? SelectedIndex : FocusedIndex;
@@ -495,7 +495,7 @@ public partial class ListBox
         {
             SelectPortableByUser(current, toggle: _selectionMode == SelectionMode.MultiSimple || (modifiers & Keys.Control) != 0,
                 extend: (modifiers & Keys.Shift) != 0);
-            return;
+            return true;
         }
 
         int page = Math.Max(1, layout.RowsPerColumn > 0
@@ -513,7 +513,7 @@ public partial class ListBox
             _ => null
         };
         if (next is not { } index)
-            return;
+            return false;
 
         index = Math.Clamp(index, 0, Items.Count - 1);
         // ProcessKeyMessage already offered the original key to managed events,
@@ -525,6 +525,7 @@ public partial class ListBox
             SelectPortableByUser(index, toggle: false, extend: (modifiers & Keys.Shift) != 0);
         else
             MovePortableCaret(index);
+        return true;
     }
 
     /// <summary>How many rows are visible from the top, or at the end when the list pages up.</summary>

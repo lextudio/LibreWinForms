@@ -703,14 +703,15 @@ public partial class ListView
         /// <summary>
         ///  The default processing of a key, after the KeyDown event.
         /// </summary>
-        internal void KeyDown(Keys key)
+        /// <returns>Whether the list used the key.</returns>
+        internal bool KeyDown(Keys key)
         {
             StopEditTimer();
             NMLVKEYDOWN notification = new() { wVKey = (ushort)key };
             Notify(PInvoke.LVN_KEYDOWN, ref notification);
             if (_owner.IsDisposed || Count == 0)
             {
-                return;
+                return _owner.IsDisposed;
             }
 
             EnsureLayout();
@@ -722,13 +723,14 @@ public partial class ListView
                     if (_focused >= 0 && _selectedCount > 0)
                     {
                         Notify(PInvoke.LVN_ITEMACTIVATE);
+                        return true;
                     }
 
-                    return;
+                    return false;
                 case Keys.Space:
                     if (_focused < 0)
                     {
-                        return;
+                        return false;
                     }
 
                     if (control && _owner.MultiSelect)
@@ -744,16 +746,16 @@ public partial class ListView
                         SelectOnly(_focused);
                     }
 
-                    return;
+                    return true;
                 case Keys.Left or Keys.Right when _owner.View == View.Details:
                     ScrollBy(key == Keys.Left ? -ScrollStep.Width : ScrollStep.Width, 0);
-                    return;
+                    return true;
             }
 
             int target = GetNavigationTarget(key);
             if (target < 0)
             {
-                return;
+                return false;
             }
 
             if (shift && _owner.MultiSelect)
@@ -770,6 +772,7 @@ public partial class ListView
             }
 
             EnsureVisible(target);
+            return true;
         }
 
         private int GetNavigationTarget(Keys key)

@@ -28,10 +28,14 @@ public static class LibreControlHosting
     /// Delivers a normalized input event to the tree rooted at <paramref name="root"/>. Positions are in the
     /// root's own coordinates.
     /// </summary>
-    public static void DispatchInput(Control root, in LibreInputEvent inputEvent)
+    /// <returns>
+    /// For a key: whether a control used it; the host keeps the others for its own shortcuts. <see langword="true"/> for all
+    /// other input.
+    /// </returns>
+    public static bool DispatchInput(Control root, in LibreInputEvent inputEvent)
     {
         ArgumentNullException.ThrowIfNull(root);
-        root.DispatchPortableInput(inputEvent);
+        return root.DispatchPortableInput(inputEvent);
     }
 
     /// <summary>

@@ -8,7 +8,7 @@ public partial class TextBox
 {
     private protected override bool SupportsPortableTextUndo => true;
 
-    internal override void ProcessPortableTranslatedKey(ref Message message)
+    internal override bool ProcessPortableTranslatedKey(ref Message message)
     {
         if (message.MsgInternal == PInvokeCore.WM_KEYDOWN
             && (Keys)(int)message.WParamInternal == Keys.Return
@@ -21,23 +21,23 @@ public partial class TextBox
             // for this key cycle, as the existing Backspace translation does.
             ProcessPortableCharacter('\r');
             SuppressPortableKeyPress();
-            return;
+            return true;
         }
 
-        base.ProcessPortableTranslatedKey(ref message);
+        return base.ProcessPortableTranslatedKey(ref message);
     }
 
-    internal override void ProcessPortableDefaultKeyMessage(ref Message message)
+    internal override bool ProcessPortableDefaultKeyMessage(ref Message message)
     {
         if (message.MsgInternal == PInvokeCore.WM_KEYDOWN
             && (TryMovePortableTextBoundary((Keys)(int)message.WParamInternal | ModifierKeys)
                 || TryMovePortableLayoutCaret((Keys)(int)message.WParamInternal | ModifierKeys)
                 || TryMovePortableRowCaret((Keys)(int)message.WParamInternal | ModifierKeys)))
         {
-            return;
+            return true;
         }
 
-        base.ProcessPortableDefaultKeyMessage(ref message);
+        return base.ProcessPortableDefaultKeyMessage(ref message);
     }
 
     internal override string GetPortableClipboardText(string text)

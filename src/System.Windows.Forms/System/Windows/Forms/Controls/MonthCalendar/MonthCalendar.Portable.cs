@@ -1137,11 +1137,11 @@ public partial class MonthCalendar : IPortableMessageTarget
         base.OnLostFocus(e);
     }
 
-    internal override void ProcessPortableDefaultKeyMessage(ref Message message)
+    internal override bool ProcessPortableDefaultKeyMessage(ref Message message)
     {
         if (!Enabled || message.MsgInternal != PInvokeCore.WM_KEYDOWN)
         {
-            return;
+            return false;
         }
 
         Keys key = (Keys)(int)message.WParamInternal;
@@ -1150,13 +1150,13 @@ public partial class MonthCalendar : IPortableMessageTarget
         if (control && key is Keys.Up or Keys.Down)
         {
             ZoomPortable(key == Keys.Up ? 1 : -1);
-            return;
+            return true;
         }
 
         if (key == Keys.Enter && !IsPortableMonthView)
         {
             ZoomPortable(-1);
-            return;
+            return true;
         }
 
         int right = IsMirrored ? -1 : 1;
@@ -1178,7 +1178,10 @@ public partial class MonthCalendar : IPortableMessageTarget
         {
             bool extend = IsPortableMonthView && (ModifierKeys & Keys.Shift) != 0;
             SelectPortable(extend ? _portableAnchor : focus, focus);
+            return true;
         }
+
+        return false;
 
         DateTime Move(int cells) => IsPortableMonthView ? date.AddDays(cells) : AddPortableMonths(date, cells * PortableCellMonths);
 

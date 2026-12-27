@@ -238,11 +238,11 @@ public partial class TrackBar : IPortableMessageTarget
     /// <summary>The default action of the page buttons.</summary>
     internal void PagePortable(bool first) => MovePortable(first ? -(long)_largeChange : _largeChange);
 
-    internal override void ProcessPortableDefaultKeyMessage(ref Message message)
+    internal override bool ProcessPortableDefaultKeyMessage(ref Message message)
     {
         if (!Enabled || message.MsgInternal != PInvokeCore.WM_KEYDOWN)
         {
-            return;
+            return false;
         }
 
         // The arrows left and right follow the screen, also in a mirrored control.
@@ -251,28 +251,30 @@ public partial class TrackBar : IPortableMessageTarget
         {
             case Keys.Left:
                 MovePortable(-right);
-                break;
+                return true;
             case Keys.Right:
                 MovePortable(right);
-                break;
+                return true;
             case Keys.Up:
                 MovePortable(-_smallChange);
-                break;
+                return true;
             case Keys.Down:
                 MovePortable(_smallChange);
-                break;
+                return true;
             case Keys.PageUp:
                 MovePortable(-_largeChange);
-                break;
+                return true;
             case Keys.PageDown:
                 MovePortable(_largeChange);
-                break;
+                return true;
             case Keys.Home:
                 ScrollPortable(IsPortablePositionReflected ? _maximum : _minimum);
-                break;
+                return true;
             case Keys.End:
                 ScrollPortable(IsPortablePositionReflected ? _minimum : _maximum);
-                break;
+                return true;
+            default:
+                return false;
         }
     }
 

@@ -226,21 +226,24 @@ public partial class ListView : IPortableMessageTarget
     // characters through WM_GETDLGCODE.
     protected override bool IsInputChar(char charCode) => charCode != '\t' || base.IsInputChar(charCode);
 
-    internal override void ProcessPortableDefaultKeyMessage(ref Message message)
+    internal override bool ProcessPortableDefaultKeyMessage(ref Message message)
     {
         if (!Enabled)
         {
-            return;
+            return false;
         }
 
         if (message.MsgInternal == PInvokeCore.WM_KEYDOWN)
         {
-            PortableList.KeyDown((Keys)(int)message.WParamInternal);
+            return PortableList.KeyDown((Keys)(int)message.WParamInternal);
         }
         else if (message.MsgInternal == PInvokeCore.WM_CHAR)
         {
             PortableList.Character((char)(nint)message.WParam);
+            return true;
         }
+
+        return false;
     }
 
     protected override void OnMouseWheel(MouseEventArgs e)

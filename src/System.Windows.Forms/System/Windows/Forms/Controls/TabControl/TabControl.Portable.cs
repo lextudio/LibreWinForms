@@ -330,25 +330,32 @@ public partial class TabControl
         }
     }
 
-    internal override void ProcessPortableDefaultKeyMessage(ref Message message)
+    internal override bool ProcessPortableDefaultKeyMessage(ref Message message)
     {
         if (!Enabled || message.MsgInternal != PInvokeCore.WM_KEYDOWN || TabCount == 0)
         {
-            return;
+            return false;
         }
 
-        int index = (Keys)(int)message.WParamInternal switch
+        int? next = (Keys)(int)message.WParamInternal switch
         {
             Keys.Left or Keys.Up => Math.Max(0, SelectedIndex - 1),
             Keys.Right or Keys.Down => Math.Min(TabCount - 1, SelectedIndex + 1),
             Keys.Home => 0,
             Keys.End => TabCount - 1,
-            _ => SelectedIndex,
+            _ => null,
         };
+        if (next is not { } index)
+        {
+            return false;
+        }
+
         if (index != SelectedIndex)
         {
             SelectedIndex = index;
         }
+
+        return true;
     }
 }
 #endif
