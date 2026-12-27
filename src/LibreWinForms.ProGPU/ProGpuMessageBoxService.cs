@@ -365,6 +365,8 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
                 MaximumSize: size,
                 CanClose: request.CanClose);
             ILibreWindow window = _window = service._windows.Create(options, this);
+            Vector4 background = Session.Theme.Window;
+            (window as SilkLibreWindow)?.UseDialogFrame(dark: background.X + background.Y + background.Z < 1.5f);
             // Each call can bring input that ends the dialog.
             if (Session.IsOpen) window.Show();
             if (Session.IsOpen) service._painting.InvalidateAll(window.Handle);

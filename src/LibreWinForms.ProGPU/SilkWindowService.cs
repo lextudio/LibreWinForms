@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using LeXtudio.UI.Hosting;
 using LibreWinForms.Platform;
 using ProGPU.Backend;
@@ -279,7 +280,7 @@ public sealed class SilkWindowService : ILibreWindowService, ILibreExternalWindo
         => !owner.IsNull && owner.Kind == LibreHandleKind.Window;
 }
 
-internal sealed class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, ILibreModalWindow, IProGpuLoopParticipant, INativePopupAdmissionHost, INativeCharacterTarget, IProGpuDragInputWindow, INativePointerTarget
+internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, ILibreModalWindow, IProGpuLoopParticipant, INativePopupAdmissionHost, INativeCharacterTarget, IProGpuDragInputWindow, INativePointerTarget
 {
     private readonly SilkWindowService _service;
     private readonly ProGpuDispatcher _dispatcher;
@@ -465,6 +466,38 @@ internal sealed class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, IL
     public LibreHandle Handle { get; }
 
     internal NativeWindowHandle NativeHandle => _controller.Handle;
+
+    /// <summary>
+    ///  Gives the window the frame of a dialog: a title bar that is light or dark as its contents, and on Windows the
+    ///  usual close button. A window outside the taskbar is a tool window there, with a small title bar and close button;
+    ///  its owner keeps a dialog out of the taskbar as well, and one without an owner is in it, as a message box of
+    ///  Windows is. Call it before the window is shown.
+    /// </summary>
+    internal void UseDialogFrame(bool dark)
+    {
+        VerifyAccess();
+        _controller.SetTheme(dark ? NativeWindowTheme.Dark : NativeWindowTheme.Light);
+        if (OperatingSystem.IsWindows() && _window.Native?.Win32 is { } win32)
+        {
+            const int ExtendedStyle = -20;
+            const nint DialogModalFrame = 0x1; // No icon in the title bar, as in the message box of Windows.
+            const nint ToolWindow = 0x80;
+            nint style = GetWindowLongPtr(win32.Hwnd, ExtendedStyle);
+            SetWindowLongPtr(win32.Hwnd, ExtendedStyle, (style & ~ToolWindow) | DialogModalFrame);
+            // SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED: the system reads the style again.
+            SetWindowPos(win32.Hwnd, 0, 0, 0, 0, 0, 0x37);
+        }
+    }
+
+    [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    private static partial nint GetWindowLongPtr(nint window, int index);
+
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+    private static partial nint SetWindowLongPtr(nint window, int index, nint value);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
 
     internal ProGpuDispatcher Dispatcher => _dispatcher;
 
