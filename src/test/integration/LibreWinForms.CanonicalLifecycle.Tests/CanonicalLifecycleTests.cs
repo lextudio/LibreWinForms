@@ -2192,7 +2192,9 @@ public partial class CanonicalLifecycleTests
             position: new LibrePoint(numeric.Left + 10, numeric.Top + 8),
             button: LibrePointerButton.Primary);
 
-        observed.Should().Be(new Point(10, 8));
+        // The client area begins inside the window border, which the control has without visual styles only.
+        Size border = Application.RenderWithVisualStyles ? Size.Empty : SystemInformation.Border3DSize;
+        observed.Should().Be(new Point(10, 8) - border);
         clickCount.Should().Be(1);
         mouseClickCount.Should().Be(1);
     }

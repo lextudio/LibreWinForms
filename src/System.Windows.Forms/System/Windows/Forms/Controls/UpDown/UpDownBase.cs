@@ -241,6 +241,12 @@ public abstract partial class UpDownBase : ContainerControl
         }
     }
 
+#if LIBREWINFORMS_PORTABLE
+    // The same condition as in CreateParams: with visual styles OnPaint draws the frame inside the client area.
+    internal override BorderStyle PortableWindowBorder
+        => Application.RenderWithVisualStyles ? BorderStyle.None : _borderStyle;
+#endif
+
     /// <summary>
     ///  Deriving classes can override this to configure a default size for their control.
     ///  This is more efficient than setting the size in the control's constructor.

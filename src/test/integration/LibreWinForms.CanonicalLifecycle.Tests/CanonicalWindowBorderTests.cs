@@ -101,6 +101,90 @@ public partial class CanonicalLifecycleTests
         }
     }
 
+    [Theory]
+    [InlineData(BorderStyle.None, LeftRightAlignment.Right, RightToLeft.No)]
+    [InlineData(BorderStyle.FixedSingle, LeftRightAlignment.Right, RightToLeft.No)]
+    [InlineData(BorderStyle.Fixed3D, LeftRightAlignment.Right, RightToLeft.No)]
+    [InlineData(BorderStyle.Fixed3D, LeftRightAlignment.Left, RightToLeft.No)]
+    [InlineData(BorderStyle.Fixed3D, LeftRightAlignment.Right, RightToLeft.Yes)]
+    public void UpDownHasAWindowBorderWithoutVisualStyles(BorderStyle style, LeftRightAlignment align, RightToLeft rtl)
+    {
+        UseHeadlessPlatform(autoCloseWindows: false);
+        System.Windows.Forms.VisualStyles.VisualStyleState before = Application.VisualStyleState;
+        Application.VisualStyleState = System.Windows.Forms.VisualStyles.VisualStyleState.NoneEnabled;
+        try
+        {
+            Size border = style switch
+            {
+                BorderStyle.FixedSingle => SystemInformation.BorderSize,
+                BorderStyle.Fixed3D => SystemInformation.Border3DSize,
+                _ => Size.Empty,
+            };
+            foreach (UpDownBase box in new UpDownBase[] { new NumericUpDown(), new DomainUpDown() })
+            {
+                using (box)
+                {
+                    box.Width = 100;
+                    box.BorderStyle = style;
+                    box.UpDownAlign = align;
+                    box.RightToLeft = rtl;
+                    ForceBorderHandle(box);
+                    Assert.Equal(box.PreferredHeight, box.Height);
+                    Assert.Equal(box.Size - border - border, box.ClientSize);
+                    Rectangle edit = box.Controls[1].Bounds, buttons = box.Controls[0].Bounds;
+                    Assert.True(box.ClientRectangle.Contains(edit), $"{edit} in {box.ClientRectangle}");
+                    Assert.True(box.ClientRectangle.Contains(buttons), $"{buttons} in {box.ClientRectangle}");
+                    Assert.False(edit.IntersectsWith(buttons));
+                    Assert.True(edit.Height >= box.Font.Height, $"{edit.Height} for a font of {box.Font.Height}");
+                    bool buttonsAtTheLeft = (align == LeftRightAlignment.Left) != (rtl == RightToLeft.Yes);
+                    Assert.Equal(buttonsAtTheLeft, buttons.X < edit.X);
+
+                    using Bitmap bitmap = DrawBordered(box);
+                    int middle = box.Height / 2, right = box.Width - 1, bottom = box.Height - 1;
+                    if (style == BorderStyle.FixedSingle)
+                    {
+                        int frame = PortableSystemColor.Resolve(SystemColors.WindowFrame).ToArgb();
+                        Assert.All(new[] { (0, middle), (50, 0), (right, middle), (50, bottom) },
+                            p => Assert.Equal(frame, bitmap.GetPixel(p.Item1, p.Item2).ToArgb()));
+                    }
+                    else if (style == BorderStyle.Fixed3D)
+                    {
+                        int dark = PortableSystemColor.Resolve(SystemColors.ControlDark).ToArgb();
+                        int light = PortableSystemColor.Resolve(SystemColors.ControlLightLight).ToArgb();
+                        Assert.Equal(dark, bitmap.GetPixel(0, middle).ToArgb());
+                        Assert.Equal(dark, bitmap.GetPixel(50, 0).ToArgb());
+                        Assert.Equal(light, bitmap.GetPixel(right, middle).ToArgb());
+                        Assert.Equal(light, bitmap.GetPixel(50, bottom).ToArgb());
+                    }
+                }
+            }
+        }
+        finally
+        {
+            Application.VisualStyleState = before;
+        }
+    }
+
+    [Fact]
+    public void UpDownDrawsItsOwnFrameWithVisualStyles()
+    {
+        UseHeadlessPlatform(autoCloseWindows: false);
+        System.Windows.Forms.VisualStyles.VisualStyleState before = Application.VisualStyleState;
+        Application.EnableVisualStyles();
+        Application.VisualStyleState = System.Windows.Forms.VisualStyles.VisualStyleState.ClientAndNonClientAreasEnabled;
+        try
+        {
+            Assert.True(Application.RenderWithVisualStyles);
+            using NumericUpDown box = new() { Width = 100 };
+            ForceBorderHandle(box);
+            Assert.Equal(box.Size, box.ClientSize);
+        }
+        finally
+        {
+            Application.VisualStyleState = before;
+        }
+    }
+
     // Any other clip needs a mask, whose shaders took more than ten seconds in the first frame on Windows without a GPU.
     [Theory]
     [InlineData(BorderStyle.FixedSingle)]
@@ -116,6 +200,7 @@ public partial class CanonicalLifecycleTests
             new TextBox { BorderStyle = style, Multiline = true },
             new MaskedTextBox { BorderStyle = style },
             new TreeView { BorderStyle = style },
+            new NumericUpDown { BorderStyle = style },
         })
         {
             using (control)
