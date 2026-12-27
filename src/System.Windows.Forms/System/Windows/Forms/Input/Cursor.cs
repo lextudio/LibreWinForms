@@ -214,10 +214,7 @@ public sealed class Cursor : IDisposable, ISerializable, IHandle<HICON>, IHandle
         set
         {
 #if LIBREWINFORMS_PORTABLE
-            if (!value.IsEmpty)
-            {
-                throw new PlatformNotSupportedException("Cursor confinement requires a platform cursor-clipping service.");
-            }
+            // No platform here confines the cursor. Callers keep it near their control while a button is down, and work without it.
 #else
             if (value.IsEmpty)
             {
