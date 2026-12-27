@@ -130,7 +130,8 @@ internal static partial class LocalAppContextSwitches
 
             if (switchName == ServicePointManagerCheckCrlSwitchName)
             {
-                return true;
+                // The browser checks certificates itself; HttpClientHandler throws there when asked to do it.
+                return !OperatingSystem.IsBrowser();
             }
         }
 
