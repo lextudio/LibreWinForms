@@ -438,6 +438,10 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
             _controller.SetCanMaximize(_canMaximize);
             ApplyNativeOption(() => _controller.SetOpacity(_opacity), "opacity");
             _controller.SetShowInTaskbar(_showInTaskbar);
+#pragma warning disable SYSLIB5002 // Application.SetColorMode switches the system colors; the title bar goes with them.
+            if (!_usesOwnedCocoaPopup && System.Drawing.SystemColors.UseAlternativeColorSet)
+                _controller.SetTheme(NativeWindowTheme.Dark);
+#pragma warning restore SYSLIB5002
             _reportedDpiScale = DpiScale;
             _reportedFramebufferScale = FramebufferScale;
             ApplySizeConstraints();

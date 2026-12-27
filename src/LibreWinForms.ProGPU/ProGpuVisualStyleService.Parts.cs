@@ -26,14 +26,76 @@ public sealed partial class ProGpuVisualStyleService
         Right,
     }
 
-    private static readonly Color s_line = Color.FromArgb(112, 112, 112);
-    private static readonly Color s_lightLine = Color.FromArgb(191, 191, 191);
-    private static readonly Color s_accent = Color.FromArgb(0, 120, 215);
-    private static readonly Color s_accentDark = Color.FromArgb(0, 84, 153);
-    private static readonly Color s_glyph = Color.FromArgb(51, 51, 51);
-    private static readonly Color s_disabledGlyph = Color.FromArgb(160, 160, 160);
-    private static readonly Color s_face = Color.FromArgb(250, 250, 250);
-    private static readonly Color s_control = Color.FromArgb(240, 240, 240);
+    /// <summary>The colors of one color mode. The dark ones go with those that SystemColors has in dark mode.</summary>
+    private sealed record Palette
+    {
+        internal Color Line { get; init; } = Color.FromArgb(112, 112, 112);
+        internal Color LightLine { get; init; } = Color.FromArgb(191, 191, 191);
+        internal Color Accent { get; init; } = Color.FromArgb(0, 120, 215);
+        internal Color PressedLine { get; init; } = Color.FromArgb(0, 84, 153);
+        internal Color Glyph { get; init; } = Color.FromArgb(51, 51, 51);
+        internal Color DisabledGlyph { get; init; } = Color.FromArgb(160, 160, 160);
+        internal Color Text { get; init; } = Color.Black;
+        internal Color DisabledText { get; init; } = Color.FromArgb(109, 109, 109);
+        internal Color Face { get; init; } = Color.FromArgb(250, 250, 250);
+        internal Color HotFace { get; init; } = Color.FromArgb(229, 241, 251);
+        internal Color PressedFace { get; init; } = Color.FromArgb(204, 228, 247);
+        internal Color Control { get; init; } = Color.FromArgb(240, 240, 240);
+        internal Color Box { get; init; } = Color.White;
+        internal Color Page { get; init; } = Color.FromArgb(250, 250, 250);
+        internal Color Tab { get; init; } = Color.FromArgb(240, 240, 240);
+        internal Color Header { get; init; } = Color.White;
+        internal Color HotHeader { get; init; } = Color.FromArgb(217, 235, 249);
+        internal Color PressedHeader { get; init; } = Color.FromArgb(188, 220, 244);
+        internal Color HeaderLine { get; init; } = Color.FromArgb(229, 229, 229);
+        internal Color Track { get; init; } = Color.FromArgb(240, 240, 240);
+        internal Color TrackEdge { get; init; } = Color.White;
+        internal Color ProgressTrack { get; init; } = Color.FromArgb(230, 230, 230);
+        internal Color StatusLine { get; init; } = Color.FromArgb(215, 215, 215);
+        internal Color HotItem { get; init; } = Color.FromArgb(229, 243, 255);
+        internal Color SelectedItem { get; init; } = Color.FromArgb(204, 232, 255);
+        internal Color UnfocusedItem { get; init; } = Color.FromArgb(217, 217, 217);
+        internal Color ItemLine { get; init; } = Color.FromArgb(153, 209, 255);
+    }
+
+    private static readonly Palette s_light = new();
+    private static readonly Palette s_dark = new()
+    {
+        Line = Color.FromArgb(155, 155, 155),
+        LightLine = Color.FromArgb(100, 100, 100),
+        Accent = Color.FromArgb(76, 194, 255),
+        PressedLine = Color.FromArgb(153, 216, 255),
+        Glyph = Color.FromArgb(240, 240, 240),
+        DisabledGlyph = Color.FromArgb(120, 120, 120),
+        Text = Color.FromArgb(240, 240, 240),
+        DisabledText = Color.FromArgb(150, 150, 150),
+        Face = Color.FromArgb(51, 51, 51),
+        HotFace = Color.FromArgb(69, 69, 69),
+        PressedFace = Color.FromArgb(85, 85, 85),
+        Control = Color.FromArgb(32, 32, 32),
+        Box = Color.FromArgb(50, 50, 50),
+        Page = Color.FromArgb(32, 32, 32),
+        Tab = Color.FromArgb(51, 51, 51),
+        Header = Color.FromArgb(50, 50, 50),
+        HotHeader = Color.FromArgb(69, 69, 69),
+        PressedHeader = Color.FromArgb(85, 85, 85),
+        HeaderLine = Color.FromArgb(100, 100, 100),
+        Track = Color.FromArgb(43, 43, 43),
+        TrackEdge = Color.FromArgb(55, 55, 55),
+        ProgressTrack = Color.FromArgb(60, 60, 60),
+        StatusLine = Color.FromArgb(60, 60, 60),
+        HotItem = Color.FromArgb(55, 65, 75),
+        SelectedItem = Color.FromArgb(38, 79, 120),
+        UnfocusedItem = Color.FromArgb(70, 70, 70),
+        ItemLine = Color.FromArgb(90, 140, 190),
+    };
+
+    // Application.SetColorMode switches the system colors.
+#pragma warning disable SYSLIB5002
+    private static bool IsDark => SystemColors.UseAlternativeColorSet;
+#pragma warning restore SYSLIB5002
+
+    private static Palette Colors => IsDark ? s_dark : s_light;
 
     /// <summary>What a state number means for this part; the numbers differ from part to part.</summary>
     private static PartState GetPartState(string className, int part, int state)
@@ -59,21 +121,21 @@ public sealed partial class ProGpuVisualStyleService
 
     private static Color FaceOf(PartState state) => state switch
     {
-        PartState.Hot => Color.FromArgb(229, 241, 251),
-        PartState.Pressed => Color.FromArgb(204, 228, 247),
-        PartState.Disabled => s_control,
-        _ => s_face,
+        PartState.Hot => Colors.HotFace,
+        PartState.Pressed => Colors.PressedFace,
+        PartState.Disabled => Colors.Control,
+        _ => Colors.Face,
     };
 
     private static Color LineOf(PartState state) => state switch
     {
-        PartState.Hot or PartState.Focused => s_accent,
-        PartState.Pressed => s_accentDark,
-        PartState.Disabled => s_lightLine,
-        _ => s_line,
+        PartState.Hot or PartState.Focused => Colors.Accent,
+        PartState.Pressed => Colors.PressedLine,
+        PartState.Disabled => Colors.LightLine,
+        _ => Colors.Line,
     };
 
-    private static Color GlyphOf(PartState state) => state == PartState.Disabled ? s_disabledGlyph : s_glyph;
+    private static Color GlyphOf(PartState state) => state == PartState.Disabled ? Colors.DisabledGlyph : Colors.Glyph;
 
     /// <summary>True for the parts that show what is behind them somewhere.</summary>
     private static bool IsTransparent(string className, int part) => className.ToUpperInvariant() switch
@@ -108,7 +170,7 @@ public sealed partial class ProGpuVisualStyleService
                 DrawCheckBox(graphics, bounds, state, isChecked: stateNumber is > 4 and <= 8, isMixed: stateNumber is > 8 and <= 12);
                 break;
             case ("BUTTON", 4):
-                DrawFrame(graphics, bounds, s_lightLine);
+                DrawFrame(graphics, bounds, Colors.LightLine);
                 break;
             case ("SPIN" or "PAGE", >= 1 and <= 4):
                 DrawFace(graphics, bounds, state);
@@ -131,22 +193,22 @@ public sealed partial class ProGpuVisualStyleService
                 break;
             case ("COMBOBOX", 4) or ("EDIT", 1):
                 // Read only is the sixth state of a text box; it is gray like a disabled one.
-                Fill(graphics, bounds, state == PartState.Disabled || stateNumber == 6 ? s_control : Color.White);
-                DrawFrame(graphics, bounds, state == PartState.Pressed ? s_accent : LineOf(state));
+                Fill(graphics, bounds, state == PartState.Disabled || stateNumber == 6 ? Colors.Control : Colors.Box);
+                DrawFrame(graphics, bounds, state == PartState.Pressed ? Colors.Accent : LineOf(state));
                 break;
             case ("TAB", >= 1 and <= 8):
                 DrawTab(graphics, bounds, state);
                 break;
             case ("TAB", 9):
-                Fill(graphics, bounds, s_face);
-                DrawFrame(graphics, bounds, s_lightLine);
+                Fill(graphics, bounds, Colors.Page);
+                DrawFrame(graphics, bounds, Colors.LightLine);
                 break;
             case ("TAB", 10):
-                Fill(graphics, bounds, s_face);
+                Fill(graphics, bounds, Colors.Page);
                 break;
             case ("PROGRESS", 1 or 2):
-                Fill(graphics, bounds, Color.FromArgb(230, 230, 230));
-                DrawFrame(graphics, bounds, s_lightLine);
+                Fill(graphics, bounds, Colors.ProgressTrack);
+                DrawFrame(graphics, bounds, Colors.LightLine);
                 break;
             case ("PROGRESS", 3 or 4):
                 Fill(graphics, bounds, Color.FromArgb(6, 176, 37));
@@ -155,36 +217,36 @@ public sealed partial class ProGpuVisualStyleService
                 DrawThumb(graphics, bounds, part, state);
                 break;
             case ("TRACKBAR", 9 or 10):
-                Fill(graphics, bounds, s_lightLine);
+                Fill(graphics, bounds, Colors.LightLine);
                 break;
             case ("TREEVIEW", 2):
                 DrawExpander(graphics, bounds, isOpen: stateNumber == 2);
                 break;
             case ("EXPLORER::TREEVIEW", 2 or 4):
-                DrawArrow(graphics, bounds, stateNumber == 2 ? Direction.Down : Direction.Right, part == 4 ? s_accent : s_line);
+                DrawArrow(graphics, bounds, stateNumber == 2 ? Direction.Down : Direction.Right, part == 4 ? Colors.Accent : Colors.Line);
                 break;
             case ("TREEVIEW" or "LISTVIEW", 1):
                 DrawItem(graphics, bounds, stateNumber);
                 break;
             case ("HEADER", 4):
-                DrawArrow(graphics, bounds, stateNumber == 2 ? Direction.Down : Direction.Up, s_line);
+                DrawArrow(graphics, bounds, stateNumber == 2 ? Direction.Down : Direction.Up, Colors.Line);
                 break;
             case ("STATUS", 0 or 1 or 2):
-                Fill(graphics, bounds, s_control);
-                Fill(graphics, new Rectangle(bounds.X, bounds.Y, bounds.Width, 1), Color.FromArgb(215, 215, 215));
+                Fill(graphics, bounds, Colors.Control);
+                Fill(graphics, new Rectangle(bounds.X, bounds.Y, bounds.Width, 1), Colors.StatusLine);
                 break;
             case ("STATUS", 3):
                 DrawSizeGrip(graphics, bounds, atLeft: false);
                 break;
             case ("SCROLLBAR", 10):
-                Fill(graphics, bounds, s_control);
+                Fill(graphics, bounds, Colors.Control);
                 DrawSizeGrip(graphics, bounds, atLeft: stateNumber == 2);
                 break;
             case ("REBAR", 1 or 2):
                 DrawGripper(graphics, bounds, vertical: part == 1);
                 break;
             case ("REBAR" or "TOOLBAR", 0):
-                Fill(graphics, bounds, s_control);
+                Fill(graphics, bounds, Colors.Control);
                 break;
             case ("REBAR", 3):
                 break;
@@ -201,10 +263,10 @@ public sealed partial class ProGpuVisualStyleService
 
                 break;
             case ("TOOLBAR", 5): // between buttons side by side
-                Fill(graphics, new Rectangle(bounds.X + (bounds.Width / 2), bounds.Y, Math.Min(1, bounds.Width), bounds.Height), s_lightLine);
+                Fill(graphics, new Rectangle(bounds.X + (bounds.Width / 2), bounds.Y, Math.Min(1, bounds.Width), bounds.Height), Colors.LightLine);
                 break;
             case ("TOOLBAR", 6): // between buttons one below the other
-                Fill(graphics, new Rectangle(bounds.X, bounds.Y + (bounds.Height / 2), bounds.Width, Math.Min(1, bounds.Height)), s_lightLine);
+                Fill(graphics, new Rectangle(bounds.X, bounds.Y + (bounds.Height / 2), bounds.Width, Math.Min(1, bounds.Height)), Colors.LightLine);
                 break;
             default:
                 drawn = false;
@@ -234,9 +296,9 @@ public sealed partial class ProGpuVisualStyleService
 
     private static void DrawCheckBox(Graphics graphics, Rectangle bounds, PartState state, bool isChecked, bool isMixed)
     {
-        Fill(graphics, bounds, state == PartState.Normal ? Color.White : FaceOf(state));
+        Fill(graphics, bounds, state == PartState.Normal ? Colors.Box : FaceOf(state));
         DrawFrame(graphics, bounds, LineOf(state));
-        Color color = state == PartState.Normal ? s_glyph : state == PartState.Disabled ? s_disabledGlyph : LineOf(state);
+        Color color = state == PartState.Normal ? Colors.Glyph : state == PartState.Disabled ? Colors.DisabledGlyph : LineOf(state);
         if (isMixed)
         {
             int inset = Math.Max(2, (int)MathF.Round(Math.Min(bounds.Width, bounds.Height) * 0.23f));
@@ -272,7 +334,7 @@ public sealed partial class ProGpuVisualStyleService
             graphics.FillEllipse(brush, x, y, size, size);
         }
 
-        using (var brush = new SolidBrush(state == PartState.Normal ? Color.White : FaceOf(state)))
+        using (var brush = new SolidBrush(state == PartState.Normal ? Colors.Box : FaceOf(state)))
         {
             graphics.FillEllipse(brush, x + line, y + line, size - (2 * line), size - (2 * line));
         }
@@ -280,7 +342,7 @@ public sealed partial class ProGpuVisualStyleService
         if (isChecked)
         {
             float inset = size * 0.27f;
-            using var brush = new SolidBrush(state == PartState.Normal ? s_glyph : state == PartState.Disabled ? s_disabledGlyph : LineOf(state));
+            using var brush = new SolidBrush(state == PartState.Normal ? Colors.Glyph : state == PartState.Disabled ? Colors.DisabledGlyph : LineOf(state));
             graphics.FillEllipse(brush, x + inset, y + inset, size - (2 * inset), size - (2 * inset));
         }
     }
@@ -291,10 +353,10 @@ public sealed partial class ProGpuVisualStyleService
         Fill(graphics, bounds, state switch
         {
             PartState.Hot => FaceOf(PartState.Hot),
-            PartState.Pressed or PartState.Focused => s_face,
-            _ => s_control,
+            PartState.Pressed or PartState.Focused => Colors.Page,
+            _ => Colors.Tab,
         });
-        using var brush = new SolidBrush(s_lightLine);
+        using var brush = new SolidBrush(Colors.LightLine);
         graphics.FillRectangle(brush, bounds.X, bounds.Y, bounds.Width, 1);
         graphics.FillRectangle(brush, bounds.X, bounds.Y, 1, bounds.Height);
         graphics.FillRectangle(brush, bounds.Right - 1, bounds.Y, 1, bounds.Height);
@@ -330,9 +392,9 @@ public sealed partial class ProGpuVisualStyleService
     {
         Color? fill = state switch
         {
-            2 => Color.FromArgb(229, 243, 255),
-            3 or 6 => Color.FromArgb(204, 232, 255),
-            5 => Color.FromArgb(217, 217, 217),
+            2 => Colors.HotItem,
+            3 or 6 => Colors.SelectedItem,
+            5 => Colors.UnfocusedItem,
             _ => null,
         };
         if (fill is { } color)
@@ -342,7 +404,7 @@ public sealed partial class ProGpuVisualStyleService
 
         if (state == 6)
         {
-            DrawFrame(graphics, bounds, Color.FromArgb(153, 209, 255));
+            DrawFrame(graphics, bounds, Colors.ItemLine);
         }
     }
 
@@ -352,14 +414,14 @@ public sealed partial class ProGpuVisualStyleService
         if (state is 2 or 3 or 5 or 6)
         {
             Fill(graphics, bounds, FaceOf(state is 3 or 6 ? PartState.Pressed : PartState.Hot));
-            DrawFrame(graphics, bounds, s_accent);
+            DrawFrame(graphics, bounds, Colors.Accent);
         }
     }
 
     private static void DrawExpander(Graphics graphics, Rectangle bounds, bool isOpen)
     {
-        Fill(graphics, bounds, Color.White);
-        DrawFrame(graphics, bounds, s_line);
+        Fill(graphics, bounds, Colors.Box);
+        DrawFrame(graphics, bounds, Colors.Line);
         int length = Math.Min(bounds.Width, bounds.Height) - 4;
         if (length < 1)
         {
@@ -367,10 +429,10 @@ public sealed partial class ProGpuVisualStyleService
         }
 
         int width = Math.Max(1, length / 8);
-        Fill(graphics, new Rectangle(bounds.X + ((bounds.Width - length) / 2), bounds.Y + ((bounds.Height - width) / 2), length, width), s_glyph);
+        Fill(graphics, new Rectangle(bounds.X + ((bounds.Width - length) / 2), bounds.Y + ((bounds.Height - width) / 2), length, width), Colors.Glyph);
         if (!isOpen)
         {
-            Fill(graphics, new Rectangle(bounds.X + ((bounds.Width - width) / 2), bounds.Y + ((bounds.Height - length) / 2), width, length), s_glyph);
+            Fill(graphics, new Rectangle(bounds.X + ((bounds.Width - width) / 2), bounds.Y + ((bounds.Height - length) / 2), width, length), Colors.Glyph);
         }
     }
 
@@ -383,7 +445,7 @@ public sealed partial class ProGpuVisualStyleService
         {
             Fill(graphics, vertical
                 ? new Rectangle(bounds.X + ((bounds.Width - dot) / 2), bounds.Y + along, dot, dot)
-                : new Rectangle(bounds.X + along, bounds.Y + ((bounds.Height - dot) / 2), dot, dot), s_disabledGlyph);
+                : new Rectangle(bounds.X + along, bounds.Y + ((bounds.Height - dot) / 2), dot, dot), Colors.DisabledGlyph);
         }
     }
 
@@ -400,7 +462,7 @@ public sealed partial class ProGpuVisualStyleService
                     atLeft ? bounds.X + across - dot : bounds.Right - across,
                     bounds.Bottom - (2 * row * dot) - (2 * dot),
                     dot,
-                    dot), s_disabledGlyph);
+                    dot), Colors.DisabledGlyph);
             }
         }
     }

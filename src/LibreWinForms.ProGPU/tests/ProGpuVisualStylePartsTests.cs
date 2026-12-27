@@ -8,7 +8,12 @@ using Xunit;
 
 namespace LibreWinForms.ProGPU.Tests;
 
+// The color mode is that of the process.
+[CollectionDefinition("System colors", DisableParallelization = true)]
+public sealed class SystemColorsCollection;
+
 /// <summary>Every part shows its glyph and its state, at 100 and at 150 percent.</summary>
+[Collection("System colors")]
 public sealed class ProGpuVisualStylePartsTests
 {
     private static readonly Color s_back = Color.Magenta;
@@ -60,6 +65,46 @@ public sealed class ProGpuVisualStylePartsTests
 
         // A focused text box or combo box has the line of a hot one.
         pictures.Count.Should().BeGreaterThanOrEqualTo(className == "COMBOBOX" && part == 4 ? 3 : states);
+    }
+
+    /// <summary>Every state of the parts with a face is dark, and what is drawn on it is light.</summary>
+    [Theory]
+    [InlineData("BUTTON", 1, 4, true)]
+    [InlineData("BUTTON", 2, 8, true)]
+    [InlineData("BUTTON", 3, 12, true)]
+    [InlineData("COMBOBOX", 1, 3, true)]
+    [InlineData("COMBOBOX", 4, 4, true)]
+    [InlineData("EDIT", 1, 6, true)]
+    [InlineData("HEADER", 1, 3, false)]
+    [InlineData("SCROLLBAR", 1, 16, false)]
+    [InlineData("SCROLLBAR", 3, 4, false)]
+    [InlineData("SCROLLBAR", 6, 4, false)]
+    [InlineData("SPIN", 1, 3, true)]
+    [InlineData("STATUS", 1, 1, false)]
+    [InlineData("TAB", 1, 4, false)]
+    [InlineData("TAB", 9, 1, false)]
+    [InlineData("TREEVIEW", 2, 2, true)]
+    public void DarkModeHasDarkFaces(string className, int part, int states, bool hasLine)
+    {
+#pragma warning disable SYSLIB5002
+        SystemColors.UseAlternativeColorSet = true;
+        try
+        {
+            for (int state = 1; state <= states; state++)
+            {
+                using Bitmap picture = Draw(className, part, state, 18, 18);
+                int[] levels = [.. Enumerable.Range(0, 18 * 18).Select(i => picture.GetPixel(i % 18, i / 18))
+                    .Where(color => color.ToArgb() != s_back.ToArgb()).Select(color => (int)color.G)];
+                Array.Sort(levels);
+                levels[levels.Length / 4].Should().BeLessThan(90, $"state {state} has a dark face");
+                if (hasLine) levels[^1].Should().BeGreaterThan(95, $"state {state} has a line that shows");
+            }
+        }
+        finally
+        {
+            SystemColors.UseAlternativeColorSet = false;
+        }
+#pragma warning restore SYSLIB5002
     }
 
     [Theory]

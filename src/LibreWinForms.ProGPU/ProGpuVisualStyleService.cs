@@ -54,7 +54,8 @@ public sealed partial class ProGpuVisualStyleService : ILibreVisualStyleService
         ArgumentException.ThrowIfNullOrWhiteSpace(className);
         ArgumentOutOfRangeException.ThrowIfNegative(part);
 
-        if (WindowsThemeBitmapSource.TryDraw(graphics, className, part, state, bounds, clipRectangle)) return;
+        // The pictures of the Windows theme are light.
+        if (!IsDark && WindowsThemeBitmapSource.TryDraw(graphics, className, part, state, bounds, clipRectangle)) return;
 
         GraphicsState saved = graphics.Save();
         try
@@ -71,15 +72,15 @@ public sealed partial class ProGpuVisualStyleService : ILibreVisualStyleService
                 // state fill and a right separator only in the normal state.
                 Color headerColor = state switch
                 {
-                    2 => Color.FromArgb(217, 235, 249),
-                    3 => Color.FromArgb(188, 220, 244),
-                    _ => Color.White,
+                    2 => Colors.HotHeader,
+                    3 => Colors.PressedHeader,
+                    _ => Colors.Header,
                 };
                 using var headerFill = new SolidBrush(headerColor);
                 graphics.FillRectangle(headerFill, bounds);
                 if (state == 1)
                 {
-                    using var separator = new SolidBrush(Color.FromArgb(229, 229, 229));
+                    using var separator = new SolidBrush(Colors.HeaderLine);
                     graphics.FillRectangle(separator, bounds.Right - 1, bounds.Top, 1, bounds.Height);
                 }
 
@@ -106,8 +107,8 @@ public sealed partial class ProGpuVisualStyleService : ILibreVisualStyleService
                 // idle arrows and disabled thumbs retain that background too.
                 // The control draws the glyph of an idle arrow itself.
                 if (part >= 8 || bounds.Width <= 0 || bounds.Height <= 0) return;
-                using var track = new SolidBrush(Color.FromArgb(240, 240, 240));
-                using var edge = new SolidBrush(Color.White);
+                using var track = new SolidBrush(Colors.Track);
+                using var edge = new SolidBrush(Colors.TrackEdge);
                 graphics.FillRectangle(track, bounds);
                 bool horizontal = part is 2 or 4 or 5 || (idleArrow && state > 8);
                 Rectangle edgeBounds = horizontal
@@ -122,10 +123,10 @@ public sealed partial class ProGpuVisualStyleService : ILibreVisualStyleService
             int paintState = scrollArrow ? ((state - 1) % 4) + 1 : state;
             Color fillColor = paintState switch
             {
-                2 => Color.FromArgb(255, 229, 241, 251),
-                3 => Color.FromArgb(255, 204, 228, 247),
-                4 => Color.FromArgb(255, 240, 240, 240),
-                _ => Color.FromArgb(255, 250, 250, 250),
+                2 => Colors.HotFace,
+                3 => Colors.PressedFace,
+                4 => Colors.Control,
+                _ => Colors.Face,
             };
 
             using var fill = new SolidBrush(fillColor);
@@ -133,7 +134,7 @@ public sealed partial class ProGpuVisualStyleService : ILibreVisualStyleService
 
             if (bounds.Width > 0 && bounds.Height > 0 && !(scrollBar && part is >= 4 and <= 7))
             {
-                using var border = new Pen(Color.FromArgb(255, 112, 112, 112));
+                using var border = new Pen(Colors.Line);
                 graphics.DrawRectangle(border, bounds.X, bounds.Y, bounds.Width - 1, bounds.Height - 1);
             }
 
@@ -236,14 +237,14 @@ public sealed partial class ProGpuVisualStyleService : ILibreVisualStyleService
 
         return property switch
         {
-            LibreVisualStyleColorProperty.Border => Color.FromArgb(255, 112, 112, 112),
+            LibreVisualStyleColorProperty.Border => Colors.Line,
             LibreVisualStyleColorProperty.Fill => GetPartState(className, part, state) == PartState.Disabled
-                ? Color.FromArgb(255, 240, 240, 240)
-                : Color.FromArgb(255, 250, 250, 250),
+                ? Colors.Control
+                : Colors.Face,
             LibreVisualStyleColorProperty.Text => GetPartState(className, part, state) == PartState.Disabled
-                ? Color.FromArgb(255, 109, 109, 109)
-                : Color.FromArgb(255, 0, 0, 0),
-            LibreVisualStyleColorProperty.Accent => Color.FromArgb(255, 0, 120, 215),
+                ? Colors.DisabledText
+                : Colors.Text,
+            LibreVisualStyleColorProperty.Accent => Colors.Accent,
             _ => throw new ArgumentOutOfRangeException(nameof(property)),
         };
     }
