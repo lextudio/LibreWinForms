@@ -190,6 +190,10 @@ public partial class Splitter : Control
         }
     }
 
+#if LIBREWINFORMS_PORTABLE
+    internal override BorderStyle PortableWindowBorder => BorderStyle;
+#endif
+
     protected override AccessibleObject CreateAccessibilityInstance()
         => new SplitterAccessibleObject(this);
 

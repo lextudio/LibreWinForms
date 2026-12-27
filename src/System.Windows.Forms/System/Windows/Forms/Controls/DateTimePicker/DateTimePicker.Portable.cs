@@ -347,10 +347,26 @@ public partial class DateTimePicker : IPortableMessageTarget
             {
                 foreach (int direction in new[] { 1, -1 })
                 {
+                    if (VisualStyleRenderer.IsSupported)
+                    {
+                        VisualStyleElement spin = direction > 0 ? VisualStyleElement.Spin.Up.Normal : VisualStyleElement.Spin.Down.Normal;
+                        new VisualStyleRenderer(spin.ClassName, spin.Part, !Enabled ? 4
+                            : _portableSpin?.Direction == direction ? 3 : 1).DrawBackground(graphics, GetPortableSpinBounds(direction));
+                        continue;
+                    }
+
                     ControlPaint.DrawScrollButton(graphics, GetPortableSpinBounds(direction),
                         direction > 0 ? ScrollButton.Up : ScrollButton.Down,
                         !Enabled ? ButtonState.Inactive : _portableSpin?.Direction == direction ? ButtonState.Pushed : ButtonState.Normal);
                 }
+            }
+            else if (ComboBoxRenderer.IsSupported)
+            {
+                VisualStyleElement arrow = IsPortableFromRight
+                    ? VisualStyleElement.ComboBox.DropDownButtonLeft.Normal
+                    : VisualStyleElement.ComboBox.DropDownButtonRight.Normal;
+                new VisualStyleRenderer(arrow.ClassName, arrow.Part, (int)(!Enabled ? ComboBoxState.Disabled
+                    : _portableDropDown is not null ? ComboBoxState.Pressed : ComboBoxState.Normal)).DrawBackground(graphics, button);
             }
             else
             {
@@ -359,7 +375,8 @@ public partial class DateTimePicker : IPortableMessageTarget
             }
         }
 
-        ControlPaint.DrawBorder(graphics, bounds, SystemColors.WindowFrame, ButtonBorderStyle.Solid);
+        ControlPaint.DrawBorder(graphics, bounds, !VisualStyleRenderer.IsSupported ? SystemColors.WindowFrame
+            : new VisualStyleRenderer(VisualStyleElement.TextBox.TextEdit.Normal).GetColor(ColorProperty.BorderColor), ButtonBorderStyle.Solid);
         base.OnPaint(e);
     }
 

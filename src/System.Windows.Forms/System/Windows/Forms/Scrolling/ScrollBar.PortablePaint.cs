@@ -113,8 +113,13 @@ public abstract partial class ScrollBar
                     return;
                 ScrollBarState arrowState = PortableScrollBarVisualState(part, geometry, enabled);
                 if (themed)
+                {
                     ScrollBarRenderer.DrawArrowButton(e.Graphics, bounds,
                         (ScrollBarArrowButtonState)((int)normal + (int)arrowState - 1));
+                    // The theme part of an idle arrow is only its background in Windows 11; the bar shows the arrow all the same.
+                    if (arrowState == ScrollBarState.Normal)
+                        DrawIdleArrow(e.Graphics, bounds, direction);
+                }
                 else
                     ControlPaint.DrawScrollButton(e.Graphics, bounds, direction,
                         ButtonPaintState(arrowState));
@@ -122,6 +127,22 @@ public abstract partial class ScrollBar
         }
 
         base.OnPaint(e);
+    }
+
+    private static void DrawIdleArrow(Graphics graphics, Rectangle bounds, ScrollButton direction)
+    {
+        int radius = Math.Min(3, (Math.Min(bounds.Width, bounds.Height) - 1) / 2);
+        if (radius < 2)
+            return;
+        int x = bounds.X + (bounds.Width / 2), y = bounds.Y + (bounds.Height / 2);
+        Point[] triangle = direction switch
+        {
+            ScrollButton.Up => [new(x, y - radius), new(x + radius, y + radius), new(x - radius, y + radius)],
+            ScrollButton.Down => [new(x, y + radius), new(x - radius, y - radius), new(x + radius, y - radius)],
+            ScrollButton.Left => [new(x - radius, y), new(x + radius, y - radius), new(x + radius, y + radius)],
+            _ => [new(x + radius, y), new(x - radius, y + radius), new(x - radius, y - radius)],
+        };
+        graphics.FillPolygon(SystemBrushes.ControlText, triangle);
     }
 
     private static ButtonState ButtonPaintState(ScrollBarState state) => state switch

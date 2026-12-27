@@ -79,6 +79,7 @@ public sealed partial class ProGpuVisualStyleService
     private static bool IsTransparent(string className, int part) => className.ToUpperInvariant() switch
     {
         "BUTTON" => part is 2 or 4,
+        "COMBOBOX" => part is 6 or 7,
         "HEADER" => part == 4,
         "REBAR" or "TOOLBAR" => part > 0,
         "SCROLLBAR" => part is 8 or 9,
@@ -120,7 +121,12 @@ public sealed partial class ProGpuVisualStyleService
                 }, GlyphOf(state));
                 break;
             case ("COMBOBOX", 1 or 6 or 7):
-                DrawFace(graphics, bounds, state);
+                // The buttons at the edge of the box show themselves only under the mouse.
+                if (part == 1 || state is PartState.Hot or PartState.Pressed)
+                {
+                    DrawFace(graphics, bounds, state);
+                }
+
                 DrawArrow(graphics, bounds, Direction.Down, GlyphOf(state));
                 break;
             case ("COMBOBOX", 4) or ("EDIT", 1):

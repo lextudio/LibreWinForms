@@ -97,22 +97,24 @@ public sealed partial class ProGpuVisualStyleService : ILibreVisualStyleService
             }
 
             bool scrollBar = string.Equals(className, "SCROLLBAR", StringComparison.OrdinalIgnoreCase);
-            bool idleArrow = part == 1 && state is 1 or 5 or 9 or 13;
+            bool idleArrow = part == 1 && state is >= 1 and <= 16 && state % 4 is 0 or 1;
             bool disabledThumb = part is 2 or 3 && state == 4;
             if (scrollBar && (idleArrow || disabledThumb || (part is >= 4 and <= 9 && state is >= 1 and <= 4)))
             {
                 // Aero grippers contribute no paint. Tracks retain the same
                 // opaque body and orientation edge in every original state;
                 // idle arrows and disabled thumbs retain that background too.
+                // The control draws the glyph of an idle arrow itself.
                 if (part >= 8 || bounds.Width <= 0 || bounds.Height <= 0) return;
                 using var track = new SolidBrush(Color.FromArgb(240, 240, 240));
                 using var edge = new SolidBrush(Color.White);
                 graphics.FillRectangle(track, bounds);
-                bool horizontal = part is 2 or 4 or 5 || (idleArrow && state >= 9);
+                bool horizontal = part is 2 or 4 or 5 || (idleArrow && state > 8);
                 Rectangle edgeBounds = horizontal
                     ? new Rectangle(bounds.X, bounds.Y, bounds.Width, 1)
                     : new Rectangle(bounds.X, bounds.Y, 1, bounds.Height);
                 graphics.FillRectangle(edge, edgeBounds);
+                if (idleArrow && state % 4 == 0) DrawScrollArrow(graphics, bounds, state);
                 return;
             }
 
@@ -135,26 +137,29 @@ public sealed partial class ProGpuVisualStyleService : ILibreVisualStyleService
                 graphics.DrawRectangle(border, bounds.X, bounds.Y, bounds.Width - 1, bounds.Height - 1);
             }
 
-            if (scrollArrow && bounds.Width >= 5 && bounds.Height >= 5)
-            {
-                int x = bounds.X + (bounds.Width / 2);
-                int y = bounds.Y + (bounds.Height / 2);
-                int radius = Math.Min(3, (Math.Min(bounds.Width, bounds.Height) - 1) / 2);
-                ReadOnlySpan<Point> triangle = ((state - 1) / 4) switch
-                {
-                    0 => [new(x, y - radius), new(x + radius, y + radius), new(x - radius, y + radius)],
-                    1 => [new(x, y + radius), new(x - radius, y - radius), new(x + radius, y - radius)],
-                    2 => [new(x - radius, y), new(x + radius, y - radius), new(x + radius, y + radius)],
-                    _ => [new(x + radius, y), new(x - radius, y + radius), new(x - radius, y - radius)],
-                };
-                using var glyph = new SolidBrush(paintState == 4 ? SystemColors.GrayText : SystemColors.ControlText);
-                graphics.FillPolygon(glyph, triangle);
-            }
+            if (scrollArrow) DrawScrollArrow(graphics, bounds, state);
         }
         finally
         {
             graphics.Restore(saved);
         }
+    }
+
+    private static void DrawScrollArrow(Graphics graphics, Rectangle bounds, int state)
+    {
+        if (bounds.Width < 5 || bounds.Height < 5) return;
+        int x = bounds.X + (bounds.Width / 2);
+        int y = bounds.Y + (bounds.Height / 2);
+        int radius = Math.Min(3, (Math.Min(bounds.Width, bounds.Height) - 1) / 2);
+        ReadOnlySpan<Point> triangle = ((state - 1) / 4) switch
+        {
+            0 => [new(x, y - radius), new(x + radius, y + radius), new(x - radius, y + radius)],
+            1 => [new(x, y + radius), new(x - radius, y - radius), new(x + radius, y - radius)],
+            2 => [new(x - radius, y), new(x + radius, y - radius), new(x + radius, y + radius)],
+            _ => [new(x + radius, y), new(x - radius, y + radius), new(x - radius, y - radius)],
+        };
+        using var glyph = new SolidBrush(state % 4 == 0 ? SystemColors.GrayText : SystemColors.ControlText);
+        graphics.FillPolygon(glyph, triangle);
     }
 
     private static bool IsHeaderItem(string className, int part)

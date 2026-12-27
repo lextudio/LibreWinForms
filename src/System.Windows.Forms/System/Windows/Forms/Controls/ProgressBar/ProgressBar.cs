@@ -748,9 +748,25 @@ public partial class ProgressBar : Control
             return;
         }
 
-        using var background = new SolidBrush(BackColor);
-        using var foreground = new SolidBrush(ForeColor);
-        e.Graphics.FillRectangle(background, bounds);
+        // Themes have colors of their own for the bar, as in Windows.
+        bool themed = ProgressBarRenderer.IsSupported;
+        if (themed)
+        {
+            ProgressBarRenderer.DrawHorizontalBar(e.Graphics, bounds);
+        }
+        else
+        {
+            using var background = new SolidBrush(BackColor);
+            e.Graphics.FillRectangle(background, bounds);
+            ControlPaint.DrawBorder3D(e.Graphics, bounds, Border3DStyle.SunkenOuter);
+        }
+
+        bounds.Inflate(-1, -1);
+        if (bounds.Width <= 0 || bounds.Height <= 0)
+        {
+            base.OnPaint(e);
+            return;
+        }
 
         int range = _maximum - _minimum;
         int fillWidth;
@@ -767,7 +783,16 @@ public partial class ProgressBar : Control
         Rectangle fill = RightToLeft == RightToLeft.Yes && RightToLeftLayout
             ? new Rectangle(bounds.Right - fillWidth, bounds.Top, fillWidth, bounds.Height)
             : new Rectangle(bounds.Left, bounds.Top, fillWidth, bounds.Height);
-        e.Graphics.FillRectangle(foreground, fill);
+        if (themed && fill.Width > 0)
+        {
+            ProgressBarRenderer.DrawHorizontalChunks(e.Graphics, fill);
+        }
+        else if (!themed)
+        {
+            using var foreground = new SolidBrush(ForeColor);
+            e.Graphics.FillRectangle(foreground, fill);
+        }
+
         base.OnPaint(e);
     }
 #endif

@@ -11,6 +11,8 @@ namespace System.Windows.Forms;
 public partial class TreeView
 {
     private const int PortableBorderInset = 1;
+
+    internal override BorderStyle PortableWindowBorder => BorderStyle;
     private const int PortableGlyphWidth = 12;
     private const int PortableImageGap = 3;
     private const int PortableCheckSize = 13;

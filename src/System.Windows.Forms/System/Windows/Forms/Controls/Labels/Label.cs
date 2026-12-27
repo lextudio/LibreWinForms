@@ -230,6 +230,24 @@ public partial class Label : Control, IAutomationLiveRegion
         }
     }
 
+#if LIBREWINFORMS_PORTABLE
+    // SS_SUNKEN is a thin edge, not the one of WS_EX_CLIENTEDGE.
+    internal override Padding PortableNonClientInsets
+        => PortableEditFrame.GetWindowAdornments(BorderStyle == BorderStyle.None ? BorderStyle.None : BorderStyle.FixedSingle);
+
+    internal override void PaintPortableNonClient(PaintEventArgs e)
+    {
+        if (BorderStyle == BorderStyle.Fixed3D)
+        {
+            ControlPaint.DrawBorder3D(e.Graphics, new Rectangle(Point.Empty, Size), Border3DStyle.SunkenOuter);
+        }
+        else
+        {
+            PortableEditFrame.PaintWindowBorder(e.Graphics, Size, BorderStyle);
+        }
+    }
+#endif
+
     /// <summary>
     ///  Determines whether the current state of the control allows for rendering text using TextRenderer (GDI).
     ///  See LinkLabel implementation for details.

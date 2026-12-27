@@ -144,6 +144,10 @@ public class UserControl : ContainerControl
         }
     }
 
+#if LIBREWINFORMS_PORTABLE
+    internal override BorderStyle PortableWindowBorder => BorderStyle;
+#endif
+
     /// <summary>
     ///  Returns the parameters needed to create the handle. Inheriting classes
     ///  can override this to provide extra functionality. They should not,

@@ -6,6 +6,7 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.ExceptionServices;
+using System.Windows.Forms.VisualStyles;
 
 namespace System.Windows.Forms;
 
@@ -188,11 +189,20 @@ public partial class ComboBox
                 e.Graphics.SetClip(bounds, CombineMode.Intersect);
                 e.Graphics.SetClip(e.ClipRectangle, CombineMode.Intersect);
                 Color background = Enabled ? BackColor : SystemColors.Control;
-                using SolidBrush brush = new(background);
-                e.Graphics.FillRectangle(brush, bounds);
-                ControlPaint.DrawBorder(e.Graphics, bounds, SystemColors.WindowFrame, ButtonBorderStyle.Solid);
                 Rectangle button = GetPortableComboBoxButtonBounds();
-                if (button.Width > 0)
+                bool themed = ComboBoxRenderer.IsSupported && FlatStyle is FlatStyle.Standard or FlatStyle.System;
+                if (themed)
+                {
+                    PaintPortableThemedFrame(e.Graphics, bounds, button);
+                }
+                else
+                {
+                    using SolidBrush brush = new(background);
+                    e.Graphics.FillRectangle(brush, bounds);
+                    ControlPaint.DrawBorder(e.Graphics, bounds, SystemColors.WindowFrame, ButtonBorderStyle.Solid);
+                }
+
+                if (button.Width > 0 && !themed)
                     ControlPaint.DrawComboButton(e.Graphics, button,
                         !Enabled ? ButtonState.Inactive : IsPortableDropDownVisible ? ButtonState.Pushed : ButtonState.Normal);
                 Rectangle text = GetPortableComboBoxTextBounds();
@@ -212,6 +222,34 @@ public partial class ComboBox
         }
 
         base.OnPaint(e);
+    }
+
+    private void PaintPortableThemedFrame(Graphics graphics, Rectangle bounds, Rectangle button)
+    {
+        ComboBoxState state = !Enabled ? ComboBoxState.Disabled
+            : IsPortableDropDownVisible ? ComboBoxState.Pressed
+            : MouseIsOver ? ComboBoxState.Hot
+            : ComboBoxState.Normal;
+        bool list = DropDownStyle == ComboBoxStyle.DropDownList;
+        VisualStyleElement frame = list
+            ? VisualStyleElement.ComboBox.ReadOnlyButton.Normal
+            : VisualStyleElement.ComboBox.Border.Normal;
+        new VisualStyleRenderer(frame.ClassName, frame.Part, (int)state).DrawBackground(graphics, bounds);
+        if (Enabled && (!list || ShouldSerializeBackColor()))
+        {
+            using SolidBrush brush = new(BackColor);
+            graphics.FillRectangle(brush, Rectangle.Inflate(bounds, -1, -1));
+        }
+
+        if (button is { Width: > 0, Height: > 0 })
+        {
+            // A drop-down list is one button; only its arrow is drawn on it.
+            VisualStyleElement arrow = RightToLeft == RightToLeft.Yes
+                ? VisualStyleElement.ComboBox.DropDownButtonLeft.Normal
+                : VisualStyleElement.ComboBox.DropDownButtonRight.Normal;
+            ComboBoxState arrowState = list && Enabled ? ComboBoxState.Normal : state;
+            new VisualStyleRenderer(arrow.ClassName, arrow.Part, (int)arrowState).DrawBackground(graphics, button);
+        }
     }
 
     private sealed class PortableComboBoxDropDown : ToolStripDropDown

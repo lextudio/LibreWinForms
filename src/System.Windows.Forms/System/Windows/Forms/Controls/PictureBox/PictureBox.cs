@@ -145,6 +145,10 @@ public partial class PictureBox : Control, ISupportInitialize
         }
     }
 
+#if LIBREWINFORMS_PORTABLE
+    internal override BorderStyle PortableWindowBorder => BorderStyle;
+#endif
+
     /// <summary>
     ///  Try to build a URI, but if that fails, that means it's a relative path, and we treat it as
     ///  relative to the working directory (which is what GetFullPath uses).

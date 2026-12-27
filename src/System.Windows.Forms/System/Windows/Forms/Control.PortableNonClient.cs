@@ -11,11 +11,15 @@ public partial class Control
 {
     // Logical child controls own these source adornments. Native top-level
     // decorations remain outside the backend's drawable client surface.
-    internal virtual Padding PortableNonClientInsets => Padding.Empty;
+    internal virtual Padding PortableNonClientInsets => PortableEditFrame.GetWindowAdornments(PortableWindowBorder);
     internal virtual Padding PortableWindowAdornments => PortableNonClientInsets;
     private Padding PortableClientSizeInsets => IsHandleCreated ? PortableNonClientInsets : PortableWindowAdornments;
 
-    internal virtual void PaintPortableNonClient(PaintEventArgs e) { }
+    /// <summary>The border that WS_BORDER or WS_EX_CLIENTEDGE give a window; its client area lies inside.</summary>
+    internal virtual BorderStyle PortableWindowBorder => BorderStyle.None;
+
+    internal virtual void PaintPortableNonClient(PaintEventArgs e)
+        => PortableEditFrame.PaintWindowBorder(e.Graphics, Size, PortableWindowBorder);
     internal virtual void PaintPortableClientBorder(PaintEventArgs e) { }
 
     internal Rectangle PortableClientRectangle

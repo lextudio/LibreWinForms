@@ -39,6 +39,19 @@ internal static class PortableEditFrame
         }
     }
 
+    /// <summary>Paints the border of a window that has no text viewport of its own.</summary>
+    internal static void PaintWindowBorder(Graphics graphics, Size size, BorderStyle style)
+    {
+        if (style == BorderStyle.FixedSingle)
+        {
+            ControlPaint.DrawBorder(graphics, new Rectangle(Point.Empty, size), SystemColors.WindowFrame, ButtonBorderStyle.Solid);
+        }
+        else
+        {
+            PaintNonClient(graphics, size, style);
+        }
+    }
+
     internal static void PaintClientBorder(Graphics graphics, Rectangle client, BorderStyle style)
     {
         if (style != BorderStyle.FixedSingle)

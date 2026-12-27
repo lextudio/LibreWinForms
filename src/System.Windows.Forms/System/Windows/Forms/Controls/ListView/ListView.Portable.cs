@@ -74,21 +74,7 @@ public partial class ListView : IPortableMessageTarget
         _portableList = null;
     }
 
-    internal override Padding PortableWindowAdornments => PortableEditFrame.GetWindowAdornments(BorderStyle);
-
-    internal override Padding PortableNonClientInsets => PortableWindowAdornments;
-
-    internal override void PaintPortableNonClient(PaintEventArgs e)
-    {
-        if (BorderStyle == BorderStyle.FixedSingle)
-        {
-            ControlPaint.DrawBorder(e.Graphics, new Rectangle(Point.Empty, Size), SystemColors.WindowFrame, ButtonBorderStyle.Solid);
-        }
-        else
-        {
-            PortableEditFrame.PaintNonClient(e.Graphics, Size, BorderStyle);
-        }
-    }
+    internal override BorderStyle PortableWindowBorder => BorderStyle;
 
     protected override void OnPaint(PaintEventArgs e)
     {
