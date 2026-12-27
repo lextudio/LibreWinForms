@@ -2143,8 +2143,8 @@ public partial class CanonicalLifecycleTests
 
         Cursor.Clip = Rectangle.Empty;
         Cursor.Clip.Should().Be(Rectangle.Empty);
-        FluentActions.Invoking(() => Cursor.Clip = new Rectangle(1, 2, 3, 4))
-            .Should().Throw<PlatformNotSupportedException>();
+        Cursor.Clip = new Rectangle(1, 2, 3, 4);
+        Cursor.Clip.Should().Be(Rectangle.Empty, "nothing here confines the cursor");
 
         int mouseDown = 0;
         grid.CellMouseDown += (_, e) =>

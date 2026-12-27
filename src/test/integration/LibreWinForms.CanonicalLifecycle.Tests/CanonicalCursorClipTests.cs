@@ -28,9 +28,21 @@ public partial class CanonicalLifecycleTests
         Send(LibreInputEventKind.PointerMove, edge);
         Send(LibreInputEventKind.PointerDown, edge);
         Send(LibreInputEventKind.PointerMove, edge + new Size(20, 0));
+        IsDarkAt(edge.X + 20).Should().BeTrue("the bar follows the mouse");
         Send(LibreInputEventKind.PointerMove, edge + new Size(40, 0));
+        IsDarkAt(edge.X + 20).Should().BeFalse("the bar has gone on");
         Send(LibreInputEventKind.PointerUp, edge + new Size(40, 0));
         grid.Columns[0].Width.Should().Be(before + 40);
+        platform.ReversibleDrawCalls.Should().BeEmpty();
+
+        // Below the rows, where nothing else is drawn.
+        bool IsDarkAt(int x)
+        {
+            using Bitmap picture = new(grid.Width, grid.Height);
+            grid.DrawToBitmap(picture, new Rectangle(Point.Empty, grid.Size));
+            Color background = picture.GetPixel(grid.Width - 10, grid.Height - 10);
+            return Enumerable.Range(x - 3, 7).Any(i => picture.GetPixel(i, grid.Height - 10) != background);
+        }
 
         void Send(LibreInputEventKind kind, Point point)
             => platform.SendControlInput(window, new LibreInputEvent(kind, 1, LibreInputModifiers.None, LibreKey.Unknown, null,

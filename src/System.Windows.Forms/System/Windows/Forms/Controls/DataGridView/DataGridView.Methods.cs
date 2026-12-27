@@ -5634,7 +5634,7 @@ public partial class DataGridView
     private void DrawColHeaderShadow(Graphics g, int mouseX)
     {
         Rectangle r = CalcColRelocationFeedbackRect(mouseX);
-        DrawShadowRect(r);
+        DrawShadowRect(g, r);
         if (_dataGridViewState2[State2_ShowColumnRelocationInsertion])
         {
             Rectangle rectInsertionBar = new(0, _layout.ColumnHeaders.Top, InsertionBarWidth, _layout.ColumnHeaders.Height);
@@ -5679,7 +5679,12 @@ public partial class DataGridView
             }
             else
             {
+#if LIBREWINFORMS_PORTABLE
+                using var brush = ForeColor.GetCachedSolidBrushScope();
+                g.FillRectangle(brush, rectInsertionBar);
+#else
                 ControlPaint.FillReversibleRectangle(RectangleToScreen(rectInsertionBar), Color.White);
+#endif
             }
         }
     }
@@ -5688,52 +5693,33 @@ public partial class DataGridView
     ///  Draws an XOR region to give UI feedback for Column Resizing.
     ///  This looks just like the Splitter control's UI when resizing.
     /// </summary>
-    private void DrawColSplitBar(int mouseX)
+    private void DrawColSplitBar(Graphics g, int mouseX)
     {
         Rectangle r = CalcColResizeFeedbackRect(mouseX);
-        DrawSplitBar(r);
+        DrawSplitBar(g, r);
     }
 
     /// <summary>
     ///  Draws an XOR region to give UI feedback for Row Resizing.
     ///  This looks just like the Splitter control's UI when resizing.
     /// </summary>
-    private void DrawRowSplitBar(int mouseY)
+    private void DrawRowSplitBar(Graphics g, int mouseY)
     {
         Rectangle r = CalcRowResizeFeedbackRect(mouseY);
-        DrawSplitBar(r);
+        DrawSplitBar(g, r);
     }
 
-    private void DrawShadowRect(Rectangle r)
+    private void DrawShadowRect(Graphics g, Rectangle r)
     {
         const byte DATAGRIDVIEW_shadowEdgeThickness = 3;
 
 #if LIBREWINFORMS_PORTABLE
-        Rectangle screen = RectangleToScreen(r);
-        ControlPaint.FillReversibleRectangle(
-            new Rectangle(screen.X, screen.Y, screen.Width, DATAGRIDVIEW_shadowEdgeThickness),
-            BackColor);
-        ControlPaint.FillReversibleRectangle(
-            new Rectangle(
-                screen.X,
-                screen.Bottom - DATAGRIDVIEW_shadowEdgeThickness,
-                screen.Width,
-                DATAGRIDVIEW_shadowEdgeThickness),
-            BackColor);
-        ControlPaint.FillReversibleRectangle(
-            new Rectangle(
-                screen.X,
-                screen.Y + DATAGRIDVIEW_shadowEdgeThickness,
-                DATAGRIDVIEW_shadowEdgeThickness,
-                screen.Height - 2 * DATAGRIDVIEW_shadowEdgeThickness),
-            BackColor);
-        ControlPaint.FillReversibleRectangle(
-            new Rectangle(
-                screen.Right - DATAGRIDVIEW_shadowEdgeThickness,
-                screen.Y + DATAGRIDVIEW_shadowEdgeThickness,
-                DATAGRIDVIEW_shadowEdgeThickness,
-                screen.Height - 2 * DATAGRIDVIEW_shadowEdgeThickness),
-            BackColor);
+        const int Edge = DATAGRIDVIEW_shadowEdgeThickness;
+        using var brush = Color.FromArgb(128, ForeColor).GetCachedSolidBrushScope();
+        g.FillRectangle(brush, r.X, r.Y, r.Width, Edge);
+        g.FillRectangle(brush, r.X, r.Bottom - Edge, r.Width, Edge);
+        g.FillRectangle(brush, r.X, r.Y + Edge, Edge, r.Height - 2 * Edge);
+        g.FillRectangle(brush, r.Right - Edge, r.Y + Edge, Edge, r.Height - 2 * Edge);
 #else
         using GetDcScope dc = new(HWND, HRGN.Null, GET_DCX_FLAGS.DCX_CACHE | GET_DCX_FLAGS.DCX_LOCKWINDOWUPDATE);
         HBRUSH halftone = ControlPaint.CreateHalftoneHBRUSH();
@@ -5753,10 +5739,13 @@ public partial class DataGridView
     ///  Draws an XOR region to give UI feedback for Column/Row Resizing.
     ///  This looks just like the Splitter control's UI when resizing.
     /// </summary>
-    private void DrawSplitBar(Rectangle r)
+    private void DrawSplitBar(Graphics g, Rectangle r)
     {
 #if LIBREWINFORMS_PORTABLE
-        ControlPaint.FillReversibleRectangle(RectangleToScreen(r), BackColor);
+        // It is part of the picture of the grid and goes with the next one. The inversion on Windows goes the same way: what is
+        // painted there afterwards covers it.
+        using var brush = Color.FromArgb(128, ForeColor).GetCachedSolidBrushScope();
+        g.FillRectangle(brush, r);
 #else
         using GetDcScope dc = new(HWND, HRGN.Null, GET_DCX_FLAGS.DCX_CACHE | GET_DCX_FLAGS.DCX_LOCKWINDOWUPDATE);
         HBRUSH halftone = ControlPaint.CreateHalftoneHBRUSH();
@@ -19606,14 +19595,14 @@ public partial class DataGridView
         if (_currentRowSplitBar != -1)
         {
             Debug.Assert(_dataGridViewOper[OperationTrackColHeadersResize] || _dataGridViewOper[OperationTrackRowResize]);
-            DrawRowSplitBar(_currentRowSplitBar);
+            DrawRowSplitBar(g, _currentRowSplitBar);
         }
         else if (_currentColSplitBar != -1)
         {
             Debug.Assert(_dataGridViewOper[OperationTrackRowHeadersResize]
                 || _dataGridViewOper[OperationTrackColResize]
                 || _dataGridViewOper[OperationTrackKeyboardColResize]);
-            DrawColSplitBar(_currentColSplitBar);
+            DrawColSplitBar(g, _currentColSplitBar);
         }
     }
 
