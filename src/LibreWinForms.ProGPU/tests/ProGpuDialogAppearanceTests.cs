@@ -38,6 +38,12 @@ public partial class ProGpuMessageBoxServiceTests
                     using Bitmap picture = host.Paint(size);
                     picture.GetPixel(4, 4).ToArgb().Should().Be(look.Window.ToArgb());
                     picture.GetPixel(4, size.Height - 4).ToArgb().Should().Be(look.CommandArea.ToArgb());
+                    if (name == "font")
+                    {
+                        // The field of the sample, right of the text.
+                        picture.GetPixel(600, 400).ToArgb().Should().Be(look.Button.ToArgb());
+                    }
+
                     if (Environment.GetEnvironmentVariable("LIBREWINFORMS_DIALOG_PICTURES") is { Length: > 0 } folder)
                     {
                         picture.Save(Path.Combine(folder, $"{name}-{(dark ? "dark" : "light")}.png"));
@@ -60,7 +66,7 @@ public partial class ProGpuMessageBoxServiceTests
             Paint("font", () => new ManagedLibreFontDialogService(
                 host, host.Handles, host, host, host, text, new ProGpuFontCatalog(), messageBoxes.CreateAppearance).Show(
                 new LibreFontDialogRequest(
-                    new LibreFontDialogSelection(new ProGpuFontCatalog().GetFamilies()[0].Name, 12, FontStyle.Underline, 1, false, Color.Blue),
+                    new LibreFontDialogSelection(new ProGpuFontCatalog().GetFamilies()[0].Name, 12, FontStyle.Underline, 1, false, dark ? Color.White : Color.Blue),
                     0,
                     0,
                     LibreFontDialogOptions.ShowApply | LibreFontDialogOptions.ShowColor | LibreFontDialogOptions.ShowEffects

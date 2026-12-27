@@ -578,9 +578,9 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
 
         private void Layout(int width, int height)
         {
-            _familyBounds = new Rectangle(20, 40, 300, VisibleRows * RowHeight);
-            _styleBounds = new Rectangle(340, 40, 170, VisibleRows * RowHeight);
-            _sizeBounds = new Rectangle(530, 40, Math.Max(80, width - 550), VisibleRows * RowHeight);
+            _familyBounds = new Rectangle(20, 40, 300, (VisibleRows * RowHeight) + 3);
+            _styleBounds = new Rectangle(340, 40, 170, (VisibleRows * RowHeight) + 3);
+            _sizeBounds = new Rectangle(530, 40, Math.Max(80, width - 550), (VisibleRows * RowHeight) + 3);
             _underlineBounds = new Rectangle(20, 284, 28 + _look.MeasureWidth(_text, _texts.Underline), 28);
             _strikeoutBounds = new Rectangle(_underlineBounds.Right + 20, 284, 28 + _look.MeasureWidth(_text, _texts.Strikeout), 28);
             _colorBounds = new Rectangle(340, 310, Math.Max(250, width - 360), 28);
@@ -643,11 +643,19 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
             }
         }
 
+        /// <summary>The field of the dialog, or black or white when the color of the font could not be read on it.</summary>
+        private static Color GetPreviewField(Color field, Color text)
+            => Math.Abs(GetLightness(field) - GetLightness(text)) < 90 ? GetOpposite(text) : field;
+
+        private static Color GetOpposite(Color color) => GetLightness(color) < 128 ? Color.White : Color.Black;
+
+        private static double GetLightness(Color color) => (0.299 * color.R) + (0.587 * color.G) + (0.114 * color.B);
+
         private void DrawPreview(Graphics graphics)
         {
-            // On white, so that the color of the font is seen as in a program.
-            _look.DrawBox(graphics, _previewBounds, _look.IsHighContrast ? _look.Window : Color.White, _look.ButtonBorder);
             LibreFontDialogSelection selection = CreateSelection();
+            Color field = GetPreviewField(_look.Button, selection.Color);
+            _look.DrawBox(graphics, _previewBounds, field, _look.ButtonBorder);
             try
             {
                 using var font = new Font(selection.FamilyName, selection.SizeInPoints, selection.Style, GraphicsUnit.Point);
@@ -656,7 +664,7 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
             }
             catch (ArgumentException)
             {
-                _look.DrawLabel(graphics, _text, _texts.NoPreview, Rectangle.Inflate(_previewBounds, -8, -6), _look.IsHighContrast ? _look.Text : Color.Black);
+                _look.DrawLabel(graphics, _text, _texts.NoPreview, Rectangle.Inflate(_previewBounds, -8, -6), field == _look.Button ? _look.Text : GetOpposite(field));
             }
         }
 
@@ -682,7 +690,7 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
         {
             index = -1;
             if (!bounds.Contains(point.X, point.Y)) return false;
-            int row = (point.Y - bounds.Y) / RowHeight;
+            int row = Math.Min((point.Y - bounds.Y) / RowHeight, VisibleRows - 1);
             index = scroll + row;
             return index >= 0 && index < count;
         }
