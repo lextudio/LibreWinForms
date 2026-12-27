@@ -157,8 +157,12 @@ internal static class DesignerUtils
     {
         get
         {
+#if LIBREWINFORMS_PORTABLE
+            return Control.MousePosition;
+#else
             int lastXY = (int)PInvoke.GetMessagePos();
             return new Point(PARAM.SignedLOWORD(lastXY), PARAM.SignedHIWORD(lastXY));
+#endif
         }
     }
 
@@ -352,6 +356,22 @@ internal static class DesignerUtils
     /// </summary>
     public static void GenerateSnapShot(Control control, out Bitmap image, int borderSize, double opacity, Color backColor)
     {
+#if LIBREWINFORMS_PORTABLE
+        image = new Bitmap(
+            Math.Max(control.Width, s_minimumControlBitmapSize),
+            Math.Max(control.Height, s_minimumControlBitmapSize),
+            PixelFormat.Format32bppPArgb);
+        if (control.BackColor == Color.Transparent)
+        {
+            using Graphics g = Graphics.FromImage(image);
+            g.Clear(SystemColors.Control);
+        }
+
+        if (control.Width > 0 && control.Height > 0)
+        {
+            control.DrawToBitmap(image, new Rectangle(Point.Empty, control.Size));
+        }
+#else
         // GenerateSnapShot will return a boolean value indicating if the control returned an image or not...
         if (!GenerateSnapShotWithWM_PRINT(control, out image))
         {
@@ -359,6 +379,7 @@ internal static class DesignerUtils
             GenerateSnapShotWithBitBlt(control, out image);
             // if we still failed - we'll just fall though, put up a border around an empty area and call it good enough
         }
+#endif
 
         // set the opacity
         if (opacity is < 1.0 and > 0.0)
@@ -567,6 +588,12 @@ internal static class DesignerUtils
         // determine the actual client area we are working in (w/padding)
         Rectangle face = ctrl.ClientRectangle;
 
+#if LIBREWINFORMS_PORTABLE
+        Font font = ctrl.Font;
+        int fontHeight = font.Height;
+        int fontAscent = (int)Math.Round((double)fontHeight * font.FontFamily.GetCellAscent(font.Style)
+            / Math.Max(1, font.FontFamily.GetCellAscent(font.Style) + font.FontFamily.GetCellDescent(font.Style))) + 1;
+#else
         using Graphics g = ctrl.CreateGraphics();
         using DeviceContextHdcScope dc = g.ToHdcScope(ApplyGraphicsProperties.None);
         using ObjectScope hFont = new(ctrl.Font.ToHFONT());
@@ -579,6 +606,7 @@ internal static class DesignerUtils
         // Add the font ascent to the baseline
         int fontAscent = metrics.tmAscent + 1;
         int fontHeight = metrics.tmHeight;
+#endif
 
         // Now add it all up
         if ((alignment & AnyTopAlignment) != 0)

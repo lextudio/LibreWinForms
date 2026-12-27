@@ -57,9 +57,10 @@ public sealed partial class BehaviorService
         {
             base.OnHandleCreated(e);
             s_adornerWindowList.Add(this);
-#if !LIBREWINFORMS_PORTABLE
-            // WH_MOUSE is a Win32 thread hook. Portable backends deliver input
-            // through the managed control/windowing pipeline instead.
+#if LIBREWINFORMS_PORTABLE
+            // WH_MOUSE is a Win32 thread hook. Portable input asks the overlays of its thread instead.
+            IPortableMouseOverlay.Active.Add(this);
+#else
             s_mouseHook ??= new MouseHook();
 #endif
         }
@@ -70,6 +71,9 @@ public sealed partial class BehaviorService
         protected override void OnHandleDestroyed(EventArgs e)
         {
             s_adornerWindowList.Remove(this);
+#if LIBREWINFORMS_PORTABLE
+            IPortableMouseOverlay.Active.Remove(this);
+#endif
 
             // Unregister the mouse hook once all adorner windows have been disposed.
             if (s_adornerWindowList.Count == 0 && s_mouseHook is not null)
@@ -178,6 +182,10 @@ public sealed partial class BehaviorService
 
         private static bool IsLocalDrag(DragEventArgs e)
         {
+#if LIBREWINFORMS_PORTABLE
+            // No drag leaves mouse messages for the overlay here, so each one has to look for the glyph itself.
+            return false;
+#else
             if (e.Data is DropSourceBehavior.BehaviorDataObject)
             {
                 return true;
@@ -197,6 +205,7 @@ public sealed partial class BehaviorService
             }
 
             return false;
+#endif
         }
 
         /// <summary>
@@ -213,8 +222,7 @@ public sealed partial class BehaviorService
             if (!IsLocalDrag(e))
             {
                 _behaviorService._validDragArgs = e;
-                PInvoke.GetCursorPos(out Point point);
-                point = PointToClient(point);
+                Point point = PointToClient(new Point(e.X, e.Y));
                 _behaviorService.PropagateHitTest(point);
             }
 
@@ -249,8 +257,7 @@ public sealed partial class BehaviorService
             if (!IsLocalDrag(e))
             {
                 _behaviorService._validDragArgs = e;
-                PInvoke.GetCursorPos(out Point point);
-                point = PointToClient(point);
+                Point point = PointToClient(new Point(e.X, e.Y));
                 _behaviorService.PropagateHitTest(point);
             }
 

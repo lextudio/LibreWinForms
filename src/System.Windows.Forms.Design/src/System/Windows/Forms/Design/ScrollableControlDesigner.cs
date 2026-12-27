@@ -26,7 +26,8 @@ public class ScrollableControlDesigner : ParentControlDesigner
             return true;
         }
 
-        // The scroll bars on a form are "live".
+#if !LIBREWINFORMS_PORTABLE
+        // The scroll bars on a form are "live". Portable scroll bars get their mouse themselves.
         ScrollableControl f = (ScrollableControl)Control;
         if (f.IsHandleCreated && f.AutoScroll)
         {
@@ -36,6 +37,7 @@ public class ScrollableControlDesigner : ParentControlDesigner
                 return true;
             }
         }
+#endif
 
         return false;
     }

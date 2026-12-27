@@ -658,6 +658,15 @@ public unsafe partial class Control
         }
 
         Control? hit = PortableHitTest(rootPosition);
+        if (hit is { IsPortableWindowTargetReplaced: true })
+        {
+            // A designer decides here whether the control itself gets the mouse at this place.
+            hit.SendPortableWindowTargetMessage(PInvokeCore.WM_NCHITTEST, default,
+                PARAM.FromLowHigh(s_portableMousePosition.X, s_portableMousePosition.Y));
+            if (!IsCurrentPortablePointerInput(inputVersion, receivingHandle))
+                return;
+        }
+
         bool clientHit = hit is not null && hit.PortableClientRectangle.Contains(hit.PointToClient(s_portableMousePosition));
         Control? capturedBeforeHover = _portableCapturedControl;
         LibreHandle capturedHandle = capturedBeforeHover?._window.PortableHandle ?? default;
@@ -700,6 +709,34 @@ public unsafe partial class Control
 
         Point location = target.PointToClient(s_portableMousePosition);
         MouseButtons button = ToMouseButtons(inputEvent.Button);
+        if (inputEvent.Kind == LibreInputEventKind.PointerDown && (IPortableMouseOverlay.Active.Count > 0 || target.IsPortableWindowTargetReplaced))
+            SetPortableButtonState(button, isDown: true);
+
+        if (FilterPortableMouse(target, inputEvent))
+        {
+            if (IsCurrentPortablePointerInput(inputVersion, receivingHandle))
+                RefreshPortableCursor();
+            return;
+        }
+
+        if (!IsCurrentPortablePointerInput(inputVersion, receivingHandle) || !IsCurrentPortablePointerTarget(target, targetHandle))
+            return;
+
+        if (target.IsPortableWindowTargetReplaced)
+        {
+            if (inputEvent.Kind is LibreInputEventKind.PointerMove or LibreInputEventKind.PointerDown or LibreInputEventKind.PointerUp)
+            {
+                DispatchPortableWindowTargetMouse(target, targetHandle, inputEvent, inputVersion, receivingHandle);
+                return;
+            }
+
+            // Windows sends the wheel to the window with the focus, which is the design view and not a designed control.
+            while (target is { IsPortableWindowTargetReplaced: true })
+                target = target.ParentInternal;
+            if (target is null)
+                return;
+        }
+
         switch (inputEvent.Kind)
         {
             case LibreInputEventKind.PointerMove:
@@ -1040,7 +1077,10 @@ public unsafe partial class Control
         _portableHoveredControl = target;
         _portableHoveredControlHandle = targetHandle;
         _portableHoverWindowHandle = receivingHandle;
-        target?.OnMouseEnter(EventArgs.Empty);
+        if (target is { IsPortableWindowTargetReplaced: true })
+            target.SendPortableWindowTargetMessage(RegisteredMessage.WM_MOUSEENTER);
+        else
+            target?.OnMouseEnter(EventArgs.Empty);
         if (!IsCurrentPortablePointerInput(inputVersion, receivingHandle))
             return false;
         if (target is not null && !IsCurrentPortablePointerTarget(target, targetHandle))
@@ -1082,7 +1122,12 @@ public unsafe partial class Control
             && !previous.IsDisposed && !previous.Disposing
             && previous._window.PortableHandle == previousHandle
             && ReferenceEquals(previous.GetPortableTopLevelControl(), this))
-            previous.OnMouseLeave(EventArgs.Empty);
+        {
+            if (previous.IsPortableWindowTargetReplaced)
+                previous.SendPortableWindowTargetMessage(PInvokeCore.WM_MOUSELEAVE);
+            else
+                previous.OnMouseLeave(EventArgs.Empty);
+        }
     }
 
     /// <summary>The cursor over this control, which some controls change for a part of them.</summary>
@@ -1092,6 +1137,14 @@ public unsafe partial class Control
     {
         Control root = GetPortableTopLevelControl();
         Control? target = root._portableCapturedControl ?? root._portableHoveredControl;
+        if (target is { IsPortableWindowTargetReplaced: true })
+        {
+            // Its designer chooses the cursor, not the control. A captured mouse gets no WM_SETCURSOR.
+            if (root._portableCapturedControl is null)
+                target.SendPortableWindowTargetMessage(PInvokeCore.WM_SETCURSOR, (WPARAM)target.HWND, (LPARAM)(nint)PInvoke.HTCLIENT);
+            return;
+        }
+
         Cursor cursor = target?.PortableCursor ?? Cursors.Default;
         LibreCursorShape shape = cursor.PortableShape;
         if (!force && root._portableAppliedCursorShape == shape)
@@ -1149,7 +1202,7 @@ public unsafe partial class Control
             }
         }
 
-        return this;
+        return this is IPortableMouseOverlay overlay && overlay.IsTransparentAt(position) ? null : this;
     }
 
     private Point PortableClientOriginOnScreen()

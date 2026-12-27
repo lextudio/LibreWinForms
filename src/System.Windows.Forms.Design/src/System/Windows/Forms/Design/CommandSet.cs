@@ -680,6 +680,9 @@ internal partial class CommandSet : IDisposable
             {
                 tbx.SelectedToolboxItemUsed();
 
+#if LIBREWINFORMS_PORTABLE
+                Cursor.Current = Cursors.Default;
+#else
                 PInvoke.GetCursorPos(out Point p);
                 HWND hwnd = PInvoke.WindowFromPoint(p);
                 if (!hwnd.IsNull)
@@ -690,6 +693,7 @@ internal partial class CommandSet : IDisposable
                 {
                     Cursor.Current = Cursors.Default;
                 }
+#endif
 
                 handled = true;
             }

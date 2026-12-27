@@ -14,7 +14,7 @@ internal static class RegisteredMessage
         {
             if (s_wmMouseEnterMessage == 0)
             {
-                s_wmMouseEnterMessage = PInvoke.RegisterWindowMessage("WinFormsMouseEnter");
+                s_wmMouseEnterMessage = Register("WinFormsMouseEnter", 0xFFF0);
             }
 
             return s_wmMouseEnterMessage;
@@ -27,10 +27,18 @@ internal static class RegisteredMessage
         {
             if (s_wmUnSubclass == 0)
             {
-                s_wmUnSubclass = PInvoke.RegisterWindowMessage("WinFormsUnSubclass");
+                s_wmUnSubclass = Register("WinFormsUnSubclass", 0xFFF1);
             }
 
             return s_wmUnSubclass;
         }
     }
+
+    // Without USER32 a message only has to differ from the others of this process.
+    private static uint Register(string name, uint portable)
+#if LIBREWINFORMS_PORTABLE
+        => OperatingSystem.IsWindows() ? PInvoke.RegisterWindowMessage(name) : portable;
+#else
+        => PInvoke.RegisterWindowMessage(name);
+#endif
 }

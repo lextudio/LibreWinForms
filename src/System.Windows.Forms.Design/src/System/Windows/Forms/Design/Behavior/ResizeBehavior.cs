@@ -480,7 +480,7 @@ internal class ResizeBehavior : Behavior
         if (_lastMouseAbs != Point.Empty)
         {
             Point mouseLocAbs = new(mouseLoc.X, mouseLoc.Y);
-            PInvoke.ClientToScreen(_behaviorService.AdornerWindowControl, ref mouseLocAbs);
+            mouseLocAbs = _behaviorService.AdornerWindowControl.PointToScreen(mouseLocAbs);
             if (mouseLocAbs.X == _lastMouseAbs.X && mouseLocAbs.Y == _lastMouseAbs.Y)
             {
                 return true;
@@ -545,7 +545,7 @@ internal class ResizeBehavior : Behavior
         Control targetControl = _resizeComponents[0].resizeControl;
         _lastMouseLoc = mouseLoc;
         _lastMouseAbs = new Point(mouseLoc.X, mouseLoc.Y);
-        PInvoke.ClientToScreen(_behaviorService.AdornerWindowControl, ref _lastMouseAbs);
+        _lastMouseAbs = _behaviorService.AdornerWindowControl.PointToScreen(_lastMouseAbs);
         int minHeight = Math.Max(targetControl.MinimumSize.Height, MINSIZE);
         int minWidth = Math.Max(targetControl.MinimumSize.Width, MINSIZE);
         if (_dragManager is not null)
@@ -644,7 +644,9 @@ internal class ResizeBehavior : Behavior
             // E.g., We resize control to 50px, LayoutEngine lays out and finds 50px was too small
             // and resized back to 100px. This is what should happen, but it looks bad in the designer.
             // To avoid the flicker we temporarily turn off painting while we do the resize.
+#if !LIBREWINFORMS_PORTABLE
             PInvokeCore.SendMessage(control, PInvokeCore.WM_SETREDRAW, (WPARAM)(BOOL)false);
+#endif
             try
             {
                 bool fRTL = false;
@@ -830,7 +832,9 @@ internal class ResizeBehavior : Behavior
             {
                 // While we were resizing we discarded painting messages to reduce flicker.
                 // We now turn painting back on and manually refresh the controls.
+#if !LIBREWINFORMS_PORTABLE
                 PInvokeCore.SendMessage(control, PInvokeCore.WM_SETREDRAW, (WPARAM)(BOOL)true);
+#endif
                 // update the control
                 if (needToUpdate)
                 {

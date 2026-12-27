@@ -402,7 +402,11 @@ public partial class ControlDesigner : ComponentDesigner
     ///  want to block it from getting to Windows itself because it causes other messages to be generated.
     /// </summary>
     protected void BaseWndProc(ref Message m)
+#if LIBREWINFORMS_PORTABLE
+        => m.ResultInternal = default;
+#else
         => m.ResultInternal = PInvokeCore.DefWindowProc(m.HWND, (uint)m.MsgInternal, m.WParamInternal, m.LParamInternal);
+#endif
 
     internal override bool CanBeAssociatedWith(IDesigner parentDesigner) => CanBeParentedTo(parentDesigner);
 
@@ -1807,7 +1811,11 @@ public partial class ControlDesigner : ComponentDesigner
         if (m.MsgInternal >= PInvokeCore.WM_MOUSEFIRST && m.MsgInternal <= PInvokeCore.WM_MOUSELAST)
         {
             location = PARAM.ToPoint(m.LParamInternal);
+#if LIBREWINFORMS_PORTABLE
+            location = Control.FromHandle(m.HWnd)?.PointToScreen(location) ?? location;
+#else
             PInvokeCore.MapWindowPoints(m, (HWND)default, ref location);
+#endif
         }
         else if (m.MsgInternal >= PInvokeCore.WM_NCMOUSEMOVE && m.MsgInternal <= PInvokeCore.WM_NCMBUTTONDBLCLK)
         {
@@ -1903,7 +1911,7 @@ public partial class ControlDesigner : ComponentDesigner
 
                 // We don't really want the focus, but we want to focus the designer. Below we handle WM_SETFOCUS
                 // and do the right thing.
-                PInvokeCore.SendMessage(Control, PInvokeCore.WM_SETFOCUS);
+                SendControlMessage(Control, PInvokeCore.WM_SETFOCUS);
 
                 // We simulate doubleclick for things that don't...
                 if (button == MouseButtons.Left && IsDoubleClick(location.X, location.Y))
@@ -1937,7 +1945,7 @@ public partial class ControlDesigner : ComponentDesigner
 
                     if (_toolPassThrough && Control.Parent is not null)
                     {
-                        PInvokeCore.SendMessage(
+                        SendControlMessage(
                             Control.Parent,
                             m.MsgInternal,
                             m.WParamInternal,
@@ -1986,7 +1994,7 @@ public partial class ControlDesigner : ComponentDesigner
                 {
                     if (_toolPassThrough && Control.Parent is not null)
                     {
-                        PInvokeCore.SendMessage(
+                        SendControlMessage(
                             Control.Parent,
                             m.MsgInternal,
                             m.WParamInternal,
@@ -2033,7 +2041,7 @@ public partial class ControlDesigner : ComponentDesigner
                 {
                     if (_toolPassThrough && Control.Parent is not null)
                     {
-                        PInvokeCore.SendMessage(
+                        SendControlMessage(
                             Control.Parent,
                             m.MsgInternal,
                             m.WParamInternal,
@@ -2358,11 +2366,27 @@ public partial class ControlDesigner : ComponentDesigner
                 _ => false,
             };
 
+#if LIBREWINFORMS_PORTABLE
+    private static uint TickCount => (uint)Environment.TickCount;
+
+    // A control has no native window here, so the message goes to its window target, where a designer waits for it.
+    private static void SendControlMessage(Control control, MessageId message, WPARAM wParam = default, LPARAM lParam = default)
+    {
+        Message m = Message.Create((HWND)control.Handle, message, wParam, lParam);
+        control.WindowTarget.OnMessage(ref m);
+    }
+#else
+    private static uint TickCount => PInvoke.GetTickCount();
+
+    private static void SendControlMessage(Control control, MessageId message, WPARAM wParam = default, LPARAM lParam = default)
+        => PInvokeCore.SendMessage(control, message, wParam, lParam);
+#endif
+
     private bool IsDoubleClick(int x, int y)
     {
         bool doubleClick = false;
         int wait = SystemInformation.DoubleClickTime;
-        uint elapsed = PInvoke.GetTickCount() - _lastClickMessageTime;
+        uint elapsed = TickCount - _lastClickMessageTime;
         if (elapsed <= wait)
         {
             Size dblClick = SystemInformation.DoubleClickSize;
@@ -2379,7 +2403,7 @@ public partial class ControlDesigner : ComponentDesigner
         {
             _lastClickMessagePositionX = x;
             _lastClickMessagePositionY = y;
-            _lastClickMessageTime = PInvoke.GetTickCount();
+            _lastClickMessageTime = TickCount;
         }
         else
         {

@@ -81,9 +81,12 @@ internal sealed partial class SelectionUIService : Control, ISelectionUIService
         }
 
         // Listen to the SystemEvents so that we can resync selection based on display settings etc.
-        SystemEvents.DisplaySettingsChanged += OnSystemSettingChanged;
-        SystemEvents.InstalledFontsChanged += OnSystemSettingChanged;
-        SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+        if (OperatingSystem.IsWindows())
+        {
+            SystemEvents.DisplaySettingsChanged += OnSystemSettingChanged;
+            SystemEvents.InstalledFontsChanged += OnSystemSettingChanged;
+            SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+        }
     }
 
     /// <summary>
@@ -162,9 +165,12 @@ internal sealed partial class SelectionUIService : Control, ISelectionUIService
             _selectionHandlers.Clear();
             _selectionItems.Clear();
             // Listen to the SystemEvents so that we can resync selection based on display settings etc.
-            SystemEvents.DisplaySettingsChanged -= OnSystemSettingChanged;
-            SystemEvents.InstalledFontsChanged -= OnSystemSettingChanged;
-            SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+            if (OperatingSystem.IsWindows())
+            {
+                SystemEvents.DisplaySettingsChanged -= OnSystemSettingChanged;
+                SystemEvents.InstalledFontsChanged -= OnSystemSettingChanged;
+                SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+            }
         }
 
         base.Dispose(disposing);
