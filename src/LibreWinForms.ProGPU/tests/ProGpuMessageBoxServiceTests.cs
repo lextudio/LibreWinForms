@@ -545,6 +545,14 @@ public partial class ProGpuMessageBoxServiceTests
             if (Probe is { } probe) ProbedColor = bitmap.GetPixel(probe.X, probe.Y);
         }
 
+        internal Bitmap Paint(Size size)
+        {
+            Bitmap bitmap = new(size.Width, size.Height);
+            using Graphics graphics = Graphics.FromImage(bitmap);
+            _window!.Events.PaintRequested(new TestPaintFrame(graphics, new LibreRectangle(0, 0, size.Width, size.Height)));
+            return bitmap;
+        }
+
         /// <summary>A point of the contents whose color the test wants to know.</summary>
         internal Point? Probe { get; init; }
 

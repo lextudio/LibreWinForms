@@ -111,6 +111,15 @@ public static class ProGpuPlatform
             throw;
         }
 
+        ProGpuMessageBoxService messageBoxes = new(
+            dispatcher,
+            handles,
+            windows,
+            monitors,
+            painting,
+            clipboard,
+            DefaultLibreSystemSettingsService.Instance,
+            timers);
         return new LibrePlatformServices(
             dispatcher,
             timers,
@@ -125,22 +134,15 @@ public static class ProGpuPlatform
             DefaultLibreSystemSettingsService.Instance,
             textRenderer,
             DefaultLibrePowerStatusService.Instance,
-            new ProGpuMessageBoxService(
-                dispatcher,
-                handles,
-                windows,
-                monitors,
-                painting,
-                clipboard,
-                DefaultLibreSystemSettingsService.Instance,
-                timers),
+            messageBoxes,
             new ManagedLibreColorDialogService(
                 dispatcher,
                 handles,
                 windows,
                 monitors,
                 painting,
-                textRenderer),
+                textRenderer,
+                messageBoxes.CreateAppearance),
             new ManagedLibreFontDialogService(
                 dispatcher,
                 handles,
@@ -148,7 +150,8 @@ public static class ProGpuPlatform
                 monitors,
                 painting,
                 textRenderer,
-                new ProGpuFontCatalog()),
+                new ProGpuFontCatalog(),
+                messageBoxes.CreateAppearance),
             fileDialogs,
             new DefaultLibreInputLanguageService(CultureInfo.CurrentCulture),
             dragDrop,

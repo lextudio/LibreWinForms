@@ -71,6 +71,7 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
     private readonly ILibreMonitorService _monitors;
     private readonly ILibrePaintService _painting;
     private readonly ILibreTextRendererService _text;
+    private readonly Func<LibreDialogAppearance> _createAppearance;
 
     public ManagedLibreColorDialogService(
         ILibreDispatcher dispatcher,
@@ -78,7 +79,8 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
         ILibreWindowService windows,
         ILibreMonitorService monitors,
         ILibrePaintService painting,
-        ILibreTextRendererService text)
+        ILibreTextRendererService text,
+        Func<LibreDialogAppearance>? createAppearance = null)
     {
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         _handles = handles ?? throw new ArgumentNullException(nameof(handles));
@@ -86,6 +88,7 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
         _monitors = monitors ?? throw new ArgumentNullException(nameof(monitors));
         _painting = painting ?? throw new ArgumentNullException(nameof(painting));
         _text = text ?? throw new ArgumentNullException(nameof(text));
+        _createAppearance = createAppearance ?? (static () => new LibreDialogAppearance());
     }
 
     public LibreColorDialogResult Show(in LibreColorDialogRequest request)
@@ -103,6 +106,7 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
             _monitors,
             _painting,
             _text,
+            _createAppearance(),
             request);
         try
         {
@@ -149,8 +153,6 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
         private const int CellGap = 5;
         private const int PaletteColumns = 8;
         private const int StandardRows = 6;
-        private const int ButtonWidth = 88;
-        private const int ButtonHeight = 30;
         private const int ButtonGap = 8;
         private static readonly Color[] s_standardColors = CreateStandardColors();
         private readonly ILibreDispatcher _dispatcher;
@@ -159,6 +161,8 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
         private readonly ILibreMonitorService _monitors;
         private readonly ILibrePaintService _painting;
         private readonly ILibreTextRendererService _text;
+        private readonly LibreDialogAppearance _look;
+        private readonly DialogTexts _texts = DialogTexts.ForCulture(CultureInfo.CurrentUICulture);
         private readonly LibreColorDialogRequest _request;
         private readonly Color[] _customColors = new Color[16];
         private ILibreWindow? _window;
@@ -171,11 +175,14 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
         private Rectangle _helpBounds;
         private Rectangle _okBounds;
         private Rectangle _cancelBounds;
+        private int _height;
         private Color _selectedColor;
         private int _selectedCell;
         private int _nextCustomIndex;
         private FocusTarget _focus = FocusTarget.Palette;
         private FocusTarget _pressed = FocusTarget.None;
+        private FocusTarget _hot = FocusTarget.None;
+        private bool _showsFocus; // once the keyboard moved it, as in the message box
         private string _hexText;
         private bool _replaceHexOnInput = true;
         private bool _expanded;
@@ -189,8 +196,10 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
             ILibreMonitorService monitors,
             ILibrePaintService painting,
             ILibreTextRendererService text,
+            LibreDialogAppearance look,
             in LibreColorDialogRequest request)
         {
+            _look = look;
             _dispatcher = dispatcher;
             _handles = handles;
             _windows = windows;
@@ -217,7 +226,7 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
             Layout(bounds.Width, bounds.Height);
             LibreSize fixedSize = new(bounds.Width, bounds.Height);
             var options = new LibreWindowCreateOptions(
-                "Color",
+                _texts.Color,
                 bounds,
                 LibreWindowOptions.Decorated | LibreWindowOptions.ToolWindow,
                 _request.Owner,
@@ -231,6 +240,7 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
                 MaximumSize: fixedSize,
                 CanClose: true);
             _window = _windows.Create(options, this);
+            _look.PrepareWindow?.Invoke(_window);
             _window.Show();
             _painting.InvalidateAll(_window.Handle);
             _window.Activate();
@@ -270,18 +280,17 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
         public void PaintRequested(ILibrePaintFrame frame)
         {
             Graphics graphics = frame.Graphics;
-            using var background = new SolidBrush(SystemColors.Control);
-            graphics.FillRectangle(background, 0, 0, frame.SurfaceBounds.Width, frame.SurfaceBounds.Height);
-            DrawLabel(graphics, "Basic colors", new Rectangle(20, 14, 272, 24));
+            _look.DrawBackground(graphics, frame.SurfaceBounds, _height);
+            DrawLabel(graphics, _texts.BasicColors, new Rectangle(20, 14, 272, 24));
             DrawPalette(graphics, _standardBounds, s_standardColors, startIndex: 0);
-            DrawLabel(graphics, "Custom colors", new Rectangle(20, 255, 272, 24));
+            DrawLabel(graphics, _texts.CustomColors, new Rectangle(20, 255, 272, 24));
             DrawPalette(graphics, _customBounds, _customColors, s_standardColors.Length);
             DrawPreview(graphics);
             if (_expanded)
             {
-                DrawLabel(graphics, "HTML color", new Rectangle(320, 148, 200, 22));
+                DrawLabel(graphics, _texts.HtmlColor, new Rectangle(320, 152, 200, 20));
                 DrawTextField(graphics, _hexBounds, $"#{_hexText}", _focus == FocusTarget.Hex);
-                DrawButton(graphics, _addCustomBounds, "Add Custom", FocusTarget.AddCustom);
+                DrawButton(graphics, _addCustomBounds, _texts.AddColor, FocusTarget.AddCustom);
             }
 
             if (_request.Options.HasFlag(LibreColorDialogOptions.AllowFullOpen))
@@ -289,17 +298,17 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
                 DrawButton(
                     graphics,
                     _expandBounds,
-                    _expanded ? "Basic Colors" : "Define Custom",
+                    _expanded ? _texts.BasicColors : _texts.DefineColors,
                     FocusTarget.Expand);
             }
 
             if (_request.Options.HasFlag(LibreColorDialogOptions.ShowHelp))
             {
-                DrawButton(graphics, _helpBounds, "Help", FocusTarget.Help);
+                DrawButton(graphics, _helpBounds, _look.Help, FocusTarget.Help);
             }
 
-            DrawButton(graphics, _okBounds, "OK", FocusTarget.OK);
-            DrawButton(graphics, _cancelBounds, "Cancel", FocusTarget.Cancel);
+            DrawButton(graphics, _okBounds, _look.OK, FocusTarget.OK);
+            DrawButton(graphics, _cancelBounds, _look.Cancel, FocusTarget.Cancel);
         }
 
         public void Input(in LibreInputEvent inputEvent)
@@ -318,6 +327,12 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
                 case LibreInputEventKind.PointerUp when inputEvent.Button == LibrePointerButton.Primary:
                     HandlePointerUp(inputEvent.Position);
                     break;
+                case LibreInputEventKind.PointerMove:
+                    SetHot(HitTestTarget(inputEvent.Position));
+                    break;
+                case LibreInputEventKind.PointerLeave:
+                    SetHot(FocusTarget.None);
+                    break;
             }
         }
 
@@ -325,7 +340,27 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
         {
             _window?.Dispose();
             _window = null;
+            _look.Dispose();
         }
+
+        private void SetHot(FocusTarget target)
+        {
+            if (_hot != target)
+            {
+                _hot = target;
+                Invalidate();
+            }
+        }
+
+        // The button with the focus is the one that Enter clicks, otherwise OK.
+        private bool IsDefault(FocusTarget target) => target == (IsPushButton(_focus) ? _focus : FocusTarget.OK);
+
+        private void DrawButton(Graphics graphics, Rectangle bounds, string value, FocusTarget target)
+            => _look.DrawButton(graphics, _text, bounds, value, IsDefault(target), _hot == target, _pressed == target,
+                _showsFocus && _focus == target);
+
+        private void DrawLabel(Graphics graphics, string value, Rectangle bounds)
+            => _look.DrawLabel(graphics, _text, value, bounds, _look.Text);
 
         private int CurrentHeight => _expanded ? ExpandedHeight : CollapsedHeight;
 
@@ -492,6 +527,7 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
 
             _focus = targets[(index + delta + targets.Length) % targets.Length];
             _replaceHexOnInput = _focus == FocusTarget.Hex;
+            _showsFocus = true;
             Invalidate();
         }
 
@@ -597,12 +633,18 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
             _customBounds = new Rectangle(20, 280, PaletteColumns * (CellSize + CellGap), 2 * (CellSize + CellGap));
             _previewBounds = new Rectangle(320, 42, Math.Max(1, width - 340), 88);
             _hexBounds = new Rectangle(320, 174, Math.Max(1, width - 340), 32);
-            _addCustomBounds = new Rectangle(320, 218, 112, ButtonHeight);
-            _expandBounds = new Rectangle(320, _expanded ? 268 : 174, 112, ButtonHeight);
-            int buttonY = height - 50;
-            _cancelBounds = new Rectangle(width - 20 - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
-            _okBounds = new Rectangle(_cancelBounds.Left - ButtonGap - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
-            _helpBounds = new Rectangle(20, buttonY, ButtonWidth, ButtonHeight);
+            int addWidth = _look.GetButtonWidth(_text, _texts.AddColor, 112);
+            int expandWidth = _look.GetButtonWidth(_text, _expanded ? _texts.BasicColors : _texts.DefineColors, 112);
+            _addCustomBounds = new Rectangle(320, 218, addWidth, LibreDialogAppearance.ButtonHeight);
+            _expandBounds = new Rectangle(320, _expanded ? 268 : 174, expandWidth, LibreDialogAppearance.ButtonHeight);
+            int buttonY = LibreDialogAppearance.GetButtonTop(height);
+            int cancelWidth = _look.GetButtonWidth(_text, _look.Cancel);
+            int okWidth = _look.GetButtonWidth(_text, _look.OK);
+            int helpWidth = _look.GetButtonWidth(_text, _look.Help);
+            _cancelBounds = new Rectangle(width - LibreDialogAppearance.Margin - cancelWidth, buttonY, cancelWidth, LibreDialogAppearance.ButtonHeight);
+            _okBounds = new Rectangle(_cancelBounds.Left - ButtonGap - okWidth, buttonY, okWidth, LibreDialogAppearance.ButtonHeight);
+            _helpBounds = new Rectangle(LibreDialogAppearance.Margin, buttonY, helpWidth, LibreDialogAppearance.ButtonHeight);
+            _height = height;
         }
 
         private void DrawPalette(Graphics graphics, Rectangle bounds, Color[] colors, int startIndex)
@@ -616,13 +658,11 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
                     bounds.Y + (row * (CellSize + CellGap)),
                     CellSize,
                     CellSize);
-                using var fill = new SolidBrush(colors[index]);
-                using var border = new Pen(SystemColors.ControlDarkDark);
-                graphics.FillRectangle(fill, cell);
-                graphics.DrawRectangle(border, cell);
-                if (_selectedCell == startIndex + index)
+                bool selected = _selectedCell == startIndex + index;
+                _look.DrawBox(graphics, cell, colors[index], _look.ButtonBorder);
+                if (selected)
                 {
-                    using var selection = new Pen(SystemColors.Highlight, 3f);
+                    using var selection = new Pen(_look.Accent, 2f);
                     graphics.DrawRectangle(selection, Rectangle.Inflate(cell, 2, 2));
                 }
             }
@@ -630,64 +670,17 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
 
         private void DrawPreview(Graphics graphics)
         {
-            using var fill = new SolidBrush(_selectedColor);
-            using var border = new Pen(SystemColors.ControlDarkDark, 2f);
-            graphics.FillRectangle(fill, _previewBounds);
-            graphics.DrawRectangle(border, _previewBounds);
+            _look.DrawBox(graphics, _previewBounds, _selectedColor, _look.ButtonBorder);
             DrawLabel(
                 graphics,
                 $"R {_selectedColor.R}   G {_selectedColor.G}   B {_selectedColor.B}",
-                new Rectangle(_previewBounds.X, _previewBounds.Bottom + 6, _previewBounds.Width, 22));
+                new Rectangle(_previewBounds.X, _previewBounds.Bottom + 1, _previewBounds.Width, 20));
         }
-
-        private void DrawLabel(Graphics graphics, string value, Rectangle bounds)
-            => _text.DrawText(
-                graphics,
-                value,
-                font: null,
-                bounds,
-                SystemColors.ControlText,
-                Color.Transparent,
-                LibreTextFormat.SingleLine | LibreTextFormat.VerticalCenter | LibreTextFormat.NoPrefix);
 
         private void DrawTextField(Graphics graphics, Rectangle bounds, string value, bool focused)
         {
-            using var background = new SolidBrush(SystemColors.Window);
-            using var border = new Pen(focused ? SystemColors.Highlight : SystemColors.ControlDarkDark, focused ? 2f : 1f);
-            graphics.FillRectangle(background, bounds);
-            graphics.DrawRectangle(border, bounds);
-            _text.DrawText(
-                graphics,
-                value,
-                font: null,
-                Rectangle.Inflate(bounds, -6, -2),
-                SystemColors.WindowText,
-                Color.Transparent,
-                LibreTextFormat.SingleLine | LibreTextFormat.VerticalCenter | LibreTextFormat.NoPrefix);
-        }
-
-        private void DrawButton(Graphics graphics, Rectangle bounds, string value, FocusTarget target)
-        {
-            bool focused = _focus == target;
-            bool pressed = _pressed == target;
-            Color backgroundColor = pressed
-                ? SystemColors.ControlDark
-                : focused
-                    ? SystemColors.Highlight
-                    : SystemColors.ControlLight;
-            Color foregroundColor = focused ? SystemColors.HighlightText : SystemColors.ControlText;
-            using var background = new SolidBrush(backgroundColor);
-            using var border = new Pen(focused ? SystemColors.Highlight : SystemColors.ControlDarkDark, focused ? 2f : 1f);
-            graphics.FillRectangle(background, bounds);
-            graphics.DrawRectangle(border, bounds);
-            _text.DrawText(
-                graphics,
-                value,
-                font: null,
-                bounds,
-                foregroundColor,
-                Color.Transparent,
-                LibreTextFormat.HorizontalCenter | LibreTextFormat.VerticalCenter | LibreTextFormat.SingleLine | LibreTextFormat.NoPrefix);
+            _look.DrawBox(graphics, bounds, _look.Button, focused ? _look.Accent : _look.ButtonBorder, focused ? 2f : 1f);
+            DrawLabel(graphics, value, Rectangle.Inflate(bounds, -8, -2));
         }
 
         private int HitTestPalette(LibrePoint point)
@@ -749,6 +742,9 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
             index = Array.FindIndex(_customColors, item => item.ToArgb() == color.ToArgb());
             return index < 0 ? -1 : s_standardColors.Length + index;
         }
+
+        private static bool IsPushButton(FocusTarget target)
+            => target is FocusTarget.AddCustom or FocusTarget.Expand or FocusTarget.Help or FocusTarget.OK or FocusTarget.Cancel;
 
         private static string ToHex(Color color)
             => $"{color.R:X2}{color.G:X2}{color.B:X2}";

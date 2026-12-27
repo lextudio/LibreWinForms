@@ -161,6 +161,40 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
         return theme with { FontSize = font.SizeInPoints * 96f / 72f };
     }
 
+    /// <summary>The color and the font dialog look like the message box.</summary>
+    internal LibreDialogAppearance CreateAppearance()
+    {
+        DialogTheme theme = CreateTheme();
+        DialogStrings strings = DialogStrings.ForCulture(CultureInfo.CurrentUICulture);
+        using Font font = SystemFonts.MessageBoxFont;
+        return new LibreDialogAppearance
+        {
+            Font = new Font(font.FontFamily, theme.FontSize, font.Style, GraphicsUnit.Pixel),
+            Window = Host.ToColor(theme.Window),
+            CommandArea = Host.ToColor(theme.CommandArea),
+            Separator = Host.ToColor(theme.Separator),
+            Text = Host.ToColor(theme.Text),
+            Button = Host.ToColor(theme.Button),
+            ButtonHover = Host.ToColor(theme.ButtonHover),
+            ButtonPressed = Host.ToColor(theme.ButtonPressed),
+            ButtonBorder = Host.ToColor(theme.ButtonBorder),
+            Accent = Host.ToColor(theme.Accent),
+            AccentText = Host.ToColor(theme.AccentText),
+            Focus = Host.ToColor(theme.Focus),
+            IsHighContrast = theme.IsHighContrast,
+            OK = strings.GetCommandText(DialogCommand.OK),
+            Cancel = strings.GetCommandText(DialogCommand.Cancel),
+            Help = strings.GetCommandText(DialogCommand.Help),
+            PrepareWindow = window => UseDialogFrame(window, theme),
+        };
+    }
+
+    private static void UseDialogFrame(ILibreWindow window, DialogTheme theme)
+    {
+        Vector4 background = theme.Window;
+        (window as IDialogFrameWindow)?.UseDialogFrame(dark: background.X + background.Y + background.Z < 1.5f);
+    }
+
     private static LibreMessageBoxResult GetCloseResult(LibreMessageBoxButtons buttons) => buttons switch
     {
         LibreMessageBoxButtons.OK => LibreMessageBoxResult.OK,
@@ -343,8 +377,7 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
                 MaximumSize: size,
                 CanClose: request.CanClose);
             ILibreWindow window = _window = service._windows.Create(options, this);
-            Vector4 background = Session.Theme.Window;
-            (window as IDialogFrameWindow)?.UseDialogFrame(dark: background.X + background.Y + background.Z < 1.5f);
+            UseDialogFrame(window, Session.Theme);
             // Each call can bring input that ends the dialog.
             if (Session.IsOpen) window.Show();
             if (Session.IsOpen) service._painting.InvalidateAll(window.Handle);
@@ -551,7 +584,7 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
                 | (modifiers.HasFlag(LibreInputModifiers.Alt) ? DialogModifiers.Alt : 0)
                 | (modifiers.HasFlag(LibreInputModifiers.Meta) ? DialogModifiers.Command : 0);
 
-        private static Color ToColor(Vector4 color)
+        internal static Color ToColor(Vector4 color)
             => Color.FromArgb((int)(color.W * 255f + 0.5f), (int)(color.X * 255f + 0.5f), (int)(color.Y * 255f + 0.5f), (int)(color.Z * 255f + 0.5f));
 
         private void InvalidateOpen()

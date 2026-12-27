@@ -103,6 +103,7 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
     private readonly ILibreMonitorService _monitors;
     private readonly ILibrePaintService _painting;
     private readonly ILibreTextRendererService _text;
+    private readonly Func<LibreDialogAppearance> _createAppearance;
     private readonly ILibreFontCatalog _fonts;
 
     public ManagedLibreFontDialogService(
@@ -112,7 +113,8 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
         ILibreMonitorService monitors,
         ILibrePaintService painting,
         ILibreTextRendererService text,
-        ILibreFontCatalog fonts)
+        ILibreFontCatalog fonts,
+        Func<LibreDialogAppearance>? createAppearance = null)
     {
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         _handles = handles ?? throw new ArgumentNullException(nameof(handles));
@@ -120,6 +122,7 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
         _monitors = monitors ?? throw new ArgumentNullException(nameof(monitors));
         _painting = painting ?? throw new ArgumentNullException(nameof(painting));
         _text = text ?? throw new ArgumentNullException(nameof(text));
+        _createAppearance = createAppearance ?? (static () => new LibreDialogAppearance());
         _fonts = fonts ?? throw new ArgumentNullException(nameof(fonts));
     }
 
@@ -139,6 +142,7 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
             _painting,
             _text,
             _fonts.GetFamilies(),
+            _createAppearance(),
             request);
         try
         {
@@ -188,8 +192,6 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
         private const int WindowHeight = 520;
         private const int RowHeight = 25;
         private const int VisibleRows = 9;
-        private const int ButtonWidth = 88;
-        private const int ButtonHeight = 30;
         private static readonly float[] s_standardSizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
         private static readonly Color[] s_colors =
         [
@@ -204,6 +206,8 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
         private readonly ILibreMonitorService _monitors;
         private readonly ILibrePaintService _painting;
         private readonly ILibreTextRendererService _text;
+        private readonly LibreDialogAppearance _look;
+        private readonly DialogTexts _texts = DialogTexts.ForCulture(CultureInfo.CurrentUICulture);
         private readonly LibreFontDialogRequest _request;
         private readonly LibreFontFamilyInfo[] _families;
         private readonly float[] _sizes;
@@ -221,6 +225,7 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
         private Rectangle _helpBounds;
         private Rectangle _okBounds;
         private Rectangle _cancelBounds;
+        private int _height;
         private int _familyIndex;
         private int _familyScroll;
         private int _styleIndex;
@@ -231,6 +236,8 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
         private bool _strikeout;
         private FocusTarget _focus = FocusTarget.Family;
         private FocusTarget _pressed = FocusTarget.None;
+        private FocusTarget _hot = FocusTarget.None;
+        private bool _showsFocus; // once the keyboard moved it, as in the message box
         private string _familySearch = string.Empty;
         private bool _closed;
         private bool _accepted;
@@ -243,8 +250,10 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
             ILibrePaintService painting,
             ILibreTextRendererService text,
             IReadOnlyList<LibreFontFamilyInfo> families,
+            LibreDialogAppearance look,
             in LibreFontDialogRequest request)
         {
+            _look = look;
             _dispatcher = dispatcher;
             _handles = handles;
             _windows = windows;
@@ -275,7 +284,7 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
             Layout(bounds.Width, bounds.Height);
             LibreSize fixedSize = new(bounds.Width, bounds.Height);
             _window = _windows.Create(new LibreWindowCreateOptions(
-                "Font",
+                _texts.Font,
                 bounds,
                 LibreWindowOptions.Decorated | LibreWindowOptions.ToolWindow,
                 _request.Owner,
@@ -288,6 +297,7 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
                 MinimumSize: fixedSize,
                 MaximumSize: fixedSize,
                 CanClose: true), this);
+            _look.PrepareWindow?.Invoke(_window);
             _window.Show();
             _painting.InvalidateAll(_window.Handle);
             _window.Activate();
@@ -311,32 +321,31 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
         public void PaintRequested(ILibrePaintFrame frame)
         {
             Graphics graphics = frame.Graphics;
-            using var background = new SolidBrush(SystemColors.Control);
-            graphics.FillRectangle(background, 0, 0, frame.SurfaceBounds.Width, frame.SurfaceBounds.Height);
-            DrawLabel(graphics, "Font", new Rectangle(_familyBounds.X, 14, _familyBounds.Width, 24));
-            DrawLabel(graphics, "Font style", new Rectangle(_styleBounds.X, 14, _styleBounds.Width, 24));
-            DrawLabel(graphics, "Size", new Rectangle(_sizeBounds.X, 14, _sizeBounds.Width, 24));
-            DrawList(graphics, _familyBounds, _families.Length, _familyScroll, _familyIndex, static (session, index) => session._families[index].Name);
-            DrawList(graphics, _styleBounds, _styles.Count, 0, _styleIndex, static (session, index) => StyleName(session._styles[index]));
-            DrawList(graphics, _sizeBounds, _sizes.Length, _sizeScroll, _sizeIndex, static (session, index) => session._sizes[index].ToString("0.#", CultureInfo.CurrentCulture));
+            _look.DrawBackground(graphics, frame.SurfaceBounds, _height);
+            DrawLabel(graphics, _texts.Font, new Rectangle(_familyBounds.X, 14, _familyBounds.Width, 24));
+            DrawLabel(graphics, _texts.FontStyle, new Rectangle(_styleBounds.X, 14, _styleBounds.Width, 24));
+            DrawLabel(graphics, _texts.Size, new Rectangle(_sizeBounds.X, 14, _sizeBounds.Width, 24));
+            DrawList(graphics, _familyBounds, FocusTarget.Family, _families.Length, _familyScroll, _familyIndex, static (session, index) => session._families[index].Name);
+            DrawList(graphics, _styleBounds, FocusTarget.Style, _styles.Count, 0, _styleIndex, static (session, index) => session.StyleName(session._styles[index]));
+            DrawList(graphics, _sizeBounds, FocusTarget.Size, _sizes.Length, _sizeScroll, _sizeIndex, static (session, index) => session._sizes[index].ToString("0.#", CultureInfo.CurrentCulture));
 
             if (_request.Options.HasFlag(LibreFontDialogOptions.ShowEffects))
             {
-                DrawCheckBox(graphics, _underlineBounds, "Underline", _underline, FocusTarget.Underline);
-                DrawCheckBox(graphics, _strikeoutBounds, "Strikeout", _strikeout, FocusTarget.Strikeout);
+                DrawCheckBox(graphics, _underlineBounds, _texts.Underline, _underline, FocusTarget.Underline);
+                DrawCheckBox(graphics, _strikeoutBounds, _texts.Strikeout, _strikeout, FocusTarget.Strikeout);
             }
 
             if (ShowColor)
             {
-                DrawLabel(graphics, "Color", new Rectangle(_colorBounds.X, _colorBounds.Y - 25, 120, 22));
+                DrawLabel(graphics, _texts.Color, new Rectangle(_colorBounds.X, _colorBounds.Y - 25, 120, 22));
                 DrawColors(graphics);
             }
 
             DrawPreview(graphics);
-            if (_request.Options.HasFlag(LibreFontDialogOptions.ShowApply)) DrawButton(graphics, _applyBounds, "Apply", FocusTarget.Apply);
-            if (_request.Options.HasFlag(LibreFontDialogOptions.ShowHelp)) DrawButton(graphics, _helpBounds, "Help", FocusTarget.Help);
-            DrawButton(graphics, _okBounds, "OK", FocusTarget.OK);
-            DrawButton(graphics, _cancelBounds, "Cancel", FocusTarget.Cancel);
+            if (_request.Options.HasFlag(LibreFontDialogOptions.ShowApply)) DrawButton(graphics, _applyBounds, _texts.Apply, FocusTarget.Apply);
+            if (_request.Options.HasFlag(LibreFontDialogOptions.ShowHelp)) DrawButton(graphics, _helpBounds, _look.Help, FocusTarget.Help);
+            DrawButton(graphics, _okBounds, _look.OK, FocusTarget.OK);
+            DrawButton(graphics, _cancelBounds, _look.Cancel, FocusTarget.Cancel);
         }
 
         public void Input(in LibreInputEvent inputEvent)
@@ -347,6 +356,8 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
                 case LibreInputEventKind.TextInput: HandleTextInput(inputEvent.Text); break;
                 case LibreInputEventKind.PointerDown when inputEvent.Button == LibrePointerButton.Primary: HandlePointerDown(inputEvent.Position); break;
                 case LibreInputEventKind.PointerUp when inputEvent.Button == LibrePointerButton.Primary: HandlePointerUp(inputEvent.Position); break;
+                case LibreInputEventKind.PointerMove: SetHot(HitTestTarget(inputEvent.Position)); break;
+                case LibreInputEventKind.PointerLeave: SetHot(FocusTarget.None); break;
             }
         }
 
@@ -354,7 +365,27 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
         {
             _window?.Dispose();
             _window = null;
+            _look.Dispose();
         }
+
+        private void SetHot(FocusTarget target)
+        {
+            if (_hot != target)
+            {
+                _hot = target;
+                Invalidate();
+            }
+        }
+
+        // The button with the focus is the one that Enter clicks, otherwise OK.
+        private bool IsDefault(FocusTarget target) => target == (IsPushButton(_focus) ? _focus : FocusTarget.OK);
+
+        private void DrawButton(Graphics graphics, Rectangle bounds, string value, FocusTarget target)
+            => _look.DrawButton(graphics, _text, bounds, value, IsDefault(target), _hot == target, _pressed == target,
+                _showsFocus && _focus == target);
+
+        private void DrawLabel(Graphics graphics, string value, Rectangle bounds)
+            => _look.DrawLabel(graphics, _text, value, bounds, _look.Text);
 
         private bool ShowColor => _request.Options.HasFlag(LibreFontDialogOptions.ShowColor);
 
@@ -463,6 +494,7 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
             if (index < 0) index = 0;
             _focus = targets[(index + delta + targets.Length) % targets.Length];
             _familySearch = string.Empty;
+            _showsFocus = true;
             Invalidate();
         }
 
@@ -549,29 +581,32 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
             _familyBounds = new Rectangle(20, 40, 300, VisibleRows * RowHeight);
             _styleBounds = new Rectangle(340, 40, 170, VisibleRows * RowHeight);
             _sizeBounds = new Rectangle(530, 40, Math.Max(80, width - 550), VisibleRows * RowHeight);
-            _underlineBounds = new Rectangle(20, 284, 130, 28);
-            _strikeoutBounds = new Rectangle(160, 284, 130, 28);
+            _underlineBounds = new Rectangle(20, 284, 28 + _look.MeasureWidth(_text, _texts.Underline), 28);
+            _strikeoutBounds = new Rectangle(_underlineBounds.Right + 20, 284, 28 + _look.MeasureWidth(_text, _texts.Strikeout), 28);
             _colorBounds = new Rectangle(340, 310, Math.Max(250, width - 360), 28);
             _previewBounds = new Rectangle(20, 350, Math.Max(1, width - 40), 88);
-            int buttonY = height - 50;
-            _cancelBounds = new Rectangle(width - 20 - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
-            _okBounds = new Rectangle(_cancelBounds.Left - 8 - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
-            _applyBounds = new Rectangle(_okBounds.Left - 8 - ButtonWidth, buttonY, ButtonWidth, ButtonHeight);
-            _helpBounds = new Rectangle(20, buttonY, ButtonWidth, ButtonHeight);
+            int buttonY = LibreDialogAppearance.GetButtonTop(height);
+            int cancelWidth = _look.GetButtonWidth(_text, _look.Cancel);
+            int okWidth = _look.GetButtonWidth(_text, _look.OK);
+            int applyWidth = _look.GetButtonWidth(_text, _texts.Apply);
+            int helpWidth = _look.GetButtonWidth(_text, _look.Help);
+            _cancelBounds = new Rectangle(width - LibreDialogAppearance.Margin - cancelWidth, buttonY, cancelWidth, LibreDialogAppearance.ButtonHeight);
+            _okBounds = new Rectangle(_cancelBounds.Left - 8 - okWidth, buttonY, okWidth, LibreDialogAppearance.ButtonHeight);
+            _applyBounds = new Rectangle(_okBounds.Left - 8 - applyWidth, buttonY, applyWidth, LibreDialogAppearance.ButtonHeight);
+            _helpBounds = new Rectangle(LibreDialogAppearance.Margin, buttonY, helpWidth, LibreDialogAppearance.ButtonHeight);
+            _height = height;
         }
 
         private void DrawList(
             Graphics graphics,
             Rectangle bounds,
+            FocusTarget target,
             int count,
             int scroll,
             int selected,
             Func<Session, int, string> getText)
         {
-            using var background = new SolidBrush(SystemColors.Window);
-            using var border = new Pen(SystemColors.ControlDarkDark);
-            graphics.FillRectangle(background, bounds);
-            graphics.DrawRectangle(border, bounds);
+            _look.DrawBox(graphics, bounds, _look.Button, _showsFocus && _focus == target ? _look.Accent : _look.ButtonBorder);
             int visible = Math.Min(VisibleRows, count - scroll);
             for (int row = 0; row < visible; row++)
             {
@@ -580,31 +615,17 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
                 bool isSelected = index == selected;
                 if (isSelected)
                 {
-                    using var selection = new SolidBrush(SystemColors.Highlight);
-                    graphics.FillRectangle(selection, rowBounds);
+                    _look.DrawBox(graphics, rowBounds, _look.Accent, _look.Accent);
                 }
 
-                _text.DrawText(graphics, getText(this, index), null, Rectangle.Inflate(rowBounds, -4, 0),
-                    isSelected ? SystemColors.HighlightText : SystemColors.WindowText, Color.Transparent,
-                    LibreTextFormat.SingleLine | LibreTextFormat.VerticalCenter | LibreTextFormat.EndEllipsis | LibreTextFormat.NoPrefix);
+                _look.DrawLabel(graphics, _text, getText(this, index), Rectangle.Inflate(rowBounds, -6, 0),
+                    isSelected ? _look.AccentText : _look.Text);
             }
         }
 
         private void DrawCheckBox(Graphics graphics, Rectangle bounds, string text, bool value, FocusTarget target)
         {
-            var box = new Rectangle(bounds.X + 2, bounds.Y + 5, 17, 17);
-            using var fill = new SolidBrush(SystemColors.Window);
-            using var border = new Pen(_focus == target ? SystemColors.Highlight : SystemColors.ControlDarkDark, _focus == target ? 2f : 1f);
-            graphics.FillRectangle(fill, box);
-            graphics.DrawRectangle(border, box);
-            if (value)
-            {
-                using var mark = new Pen(SystemColors.WindowText, 2f);
-                graphics.DrawLine(mark, box.X + 3, box.Y + 8, box.X + 7, box.Bottom - 4);
-                graphics.DrawLine(mark, box.X + 7, box.Bottom - 4, box.Right - 3, box.Y + 3);
-            }
-
-            DrawLabel(graphics, text, new Rectangle(bounds.X + 25, bounds.Y, bounds.Width - 25, bounds.Height));
+            _look.DrawCheckBox(graphics, _text, bounds, text, value, _hot == target, _showsFocus && _focus == target);
         }
 
         private void DrawColors(Graphics graphics)
@@ -613,19 +634,19 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
             for (int index = 0; index < _colors.Length; index++)
             {
                 var cell = new Rectangle(_colorBounds.X + (index * cellWidth), _colorBounds.Y, cellWidth - 3, 24);
-                using var fill = new SolidBrush(_colors[index]);
-                using var border = new Pen(index == _colorIndex ? SystemColors.Highlight : SystemColors.ControlDarkDark, index == _colorIndex ? 3f : 1f);
-                graphics.FillRectangle(fill, cell);
-                graphics.DrawRectangle(border, cell);
+                _look.DrawBox(graphics, cell, _colors[index], _look.ButtonBorder);
+                if (index == _colorIndex)
+                {
+                    using var selection = new Pen(_look.Accent, 2f);
+                    graphics.DrawRectangle(selection, Rectangle.Inflate(cell, 1, 1));
+                }
             }
         }
 
         private void DrawPreview(Graphics graphics)
         {
-            using var background = new SolidBrush(SystemColors.Window);
-            using var border = new Pen(SystemColors.ControlDarkDark);
-            graphics.FillRectangle(background, _previewBounds);
-            graphics.DrawRectangle(border, _previewBounds);
+            // On white, so that the color of the font is seen as in a program.
+            _look.DrawBox(graphics, _previewBounds, _look.IsHighContrast ? _look.Window : Color.White, _look.ButtonBorder);
             LibreFontDialogSelection selection = CreateSelection();
             try
             {
@@ -635,24 +656,8 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
             }
             catch (ArgumentException)
             {
-                DrawLabel(graphics, "Preview unavailable", Rectangle.Inflate(_previewBounds, -8, -6));
+                _look.DrawLabel(graphics, _text, _texts.NoPreview, Rectangle.Inflate(_previewBounds, -8, -6), _look.IsHighContrast ? _look.Text : Color.Black);
             }
-        }
-
-        private void DrawLabel(Graphics graphics, string text, Rectangle bounds)
-            => _text.DrawText(graphics, text, null, bounds, SystemColors.ControlText, Color.Transparent,
-                LibreTextFormat.SingleLine | LibreTextFormat.VerticalCenter | LibreTextFormat.NoPrefix);
-
-        private void DrawButton(Graphics graphics, Rectangle bounds, string text, FocusTarget target)
-        {
-            bool focused = _focus == target;
-            bool pressed = _pressed == target;
-            using var background = new SolidBrush(pressed ? SystemColors.ControlDark : focused ? SystemColors.Highlight : SystemColors.ControlLight);
-            using var border = new Pen(focused ? SystemColors.Highlight : SystemColors.ControlDarkDark, focused ? 2f : 1f);
-            graphics.FillRectangle(background, bounds);
-            graphics.DrawRectangle(border, bounds);
-            _text.DrawText(graphics, text, null, bounds, focused ? SystemColors.HighlightText : SystemColors.ControlText,
-                Color.Transparent, LibreTextFormat.HorizontalCenter | LibreTextFormat.VerticalCenter | LibreTextFormat.SingleLine | LibreTextFormat.NoPrefix);
         }
 
         private FocusTarget HitTestTarget(LibrePoint point)
@@ -750,13 +755,16 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
             return (colors, colors.Length - 1);
         }
 
-        private static string StyleName(FontStyle style) => style switch
+        private string StyleName(FontStyle style) => style switch
         {
-            FontStyle.Bold => "Bold",
-            FontStyle.Italic => "Italic",
-            FontStyle.Bold | FontStyle.Italic => "Bold Italic",
-            _ => "Regular",
+            FontStyle.Bold => _texts.Bold,
+            FontStyle.Italic => _texts.Italic,
+            FontStyle.Bold | FontStyle.Italic => _texts.BoldItalic,
+            _ => _texts.Regular,
         };
+
+        private static bool IsPushButton(FocusTarget target)
+            => target is FocusTarget.Apply or FocusTarget.Help or FocusTarget.OK or FocusTarget.Cancel;
 
         private enum FocusTarget
         {
