@@ -563,8 +563,10 @@ public abstract partial class UpDownBase : ContainerControl
                 Rectangle backRect = editBounds;
                 backRect.X--;
                 backRect.Y--;
-                backRect.Width += 2;
-                backRect.Height += 2;
+                // GDI leaves the right and bottom edge out, Graphics.DrawRectangle draws on them: one pixel less, or it
+                // covers the frame.
+                backRect.Width++;
+                backRect.Height++;
                 using var pen = new Pen(backColor);
                 e.GraphicsInternal.DrawRectangle(pen, backRect);
 #else

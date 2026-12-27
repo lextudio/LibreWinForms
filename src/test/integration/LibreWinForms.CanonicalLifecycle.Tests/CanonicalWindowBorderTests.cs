@@ -175,9 +175,17 @@ public partial class CanonicalLifecycleTests
         try
         {
             Assert.True(Application.RenderWithVisualStyles);
-            using NumericUpDown box = new() { Width = 100 };
-            ForceBorderHandle(box);
-            Assert.Equal(box.Size, box.ClientSize);
+            foreach (LeftRightAlignment align in new[] { LeftRightAlignment.Right, LeftRightAlignment.Left })
+            {
+                using NumericUpDown box = new() { Width = 100, UpDownAlign = align };
+                ForceBorderHandle(box);
+                Assert.Equal(box.Size, box.ClientSize);
+                using Bitmap bitmap = DrawBordered(box);
+                int back = box.BackColor.ToArgb();
+                Assert.NotEqual(back, bitmap.GetPixel(50, 0).ToArgb());
+                Assert.NotEqual(back, bitmap.GetPixel(50, box.Height - 1).ToArgb());
+                Assert.NotEqual(back, bitmap.GetPixel(align == LeftRightAlignment.Right ? 0 : box.Width - 1, box.Height / 2).ToArgb());
+            }
         }
         finally
         {
