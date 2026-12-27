@@ -480,14 +480,28 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         if (OperatingSystem.IsWindows() && _window.Native?.Win32 is { } win32)
         {
             const int ExtendedStyle = -20;
-            const nint DialogModalFrame = 0x1; // No icon in the title bar, as in the message box of Windows.
+            const nint DialogModalFrame = 0x1;
             const nint ToolWindow = 0x80;
             nint style = GetWindowLongPtr(win32.Hwnd, ExtendedStyle);
             SetWindowLongPtr(win32.Hwnd, ExtendedStyle, (style & ~ToolWindow) | DialogModalFrame);
+            // No icon in the title bar, as in the message box of Windows. The modal frame alone hides none that comes from
+            // the window class, and the class belongs to all windows. WTA_NONCLIENT; WTNCA_NODRAWICON | WTNCA_NOSYSMENU.
+            ThemeAttributeOptions noIcon = new() { Flags = 0x6, Mask = 0x6 };
+            _ = SetWindowThemeAttribute(win32.Hwnd, 1, in noIcon, (uint)Marshal.SizeOf<ThemeAttributeOptions>());
             // SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED: the system reads the style again.
             SetWindowPos(win32.Hwnd, 0, 0, 0, 0, 0, 0x37);
         }
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ThemeAttributeOptions
+    {
+        public uint Flags;
+        public uint Mask;
+    }
+
+    [LibraryImport("uxtheme.dll")]
+    private static partial int SetWindowThemeAttribute(nint window, int attribute, in ThemeAttributeOptions options, uint size);
 
     [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
     private static partial nint GetWindowLongPtr(nint window, int index);
