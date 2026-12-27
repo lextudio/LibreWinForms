@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using LibreWinForms.Platform;
+using OpenAvalon.Dialogs.Hosting;
 using ProGPU.Backend;
 
 namespace LibreWinForms.ProGPU;
@@ -155,20 +156,26 @@ public static class ProGpuPlatform
             clipboard);
     }
 
-    public static void Register() => LibrePlatform.Register(CreateServices());
+    public static void Register() => RegisterServices(CreateServices());
 
     public static void Register(bool enableNativeModalSessions)
-        => LibrePlatform.Register(CreateServices(enableNativeModalSessions));
+        => RegisterServices(CreateServices(enableNativeModalSessions));
 
     public static void Register(bool enableNativeModalSessions, WgpuDx12CompilerOptions? dx12CompilerOptions)
-        => LibrePlatform.Register(CreateServices(enableNativeModalSessions, dx12CompilerOptions));
+        => RegisterServices(CreateServices(enableNativeModalSessions, dx12CompilerOptions));
 
     public static void Register(ILibreDesktopCaptureService desktopCapture)
-        => LibrePlatform.Register(CreateServices(desktopCapture));
+        => RegisterServices(CreateServices(desktopCapture));
 
     public static void Register(
         ILibreDesktopCaptureService desktopCapture,
         ILibreNativeFontInteropService nativeFonts,
         ILibreNativeGraphicsInteropService nativeGraphics)
-        => LibrePlatform.Register(CreateServices(desktopCapture, nativeFonts, nativeGraphics));
+        => RegisterServices(CreateServices(desktopCapture, nativeFonts, nativeGraphics));
+
+    private static void RegisterServices(LibrePlatformServices services)
+    {
+        LibrePlatform.Register(services);
+        if (services.MessageBoxes is IDialogPresenter presenter) DialogPresenters.Register(presenter);
+    }
 }

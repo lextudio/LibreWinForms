@@ -436,6 +436,10 @@ public unsafe partial class Control :
         {
             WindowsFormsSynchronizationContext.InstallIfNeeded();
         }
+
+#if LIBREWINFORMS_PORTABLE
+        PortableDialogOwners.EnsureRegistered();
+#endif
     }
 
     /// <summary>

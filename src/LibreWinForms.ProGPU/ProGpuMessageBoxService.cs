@@ -8,7 +8,8 @@ using System.Numerics;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using LibreWinForms.Platform;
-using ProGPU.Dialogs;
+using OpenAvalon.Dialogs;
+using OpenAvalon.Dialogs.Hosting;
 using ProGPU.SystemDrawing;
 
 namespace LibreWinForms.ProGPU;

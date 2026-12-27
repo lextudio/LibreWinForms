@@ -3,7 +3,8 @@
 
 using System.Globalization;
 using ProGPU.Backend;
-using ProGPU.Dialogs;
+using OpenAvalon.Dialogs;
+using OpenAvalon.Dialogs.Hosting;
 
 namespace LibreWinForms.ProGPU;
 

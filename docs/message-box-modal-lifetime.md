@@ -17,7 +17,7 @@ original failure. Neither the service nor the handshake selects Cocoa factories,
 changes startup defaults, casts handles, or adds native event polling.
 
 The contents, keys, pointer input, layout and drawing of the box come from
-`ProGPU.Dialogs`; the service gives them a window, the nested loop, the font of
+`OpenAvalon.Dialogs` (project ProGPU.Dialogs); the service gives them a window, the nested loop, the font of
 message boxes and light, dark or high contrast colors. The names of the buttons
 are in the UI language. Help buttons are still refused.
 

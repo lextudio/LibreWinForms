@@ -4,7 +4,8 @@
 using System.Drawing;
 using System.Globalization;
 using LibreWinForms.Platform;
-using ProGPU.Dialogs;
+using OpenAvalon.Dialogs;
+using OpenAvalon.Dialogs.Hosting;
 
 namespace LibreWinForms.ProGPU;
 
