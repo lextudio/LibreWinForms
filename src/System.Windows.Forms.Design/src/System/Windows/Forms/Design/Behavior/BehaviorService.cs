@@ -48,8 +48,14 @@ public sealed partial class BehaviorService : IDisposable
     private readonly HashSet<Glyph> _dragEnterReplies;              // we keep track of whether glyph has already responded to a DragEnter this D&D.
 
     // test hooks for SnapLines
+#if LIBREWINFORMS_PORTABLE
+    // There is no USER32 message registry; Control and TabControl have 0xC001 to 0xC003.
+    private static MessageId WM_GETALLSNAPLINES { get; } = 0xC004;
+    private static MessageId WM_GETRECENTSNAPLINES { get; } = 0xC005;
+#else
     private static MessageId WM_GETALLSNAPLINES { get; } = PInvoke.RegisterWindowMessage("WM_GETALLSNAPLINES");
     private static MessageId WM_GETRECENTSNAPLINES { get; } = PInvoke.RegisterWindowMessage("WM_GETRECENTSNAPLINES");
+#endif
 
     private const string ToolboxFormat = ".NET Toolbox Item"; // used to detect if a drag is coming from the toolbox.
 
