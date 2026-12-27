@@ -6,7 +6,35 @@ namespace System.Windows.Forms.Design;
 public partial class ControlDesigner
 {
     private class DesignerWindowTarget : IWindowTarget, IDesignerTarget, IDisposable
+#if LIBREWINFORMS_PORTABLE
+        , global::Windows.Win32.IPortablePaintTarget
+#endif
     {
+#if LIBREWINFORMS_PORTABLE
+        void global::Windows.Win32.IPortablePaintTarget.PaintOver(object paint)
+        {
+            if (_designer is not { Control: { } control } designer)
+                return;
+
+            PaintEventArgs e = (PaintEventArgs)paint;
+            if (designer._thrownException is { } thrown)
+            {
+                designer.PaintException(e, thrown);
+                return;
+            }
+
+            try
+            {
+                designer.OnPaintAdornments(e);
+            }
+            catch (Exception ex)
+            {
+                // It shows a dialog, which must not open while the window is painted.
+                control.BeginInvoke(() => designer.SetUnhandledException(control, ex));
+            }
+        }
+
+#endif
         internal ControlDesigner _designer;
         internal IWindowTarget _oldTarget;
 

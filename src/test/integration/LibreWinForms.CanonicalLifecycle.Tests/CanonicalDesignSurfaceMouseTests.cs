@@ -95,6 +95,26 @@ public partial class CanonicalLifecycleTests
         }
     }
 
+    // The designer of a panel without a border draws one, over the panel.
+    [Fact]
+    public void DesignerPaintsOverItsControl()
+    {
+        UseHeadlessPlatform(autoCloseWindows: false);
+        using DesignSurface surface = new();
+        surface.BeginLoad(typeof(UserControl));
+        IDesignerHost host = (IDesignerHost)surface.GetService(typeof(IDesignerHost))!;
+        UserControl root = (UserControl)host.RootComponent;
+        root.Size = new Size(200, 150);
+        Panel panel = (Panel)host.CreateComponent(typeof(Panel));
+        panel.Bounds = new Rectangle(20, 20, 60, 40);
+        panel.BackColor = Color.White;
+        root.Controls.Add(panel);
+        using Bitmap picture = new(60, 40);
+        panel.DrawToBitmap(picture, new Rectangle(0, 0, 60, 40));
+        Enumerable.Range(0, 60).Should().Contain(x => picture.GetPixel(x, 0).GetBrightness() < 0.9f);
+        picture.GetPixel(30, 20).ToArgb().Should().Be(Color.White.ToArgb());
+    }
+
     public class OneToolToolbox : DispatchProxy
     {
         internal ToolboxItem? Tool { get; set; }
