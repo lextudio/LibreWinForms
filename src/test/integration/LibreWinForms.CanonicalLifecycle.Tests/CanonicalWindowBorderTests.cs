@@ -2,7 +2,10 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Drawing;
+using System.Numerics;
 using System.Windows.Forms;
+using ProGPU.Scene;
+using PrimitivePathGeometry = ProGPU.Vector.PrimitivePathGeometry;
 using Xunit;
 
 namespace LibreWinForms.CanonicalLifecycle.Tests;
@@ -95,6 +98,41 @@ public partial class CanonicalLifecycleTests
         finally
         {
             Application.VisualStyleState = before;
+        }
+    }
+
+    // Any other clip needs a mask, whose shaders took more than ten seconds in the first frame on Windows without a GPU.
+    [Theory]
+    [InlineData(BorderStyle.FixedSingle)]
+    [InlineData(BorderStyle.Fixed3D)]
+    public void BordersClipWithRectanglesOnly(BorderStyle style)
+    {
+        UseHeadlessPlatform(autoCloseWindows: false);
+        foreach (Control control in new Control[]
+        {
+            new Label { BorderStyle = style },
+            new Panel { BorderStyle = style },
+            new PictureBox { BorderStyle = style },
+            new TextBox { BorderStyle = style, Multiline = true },
+            new MaskedTextBox { BorderStyle = style },
+            new TreeView { BorderStyle = style },
+        })
+        {
+            using (control)
+            {
+                control.Size = new(100, 90);
+                ForceBorderHandle(control);
+                DrawingContext context = new();
+                using (Graphics graphics = Graphics.FromProGpuDrawingContext(context, new(0, 0, 100, 90), Matrix4x4.Identity, 96, 96))
+                {
+                    LibreControlHosting.Paint(control, graphics, new Rectangle(0, 0, 100, 90));
+                }
+
+                RenderCommand[] clips = context.Commands.Where(c => c.Type == RenderCommandType.PushGeometryClip).ToArray();
+                Assert.NotEmpty(clips);
+                Assert.All(clips, c => Assert.True(
+                    PrimitivePathGeometry.TryGetAxisAlignedRectangleBounds(c.Path!, out _, out _), control.GetType().Name));
+            }
         }
     }
 

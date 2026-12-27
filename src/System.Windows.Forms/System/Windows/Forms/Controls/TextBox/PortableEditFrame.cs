@@ -3,7 +3,6 @@
 
 #if LIBREWINFORMS_PORTABLE
 using System.Drawing;
-using System.Drawing.Drawing2D;
 
 namespace System.Windows.Forms;
 
@@ -62,17 +61,28 @@ internal static class PortableEditFrame
         Size border = SystemInformation.BorderSize;
         Rectangle interior = new(border.Width, border.Height,
             Math.Max(0, client.Width - 2 * border.Width), Math.Max(0, client.Height - 2 * border.Height));
-        GraphicsState state = graphics.Save();
-        try
+        foreach (Rectangle side in GetSides(client, interior))
         {
-            graphics.SetClip(client, CombineMode.Intersect);
-            graphics.ExcludeClip(interior);
-            graphics.FillRectangle(SystemBrushes.WindowFrame, client);
+            graphics.FillRectangle(SystemBrushes.WindowFrame, side);
         }
-        finally
+    }
+
+    /// <summary>The parts of a frame above, below, left and right of what is inside; they do not overlap.</summary>
+    internal static Rectangle[] GetSides(Rectangle outside, Rectangle inside)
+    {
+        inside.Intersect(outside);
+        if (inside.Width <= 0 || inside.Height <= 0)
         {
-            graphics.Restore(state);
+            return [outside];
         }
+
+        return
+        [
+            Rectangle.FromLTRB(outside.Left, outside.Top, outside.Right, inside.Top),
+            Rectangle.FromLTRB(outside.Left, inside.Bottom, outside.Right, outside.Bottom),
+            Rectangle.FromLTRB(outside.Left, inside.Top, inside.Left, inside.Bottom),
+            Rectangle.FromLTRB(inside.Right, inside.Top, outside.Right, inside.Bottom),
+        ];
     }
 }
 #endif

@@ -48,17 +48,21 @@ public partial class Control
             return;
         }
 
-        GraphicsState state = graphics.Save();
-        try
+        // One rectangle after the other: a clip with a hole is no rectangle, and drawing under it needs a mask, whose shaders
+        // take many seconds to compile on Windows without a GPU.
+        foreach (Rectangle side in PortableEditFrame.GetSides(new Rectangle(Point.Empty, Size), PortableClientBoundsInWindow))
         {
-            graphics.SetClip(windowClip, CombineMode.Intersect);
-            graphics.ExcludeClip(PortableClientBoundsInWindow);
-            using (PaintEventArgs frame = new(graphics, windowClip))
+            Rectangle sideClip = Rectangle.Intersect(windowClip, side);
+            if (sideClip.Width <= 0 || sideClip.Height <= 0) continue;
+            GraphicsState state = graphics.Save();
+            try
             {
+                graphics.SetClip(sideClip, CombineMode.Intersect);
+                using PaintEventArgs frame = new(graphics, sideClip);
                 PaintPortableNonClient(frame);
             }
+            finally { graphics.Restore(state); }
         }
-        finally { graphics.Restore(state); }
 
         Rectangle client = PortableClientBoundsInWindow;
         Rectangle clip = Rectangle.Intersect(windowClip, client);
