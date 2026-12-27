@@ -593,19 +593,13 @@ public partial class TaskDialog : IWin32Window
                 // Tick event, the application will crash with an
                 // AccessViolationException as soon as you close the MessageBox.
 
-                HRESULT returnValue;
                 int resultButtonID;
+#if LIBREWINFORMS_PORTABLE
+                resultButtonID = ShowPortableDialog(ptrTaskDialogConfig, page);
+#else
+                HRESULT returnValue;
                 int dummyRadioButton;
                 BOOL dummyVerificationFlag;
-#if LIBREWINFORMS_PORTABLE
-                if (UsesPortableDialog)
-                {
-                    resultButtonID = ShowPortableDialog(ptrTaskDialogConfig, page);
-                    return resultButtonID == _resultButton?.buttonID
-                        ? _resultButton.Value.button
-                        : _boundPage.GetBoundButtonByID(resultButtonID) ?? CreatePlaceholderButton((TaskDialogResult)resultButtonID);
-                }
-#endif
 
                 try
                 {
@@ -632,6 +626,7 @@ public partial class TaskDialog : IWin32Window
                 // Marshal.ThrowExceptionForHR will use the IErrorInfo on the
                 // current thread if it exists.
                 returnValue.ThrowOnFailure();
+#endif
 
                 // Normally, the returned button ID should always equal the cached
                 // result button ID. However, in some cases when the dialog is closed

@@ -9,6 +9,8 @@ namespace System.Windows.Forms;
 
 // The dialog of the platform instead of the one of comctl32. It is reached at the two places where the native dialog is:
 // TaskDialogIndirect with its configuration, and the messages. All rules and events of TaskDialog stay those of Windows.
+// Windows gets it too: a window of ProGPU has no HWND that comctl32 could take as owner, and the native dialog needs a
+// manifest or an activation context for version 6 of the common controls.
 public partial class TaskDialog
 {
 #if LIBREWINFORMS_PORTABLE
@@ -18,8 +20,6 @@ public partial class TaskDialog
     internal bool IsPortableDialog => _portableDialog is not null;
 
     private bool IsOnOtherThreadThanPortableDialog => _portableThreadId != Environment.CurrentManagedThreadId;
-
-    private static bool UsesPortableDialog => !OperatingSystem.IsWindows();
 
     private unsafe int ShowPortableDialog(TASKDIALOGCONFIG* config, TaskDialogPage page)
     {
