@@ -45,6 +45,26 @@ public class ManagedLibreColorDialogServiceTests
         host.Handles.Count.Should().Be(0);
     }
 
+    [Theory]
+    [InlineData(LibreKey.Enter)]
+    [InlineData(LibreKey.Escape)]
+    public void Show_KeepsTheWindowUntilTheOwnerIsEnabled(LibreKey key)
+    {
+        using var host = new ColorDialogHost();
+        host.EnqueueKey(key);
+        Action? release = null;
+
+        host.CreateService().Show(new LibreColorDialogRequest(
+            Color.Black, [], LibreColorDialogOptions.None, HelpRequested: null, Owner: default)
+        {
+            AfterOwnerEnabled = cleanup => release = cleanup
+        }).Accepted.Should().Be(key == LibreKey.Enter);
+
+        host.Handles.Count.Should().Be(1);
+        release!();
+        host.Handles.Count.Should().Be(0);
+    }
+
     [Fact]
     public void Show_ExpandsEditsHexAndAddsOwnedCustomColor()
     {

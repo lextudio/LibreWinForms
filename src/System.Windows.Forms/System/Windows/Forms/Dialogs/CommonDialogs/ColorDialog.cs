@@ -183,7 +183,10 @@ public class ColorDialog : CommonDialog
             customColors,
             options,
             ShowHelp ? () => OnHelpRequest(EventArgs.Empty) : null,
-            hwndOwner == 0 ? default : new LibreHandle(hwndOwner, LibreHandleKind.Window)));
+            hwndOwner == 0 ? default : new LibreHandle(hwndOwner, LibreHandleKind.Window))
+        {
+            AfterOwnerEnabled = RunAfterOwnerEnabled
+        });
         if (!result.Accepted)
         {
             return false;

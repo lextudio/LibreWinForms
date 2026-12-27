@@ -23,6 +23,12 @@ public abstract class CommonDialog : Component
     private nint _priorWindowProcedure;
 #endif
     private bool _inShowDialog;
+#if LIBREWINFORMS_PORTABLE
+    private Action? _afterOwnerEnabled;
+
+    /// <summary>Runs <paramref name="cleanup"/> when the windows of the program are enabled after this dialog.</summary>
+    private protected void RunAfterOwnerEnabled(Action cleanup) => _afterOwnerEnabled += cleanup;
+#endif
     private HWND _defaultControlHwnd;
 #if !LIBREWINFORMS_PORTABLE
     private readonly WNDPROC _hookProc;
@@ -217,7 +223,16 @@ public abstract class CommonDialog : Component
             }
             finally
             {
-                Application.EndModalMessageLoop();
+                try
+                {
+                    Application.EndModalMessageLoop();
+                }
+                finally
+                {
+                    Action? cleanup = _afterOwnerEnabled;
+                    _afterOwnerEnabled = null;
+                    cleanup?.Invoke();
+                }
             }
         }
         finally

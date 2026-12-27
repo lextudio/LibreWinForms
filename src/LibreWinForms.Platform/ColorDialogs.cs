@@ -23,7 +23,15 @@ public readonly record struct LibreColorDialogRequest(
     IReadOnlyList<Color> CustomColors,
     LibreColorDialogOptions Options,
     Action? HelpRequested,
-    LibreHandle Owner);
+    LibreHandle Owner)
+{
+    /// <summary>
+    ///  Takes what releases the window of the dialog, to run it when the owner is enabled again. The system gives the front to
+    ///  another program when the active window goes away while its owner is disabled. Without this the service releases the
+    ///  window before it returns.
+    /// </summary>
+    public Action<Action>? AfterOwnerEnabled { get; init; }
+}
 
 /// <summary>Result and caller-owned color snapshots returned by a color-selection service.</summary>
 public readonly record struct LibreColorDialogResult(
@@ -88,7 +96,7 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
         }
 
         Validate(request);
-        using var session = new Session(
+        var session = new Session(
             _dispatcher,
             _handles,
             _windows,
@@ -96,7 +104,15 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
             _painting,
             _text,
             request);
-        return session.Show();
+        try
+        {
+            return session.Show();
+        }
+        finally
+        {
+            if (request.AfterOwnerEnabled is { } later) later(session.Dispose);
+            else session.Dispose();
+        }
     }
 
     private static void Validate(in LibreColorDialogRequest request)
@@ -225,7 +241,12 @@ public sealed class ManagedLibreColorDialogService : ILibreColorDialogService
                 (Color[])_customColors.Clone());
         }
 
-        public bool Closing() => true;
+        // The window may have to stay until the owner is enabled.
+        public bool Closing()
+        {
+            _closed = true;
+            return _request.AfterOwnerEnabled is null;
+        }
 
         public void Closed() => _closed = true;
 

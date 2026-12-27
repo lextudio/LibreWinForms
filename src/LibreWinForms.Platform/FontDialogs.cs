@@ -58,7 +58,15 @@ public readonly record struct LibreFontDialogRequest(
     LibreFontDialogOptions Options,
     Action<LibreFontDialogSelection>? ApplyRequested,
     Action? HelpRequested,
-    LibreHandle Owner);
+    LibreHandle Owner)
+{
+    /// <summary>
+    ///  Takes what releases the window of the dialog, to run it when the owner is enabled again. The system gives the front to
+    ///  another program when the active window goes away while its owner is disabled. Without this the service releases the
+    ///  window before it returns.
+    /// </summary>
+    public Action<Action>? AfterOwnerEnabled { get; init; }
+}
 
 /// <summary>Final state returned by a font-selection service.</summary>
 public readonly record struct LibreFontDialogResult(bool Accepted, LibreFontDialogSelection Selection);
@@ -123,7 +131,7 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
         }
 
         Validate(request);
-        using var session = new Session(
+        var session = new Session(
             _dispatcher,
             _handles,
             _windows,
@@ -132,7 +140,15 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
             _text,
             _fonts.GetFamilies(),
             request);
-        return session.Show();
+        try
+        {
+            return session.Show();
+        }
+        finally
+        {
+            if (request.AfterOwnerEnabled is { } later) later(session.Dispose);
+            else session.Dispose();
+        }
     }
 
     private static void Validate(in LibreFontDialogRequest request)
@@ -279,7 +295,14 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
             return new LibreFontDialogResult(_accepted, CreateSelection());
         }
 
-        public bool Closing() => true;
+
+        // The window may have to stay until the owner is enabled.
+        public bool Closing()
+        {
+            _closed = true;
+            return _request.AfterOwnerEnabled is null;
+        }
+
         public void Closed() => _closed = true;
         public void BoundsChanged(LibreRectangle bounds) { Layout(bounds.Width, bounds.Height); Invalidate(); }
         public void StateChanged(LibreWindowState state) => _ = state;

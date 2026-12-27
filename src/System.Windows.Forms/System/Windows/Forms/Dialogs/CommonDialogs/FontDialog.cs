@@ -421,7 +421,10 @@ public class FontDialog : CommonDialog
                 }
                 : null,
             ShowHelp ? () => OnHelpRequest(EventArgs.Empty) : null,
-            hWndOwner == 0 ? default : new LibreHandle(hWndOwner, LibreHandleKind.Window)));
+            hWndOwner == 0 ? default : new LibreHandle(hWndOwner, LibreHandleKind.Window))
+        {
+            AfterOwnerEnabled = RunAfterOwnerEnabled
+        });
         if (!result.Accepted)
         {
             return false;

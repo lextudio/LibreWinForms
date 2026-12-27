@@ -4304,6 +4304,7 @@ public partial class CanonicalLifecycleTests
             | LibreColorDialogOptions.SolidColorOnly);
         request.Owner.Should().Be(new LibreHandle(ownerHandle, LibreHandleKind.Window));
         platform.ColorDialogOwnerDisabledDuringShow.Should().BeTrue();
+        platform.ColorDialogOwnerEnabledAtRelease.Should().BeTrue("the window of the dialog goes away after that");
         helpRequests.Should().Be(1);
         dialog.Color.ToArgb().Should().Be(Color.MediumPurple.ToArgb());
         dialog.CustomColors[0].Should().Be(ColorTranslator.ToWin32(Color.DarkCyan));
@@ -6339,6 +6340,7 @@ public partial class CanonicalLifecycleTests
 
         internal bool MessageBoxOwnerDisabledDuringShow { get; private set; }
 
+        internal bool? ColorDialogOwnerEnabledAtRelease { get; private set; }
         internal LibreColorDialogResult NextColorDialogResult { get; set; }
             = new(true, Color.Black, []);
 
@@ -6461,8 +6463,9 @@ public partial class CanonicalLifecycleTests
         {
             LastColorDialogRequest = request;
             ColorDialogShowCount++;
-            ColorDialogOwnerDisabledDuringShow = request.Owner.IsNull
-                || (Handles.TryGet(request.Owner, out ILibreWindow? owner) && !owner.Enabled);
+            Handles.TryGet(request.Owner, out ILibreWindow? owner);
+            ColorDialogOwnerDisabledDuringShow = request.Owner.IsNull || owner is { Enabled: false };
+            request.AfterOwnerEnabled?.Invoke(() => ColorDialogOwnerEnabledAtRelease = owner?.Enabled);
             if (InvokeColorDialogHelp)
             {
                 request.HelpRequested?.Invoke();
