@@ -432,11 +432,6 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
             }
         }
 
-        /// <summary>Not connected yet: no window of this backend but a form has accessibility.</summary>
-        public void PublishAccessibility(IDialogWindow window, IReadOnlyList<DialogSemanticNode> nodes)
-        {
-        }
-
         public void Invalidate()
         {
             if (_window is { } window)

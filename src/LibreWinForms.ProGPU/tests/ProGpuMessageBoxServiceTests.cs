@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Globalization;
 using FluentAssertions;
 using LibreWinForms.Platform;
+using ProGPU.Backend;
 using Xunit;
 
 namespace LibreWinForms.ProGPU.Tests;
@@ -218,6 +219,89 @@ public partial class ProGpuMessageBoxServiceTests
         host.Handles.Count.Should().Be(0);
     }
 
+    [Fact]
+    public void ShowTaskDialog_TellsAScreenReaderItsPartsAndTakesItsActions()
+    {
+        using var host = new MessageBoxHost();
+        List<(string Id, CocoaAccessibilityNotification Kind)> told = [];
+        List<CocoaAccessibilityNode> opened = [];
+        host.BeforeRunNested = () =>
+        {
+            var reader = (ICocoaAccessibilitySource)host.WindowEvents;
+            reader.SetNotificationSink((id, kind) => told.Add((id, kind)));
+            CocoaAccessibilityNode Get(CocoaAccessibilityRole role, int index = 0)
+                => reader.CreateNodes().Where(node => node.Role == role).ElementAt(index);
+
+            Get(CocoaAccessibilityRole.Header).Should().Match<CocoaAccessibilityNode>(node =>
+                node.Label == "Choose" && node.HeadingLevel == 1);
+            CocoaAccessibilityNode text = Get(CocoaAccessibilityRole.StaticText);
+            text.Label.Should().Be("The file was changed.");
+            text.Frame.Width.Should().BePositive();
+            reader.PerformPress(text.Id).Should().BeFalse();
+            CocoaAccessibilityNode load = Get(CocoaAccessibilityRole.Button);
+            load.Label.Should().Be("Load it again");
+            load.HelpText.Should().Be("Your changes are lost");
+            Get(CocoaAccessibilityRole.ProgressBar).Value.Should().Be("0");
+
+            // The check box: a press, its value, a notification and the focus.
+            CocoaAccessibilityNode check = Get(CocoaAccessibilityRole.CheckBox);
+            check.Value.Should().Be("off");
+            long revision = reader.Revision;
+            reader.PerformPress(check.Id).Should().BeTrue();
+            host.RunPosted();
+            Get(CocoaAccessibilityRole.CheckBox).Should().Match<CocoaAccessibilityNode>(node =>
+                node.Id == check.Id && node.Value == "on" && node.IsFocused);
+            reader.Revision.Should().BeGreaterThan(revision);
+            told.Should().Contain((check.Id, CocoaAccessibilityNotification.ValueChanged));
+            told.Should().Contain((check.Id, CocoaAccessibilityNotification.FocusedElementChanged));
+
+            // The details add a text; the elements after it keep their identity.
+            CocoaAccessibilityNode expander = Get(CocoaAccessibilityRole.DisclosureTriangle);
+            expander.IsExpanded.Should().BeFalse();
+            reader.TrySetExpanded(expander.Id, expanded: true).Should().BeTrue();
+            host.RunPosted();
+            reader.TrySetExpanded(expander.Id, expanded: true).Should().BeTrue();
+            host.RunPosted();
+            opened.AddRange(reader.CreateNodes());
+            Get(CocoaAccessibilityRole.DisclosureTriangle).Should().Match<CocoaAccessibilityNode>(node =>
+                node.Id == expander.Id && node.IsExpanded == true);
+            Get(CocoaAccessibilityRole.CheckBox).Id.Should().Be(check.Id);
+            told.Should().Contain(entry => entry.Kind == CocoaAccessibilityNotification.LayoutChanged);
+
+            CocoaAccessibilityNode keep = Get(CocoaAccessibilityRole.Button, 1);
+            reader.TryRequestFocus(keep.Id).Should().BeTrue();
+            Get(CocoaAccessibilityRole.Button, 1).IsFocused.Should().BeTrue();
+            reader.PerformPress(keep.Id).Should().BeTrue();
+            host.RunPosted();
+            reader.PerformPress(keep.Id).Should().BeFalse("the dialog is over");
+        };
+
+        int result = host.CreateService().ShowTaskDialog(
+            new LibreTaskDialogRequest(
+                new LibreTaskDialogPage
+                {
+                    Caption = "Task",
+                    Heading = "Choose",
+                    Text = "The file was changed.",
+                    Buttons =
+                    [
+                        new LibreTaskDialogButton(100, "&Load it again", "Your changes are lost", IsCommandLink: true),
+                        new LibreTaskDialogButton(101, "&Keep mine", IsCommandLink: true),
+                    ],
+                    HasProgressBar = true,
+                    VerificationText = "&Do this for all files",
+                    ExpandedInformation = "Details",
+                },
+                default,
+                CenterOnOwner: true),
+            new SilentTaskDialogEvents(),
+            static _ => { },
+            lifecycle: null);
+
+        result.Should().Be(101);
+        opened.Should().Contain(node => node.Label == "Details");
+    }
+
     private sealed class SilentTaskDialogEvents : ILibreTaskDialogEvents
     {
         public void Created() { }
@@ -311,6 +395,13 @@ public partial class ProGpuMessageBoxServiceTests
 
         internal void EnqueueCloseAttempt()
             => _nestedActions.Enqueue(() => CloseWasRejected = !_window!.TryClose());
+
+        internal ILibreWindowEvents WindowEvents => _window!.Events;
+
+        internal void RunPosted()
+        {
+            while (_nestedActions.TryDequeue(out Action? action)) action();
+        }
 
         internal void SendInput(LibreInputEvent inputEvent) => _window!.Events.Input(inputEvent);
 
