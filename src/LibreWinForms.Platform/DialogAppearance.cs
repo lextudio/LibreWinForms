@@ -30,6 +30,8 @@ public sealed class LibreDialogAppearance : IDisposable
     public Color AccentText { get; init; } = SystemColors.HighlightText;
     public Color Focus { get; init; } = SystemColors.WindowText;
 
+    public Color ScrollThumb { get; init; } = SystemColors.ControlDarkDark;
+
     /// <summary>High contrast has square corners and a thicker focus.</summary>
     public bool IsHighContrast { get; init; }
 
@@ -72,6 +74,18 @@ public sealed class LibreDialogAppearance : IDisposable
 
         graphics.FillRoundedRectangle(brush, inner, new SizeF(8f, 8f));
         graphics.DrawRoundedRectangle(pen, inner, new SizeF(8f, 8f));
+    }
+
+    /// <summary>What part of a list with more rows than <paramref name="visible"/> is seen.</summary>
+    internal void DrawScrollThumb(Graphics graphics, Rectangle list, int count, int visible, int scroll)
+    {
+        float track = list.Height - 6f;
+        float height = Math.Max(16f, track * visible / count);
+        float top = list.Y + 3f + ((track - height) * scroll / (count - visible));
+        using var brush = new SolidBrush(ScrollThumb);
+        RectangleF thumb = new(list.Right - 9f, top, 6f, height);
+        if (IsHighContrast) graphics.FillRectangle(brush, thumb);
+        else graphics.FillRoundedRectangle(brush, thumb, new SizeF(6f, 6f));
     }
 
     internal void DrawFocus(Graphics graphics, Rectangle bounds)

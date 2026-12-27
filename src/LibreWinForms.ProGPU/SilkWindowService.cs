@@ -473,7 +473,7 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
 
     // A window outside the taskbar is a tool window on Windows, with a small title bar and close button. The owner
     // keeps a dialog out of the taskbar as well, and one without an owner is in it, as a message box of Windows is.
-    public void UseDialogFrame(bool dark)
+    public void UseDialogFrame(bool dark, (System.Drawing.Color Back, System.Drawing.Color Text)? titleBar)
     {
         VerifyAccess();
         _controller.SetTheme(dark ? NativeWindowTheme.Dark : NativeWindowTheme.Light);
@@ -488,9 +488,57 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
             // the window class, and the class belongs to all windows. WTA_NONCLIENT; WTNCA_NODRAWICON | WTNCA_NOSYSMENU.
             ThemeAttributeOptions noIcon = new() { Flags = 0x6, Mask = 0x6 };
             _ = SetWindowThemeAttribute(win32.Hwnd, 1, in noIcon, (uint)Marshal.SizeOf<ThemeAttributeOptions>());
+            // DWMWA_CAPTION_COLOR and DWMWA_TEXT_COLOR; Windows 10 has neither and keeps its own colors.
+            if (titleBar is { } colors)
+            {
+                int back = System.Drawing.ColorTranslator.ToWin32(colors.Back);
+                int text = System.Drawing.ColorTranslator.ToWin32(colors.Text);
+                _ = DwmSetWindowAttribute(win32.Hwnd, 35, in back, sizeof(int));
+                _ = DwmSetWindowAttribute(win32.Hwnd, 36, in text, sizeof(int));
+            }
+
+            // The first picture can take a second or two, and until then the window would be white.
+            _cloaked = SetCloak(win32.Hwnd, true);
             // SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED: the system reads the style again.
             SetWindowPos(win32.Hwnd, 0, 0, 0, 0, 0, 0x37);
         }
+    }
+
+    private bool _cloaked;
+    private int _cloakedRetries;
+
+    // DWMWA_CLOAK: the window is there, with the focus and its input, but not on the screen.
+    private static bool SetCloak(nint window, bool cloak)
+    {
+        int value = cloak ? 1 : 0;
+        return DwmSetWindowAttribute(window, 13, in value, sizeof(int)) >= 0;
+    }
+
+    // The picture is on its way when Present returns. The window comes to the screen when the GPU has drawn it and the
+    // system has composed it: the first flush can end a composition that began before.
+    private void Uncloak(WgpuContext? presented)
+    {
+        if (!_cloaked || _window.Native?.Win32 is not { } win32) return;
+        _cloaked = false;
+        try
+        {
+            if (presented is not null)
+            {
+                presented.PollDevice(wait: true);
+                _ = DwmFlush();
+                _ = DwmFlush();
+            }
+        }
+        finally
+        {
+            _ = SetCloak(win32.Hwnd, false);
+        }
+    }
+
+    // A window that waits for an answer must be seen, also when no picture comes.
+    private void RetryCloaked()
+    {
+        if (_cloaked && ++_cloakedRetries > 10) Uncloak(presented: null);
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -499,6 +547,12 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         public uint Flags;
         public uint Mask;
     }
+
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmSetWindowAttribute(nint window, uint attribute, in int value, uint size);
+
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmFlush();
 
     [LibraryImport("uxtheme.dll")]
     private static partial int SetWindowThemeAttribute(nint window, int attribute, in ThemeAttributeOptions options, uint size);
@@ -2058,24 +2112,29 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         if (!context.TryReconfigureIfNeeded(framebufferWidth, framebufferHeight) || context.Surface is null)
         {
             RequestPaint(surfaceBounds);
+            RetryCloaked();
             return;
         }
 
         SurfaceTexture surfaceTexture = default;
         context.Api.SurfaceGetCurrentTexture(context.Surface, &surfaceTexture);
         TextureView* targetView = null;
+        bool retry = false;
+        bool presented = false;
         try
         {
             if (surfaceTexture.Status is SurfaceGetCurrentTextureStatus.Outdated or SurfaceGetCurrentTextureStatus.Lost)
             {
                 context.TryConfigureSwapChain(framebufferWidth, framebufferHeight, refreshCapabilities: true);
                 RequestPaint(surfaceBounds);
+                retry = true;
                 return;
             }
 
             if (surfaceTexture.Status == SurfaceGetCurrentTextureStatus.Timeout)
             {
                 RequestPaint(surfaceBounds);
+                retry = true;
                 return;
             }
 
@@ -2104,6 +2163,7 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
                 dpiScale,
                 targetView);
             context.Api.SurfacePresent(context.Surface);
+            presented = true;
         }
         finally
         {
@@ -2116,6 +2176,9 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
             {
                 context.Api.TextureRelease(surfaceTexture.Texture);
             }
+
+            if (retry) RetryCloaked();
+            else Uncloak(presented ? context : null);
         }
     }
 

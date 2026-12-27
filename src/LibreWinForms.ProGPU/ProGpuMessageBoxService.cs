@@ -181,6 +181,7 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
             Accent = Host.ToColor(theme.Accent),
             AccentText = Host.ToColor(theme.AccentText),
             Focus = Host.ToColor(theme.Focus),
+            ScrollThumb = Host.ToColor(theme.ScrollThumb),
             IsHighContrast = theme.IsHighContrast,
             OK = strings.GetCommandText(DialogCommand.OK),
             Cancel = strings.GetCommandText(DialogCommand.Cancel),
@@ -192,7 +193,10 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
     private static void UseDialogFrame(ILibreWindow window, DialogTheme theme)
     {
         Vector4 background = theme.Window;
-        (window as IDialogFrameWindow)?.UseDialogFrame(dark: background.X + background.Y + background.Z < 1.5f);
+        (window as IDialogFrameWindow)?.UseDialogFrame(
+            dark: background.X + background.Y + background.Z < 1.5f,
+            // The title bar goes on in the color of the contents. A contrast theme has its own.
+            theme.IsHighContrast ? null : (Host.ToColor(background), Host.ToColor(theme.Text)));
     }
 
     private static LibreMessageBoxResult GetCloseResult(LibreMessageBoxButtons buttons) => buttons switch
@@ -614,7 +618,7 @@ internal interface IDialogFrameWindow
 {
     /// <summary>
     ///  Gives the window the frame of a dialog: a title bar that is light or dark as its contents, and on Windows the
-    ///  usual close button. Call it before the window is shown.
+    ///  usual close button and, where <paramref name="titleBar"/> is given, its colors. Call it before the window is shown.
     /// </summary>
-    void UseDialogFrame(bool dark);
+    void UseDialogFrame(bool dark, (Color Back, Color Text)? titleBar);
 }

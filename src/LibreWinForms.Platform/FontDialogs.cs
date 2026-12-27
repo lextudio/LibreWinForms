@@ -226,6 +226,7 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
         private Rectangle _okBounds;
         private Rectangle _cancelBounds;
         private int _height;
+        private double _wheelRows;
         private int _familyIndex;
         private int _familyScroll;
         private int _styleIndex;
@@ -357,6 +358,10 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
                 case LibreInputEventKind.PointerDown when inputEvent.Button == LibrePointerButton.Primary: HandlePointerDown(inputEvent.Position); break;
                 case LibreInputEventKind.PointerUp when inputEvent.Button == LibrePointerButton.Primary: HandlePointerUp(inputEvent.Position); break;
                 case LibreInputEventKind.PointerMove: SetHot(HitTestTarget(inputEvent.Position)); break;
+                case LibreInputEventKind.PointerWheel: Scroll(inputEvent.Position, inputEvent.Delta.Y / -40d); break;
+                case LibreInputEventKind.PointerScroll when inputEvent.NativeScroll is { } scroll:
+                    Scroll(inputEvent.Position, scroll.Unit == LibreNativeScrollUnit.Points ? scroll.Y / -(double)RowHeight : -scroll.Y * 3d);
+                    break;
                 case LibreInputEventKind.PointerLeave: SetHot(FocusTarget.None); break;
             }
         }
@@ -450,6 +455,19 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
             _pressed = FocusTarget.None;
             Invalidate();
             if (pressed != FocusTarget.None && pressed == released) ActivateTarget(pressed);
+        }
+
+        // Three rows for one step of a wheel. A touch pad sends parts of a row; they add up.
+        private void Scroll(LibrePoint point, double rows)
+        {
+            _wheelRows += rows;
+            int whole = (int)_wheelRows;
+            _wheelRows -= whole;
+            if (whole == 0) return;
+            if (_familyBounds.Contains(point.X, point.Y)) _familyScroll = Math.Clamp(_familyScroll + whole, 0, Math.Max(0, _families.Length - VisibleRows));
+            else if (_sizeBounds.Contains(point.X, point.Y)) _sizeScroll = Math.Clamp(_sizeScroll + whole, 0, Math.Max(0, _sizes.Length - VisibleRows));
+            else return;
+            Invalidate();
         }
 
         private void MoveCurrent(int delta)
@@ -608,10 +626,11 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
         {
             _look.DrawBox(graphics, bounds, _look.Button, _showsFocus && _focus == target ? _look.Accent : _look.ButtonBorder);
             int visible = Math.Min(VisibleRows, count - scroll);
+            int scrollBar = count > VisibleRows ? 10 : 0;
             for (int row = 0; row < visible; row++)
             {
                 int index = scroll + row;
-                var rowBounds = new Rectangle(bounds.X + 2, bounds.Y + (row * RowHeight) + 2, bounds.Width - 4, RowHeight - 1);
+                var rowBounds = new Rectangle(bounds.X + 2, bounds.Y + (row * RowHeight) + 2, bounds.Width - 4 - scrollBar, RowHeight - 1);
                 bool isSelected = index == selected;
                 if (isSelected)
                 {
@@ -621,6 +640,8 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
                 _look.DrawLabel(graphics, _text, getText(this, index), Rectangle.Inflate(rowBounds, -6, 0),
                     isSelected ? _look.AccentText : _look.Text);
             }
+
+            if (scrollBar != 0) _look.DrawScrollThumb(graphics, bounds, count, VisibleRows, scroll);
         }
 
         private void DrawCheckBox(Graphics graphics, Rectangle bounds, string text, bool value, FocusTarget target)
