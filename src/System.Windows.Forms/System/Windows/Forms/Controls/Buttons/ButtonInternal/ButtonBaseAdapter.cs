@@ -23,12 +23,15 @@ internal abstract partial class ButtonBaseAdapter
     /// <summary>
     ///  Returns a darkened color according to the required color contrast ratio.
     /// </summary>
-    private protected static Color GetContrastingBorderColor(Color buttonBorderShadowColor) =>
-        Color.FromArgb(
+    private protected static Color GetContrastingBorderColor(Color buttonBorderShadowColor)
+    {
+        buttonBorderShadowColor = PortableSystemColor.Resolve(buttonBorderShadowColor);
+        return Color.FromArgb(
             buttonBorderShadowColor.A,
             (int)(buttonBorderShadowColor.R * 0.8f),
             (int)(buttonBorderShadowColor.G * 0.8f),
             (int)(buttonBorderShadowColor.B * 0.8f));
+    }
 
     internal void Paint(PaintEventArgs e)
     {

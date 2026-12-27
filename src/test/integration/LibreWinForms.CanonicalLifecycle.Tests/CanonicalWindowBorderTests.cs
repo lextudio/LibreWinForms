@@ -35,12 +35,12 @@ public partial class CanonicalLifecycleTests
             using Bitmap bitmap = DrawBordered(control);
             if (style == BorderStyle.FixedSingle)
             {
-                Assert.Equal(SystemColors.WindowFrame.ToArgb(), bitmap.GetPixel(0, 20).ToArgb());
-                Assert.Equal(SystemColors.WindowFrame.ToArgb(), bitmap.GetPixel(99, 89).ToArgb());
+                Assert.Equal(PortableSystemColor.Resolve(SystemColors.WindowFrame).ToArgb(), bitmap.GetPixel(0, 20).ToArgb());
+                Assert.Equal(PortableSystemColor.Resolve(SystemColors.WindowFrame).ToArgb(), bitmap.GetPixel(99, 89).ToArgb());
             }
             else if (style == BorderStyle.Fixed3D)
             {
-                Assert.Equal(SystemColors.ControlDark.ToArgb(), bitmap.GetPixel(0, 20).ToArgb());
+                Assert.Equal(PortableSystemColor.Resolve(SystemColors.ControlDark).ToArgb(), bitmap.GetPixel(0, 20).ToArgb());
             }
 
             Assert.Equal(Color.Yellow.ToArgb(), bitmap.GetPixel(border.Width, 50).ToArgb());
@@ -64,7 +64,7 @@ public partial class CanonicalLifecycleTests
         Assert.Equal(new Size(60, 50) - SystemInformation.BorderSize - SystemInformation.BorderSize, label.ClientSize);
         using (Bitmap bitmap = DrawBordered(label))
         {
-            Assert.Equal(SystemColors.WindowFrame.ToArgb(), bitmap.GetPixel(30, 0).ToArgb());
+            Assert.Equal(PortableSystemColor.Resolve(SystemColors.WindowFrame).ToArgb(), bitmap.GetPixel(30, 0).ToArgb());
             Assert.Equal(Color.Yellow.ToArgb(), bitmap.GetPixel(30, SystemInformation.BorderSize.Height).ToArgb());
         }
 
@@ -72,7 +72,7 @@ public partial class CanonicalLifecycleTests
         Assert.Equal(new Size(60, 50) - SystemInformation.BorderSize - SystemInformation.BorderSize, label.ClientSize);
         using (Bitmap bitmap = DrawBordered(label))
         {
-            Assert.Equal(SystemColors.ControlDark.ToArgb(), bitmap.GetPixel(30, 0).ToArgb());
+            Assert.Equal(PortableSystemColor.Resolve(SystemColors.ControlDark).ToArgb(), bitmap.GetPixel(30, 0).ToArgb());
             Assert.Equal(Color.Yellow.ToArgb(), bitmap.GetPixel(30, SystemInformation.BorderSize.Height).ToArgb());
         }
     }

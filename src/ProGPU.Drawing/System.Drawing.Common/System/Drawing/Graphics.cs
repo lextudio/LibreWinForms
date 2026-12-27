@@ -1675,11 +1675,7 @@ public partial class Graphics :
         }
 
         Point devicePixel = Point.Round(new PointF(transformed.X, transformed.Y));
-        var brush = new ProGPU.Vector.SolidColorBrush(new Vector4(
-            color.R / 255f,
-            color.G / 255f,
-            color.B / 255f,
-            color.A / 255f));
+        var brush = new ProGPU.Vector.SolidColorBrush(PortableSystemColor.ToVector(color));
         _context.DrawRectangle(
             brush,
             null,
@@ -5105,11 +5101,7 @@ public partial class Graphics :
     {
         ArgumentNullException.ThrowIfNull(bitmap);
         ThrowIfDisposed();
-        var pattern = new Vector4(
-            patternColor.R / 255f,
-            patternColor.G / 255f,
-            patternColor.B / 255f,
-            patternColor.A / 255f);
+        var pattern = PortableSystemColor.ToVector(patternColor);
         DrawImageRasterOperation(
             bitmap,
             topLeft,

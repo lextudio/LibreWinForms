@@ -80,8 +80,8 @@ public partial class CanonicalLifecycleTests
         {
             Application.VisualStyleState = VisualStyleState.NonClientAreaEnabled;
             button.PaintPressed(graphics);
-            target.GetPixel(0, 12).ToArgb().Should().Be(SystemColors.ControlDark.ToArgb());
-            target.GetPixel(24, 12).ToArgb().Should().Be(SystemColors.Control.ToArgb());
+            target.GetPixel(0, 12).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.ControlDark).ToArgb());
+            target.GetPixel(24, 12).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.Control).ToArgb());
         }
         finally
         {

@@ -49,7 +49,7 @@ public partial class CanonicalLifecycleTests
                 'W' => SystemColors.ControlLightLight, 'C' => SystemColors.Control,
                 _ => throw new InvalidOperationException("Unknown native reference color.")
             };
-            bitmap.GetPixel(x, y).ToArgb().Should().Be(expected.ToArgb(), $"native {style} pixel ({x},{y})");
+            bitmap.GetPixel(x, y).ToArgb().Should().Be(PortableSystemColor.Resolve(expected).ToArgb(), $"native {style} pixel ({x},{y})");
         }
     }
 

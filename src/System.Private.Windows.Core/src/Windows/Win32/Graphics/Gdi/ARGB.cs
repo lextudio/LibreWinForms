@@ -37,7 +37,11 @@ internal readonly struct ARGB
         Value = value;
     }
 
+#if NET
+    public static implicit operator ARGB(in Color color) => new(unchecked((uint)PortableSystemColor.Resolve(color).ToArgb()));
+#else
     public static implicit operator ARGB(in Color color) => new((uint)color.ToArgb());
+#endif
     public static implicit operator ARGB(uint color) => new(color);
     public static implicit operator Color(ARGB argb) => Color.FromArgb((int)argb.Value);
     public static implicit operator uint(ARGB argb) => argb.Value;

@@ -2185,11 +2185,7 @@ internal static class MetafilePlaybackRenderer
     }
 
     private static Vector4 ToVector(Color color) =>
-        new(
-            color.R / 255f,
-            color.G / 255f,
-            color.B / 255f,
-            color.A / 255f);
+        PortableSystemColor.ToVector(color);
 
     private static bool RasterOperationUsesPattern(byte code)
     {

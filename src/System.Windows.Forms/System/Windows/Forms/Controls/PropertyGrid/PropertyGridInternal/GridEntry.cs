@@ -66,7 +66,10 @@ internal abstract partial class GridEntry : GridItem, ITypeDescriptorContext
     private readonly Lock _lock = new();
 
     private static Color InvertColor(Color color)
-        => Color.FromArgb(color.A, (byte)~color.R, (byte)~color.G, (byte)~color.B);
+    {
+        color = PortableSystemColor.Resolve(color);
+        return Color.FromArgb(color.A, (byte)~color.R, (byte)~color.G, (byte)~color.B);
+    }
 
     protected GridEntry(PropertyGrid ownerGrid, GridEntry? parent)
     {

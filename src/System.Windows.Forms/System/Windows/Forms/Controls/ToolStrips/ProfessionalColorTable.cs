@@ -286,6 +286,8 @@ public partial class ProfessionalColorTable
 
     private static Color GetAlphaBlendedColor(Graphics g, Color src, Color dest, int alpha)
     {
+        src = PortableSystemColor.Resolve(src);
+        dest = PortableSystemColor.Resolve(dest);
         int red = (src.R * alpha + (255 - alpha) * dest.R) / 255;
         int green = (src.G * alpha + (255 - alpha) * dest.G) / 255;
         int blue = (src.B * alpha + (255 - alpha) * dest.B) / 255;
@@ -304,6 +306,8 @@ public partial class ProfessionalColorTable
 
     private static Color GetAlphaBlendedColorHighRes(Graphics? graphics, Color src, Color dest, int alpha)
     {
+        src = PortableSystemColor.Resolve(src);
+        dest = PortableSystemColor.Resolve(dest);
         int sum;
         int nPart2;
 

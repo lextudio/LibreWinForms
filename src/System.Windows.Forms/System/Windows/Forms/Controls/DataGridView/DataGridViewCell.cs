@@ -936,6 +936,8 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
 
     internal static int ColorDistance(Color color1, Color color2)
     {
+        color1 = PortableSystemColor.Resolve(color1);
+        color2 = PortableSystemColor.Resolve(color2);
         int deltaR = color1.R - color2.R;
         int deltaG = color1.G - color2.G;
         int deltaB = color1.B - color2.B;

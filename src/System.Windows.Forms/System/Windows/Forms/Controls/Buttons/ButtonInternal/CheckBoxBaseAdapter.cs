@@ -113,7 +113,7 @@ internal abstract class CheckBoxBaseAdapter : CheckableControlBaseAdapter
         }
         else if (controlCheckState == CheckState.Indeterminate && checkBackground == SystemColors.Window && disabledColors)
         {
-            Color comboColor = SystemInformation.HighContrast ? SystemColors.ControlDark : SystemColors.Control;
+            Color comboColor = PortableSystemColor.Resolve(SystemInformation.HighContrast ? SystemColors.ControlDark : SystemColors.Control);
             color = Color.FromArgb(
                 (byte)((comboColor.R + SystemColors.Window.R) / 2),
                 (byte)((comboColor.G + SystemColors.Window.G) / 2),

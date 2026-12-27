@@ -3677,7 +3677,7 @@ public partial class CanonicalLifecycleTests
                 ButtonState.Flat | ButtonState.Checked);
         }
 
-        target.GetPixel(8, 8).ToArgb().Should().Be(SystemColors.Window.ToArgb());
+        target.GetPixel(8, 8).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.Window).ToArgb());
         Color checkedPixel = target.GetPixel(26, 8);
         checkedPixel.A.Should().Be(byte.MaxValue);
         checkedPixel.GetBrightness().Should().BeLessThan(0.1f);
@@ -3685,7 +3685,7 @@ public partial class CanonicalLifecycleTests
         Color checkedBorder = target.GetPixel(19, 1);
         uncheckedBorder.A.Should().Be(byte.MaxValue);
         checkedBorder.ToArgb().Should().Be(uncheckedBorder.ToArgb());
-        uncheckedBorder.ToArgb().Should().NotBe(SystemColors.Window.ToArgb());
+        uncheckedBorder.ToArgb().Should().NotBe(PortableSystemColor.Resolve(SystemColors.Window).ToArgb());
     }
 
     [Fact]

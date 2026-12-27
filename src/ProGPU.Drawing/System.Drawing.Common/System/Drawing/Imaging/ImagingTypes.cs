@@ -679,7 +679,7 @@ public sealed class ImageAttributes : IDisposable, ICloneable
         var replacements = new Dictionary<int, int>(table.Length);
         foreach ((Color oldColor, Color newColor) in table)
         {
-            replacements[oldColor.ToArgb()] = newColor.ToArgb();
+            replacements[PortableSystemColor.Resolve(oldColor).ToArgb()] = PortableSystemColor.Resolve(newColor).ToArgb();
         }
 
         return replacements;

@@ -41,13 +41,13 @@ public class SolidBrush : Brush
     public override object Clone()
     {
         ThrowIfDisposed();
-        return new SolidBrush(Color.FromArgb(_color.ToArgb()));
+        return new SolidBrush(Color.FromArgb(PortableSystemColor.Resolve(_color).ToArgb()));
     }
 
     internal override ProGPU.Vector.Brush ToProGpuBrush()
     {
         ThrowIfDisposed();
-        return new ProGPU.Vector.SolidColorBrush(new Vector4(_color.R / 255f, _color.G / 255f, _color.B / 255f, _color.A / 255f));
+        return new ProGPU.Vector.SolidColorBrush(PortableSystemColor.ToVector(_color));
     }
 
     protected override void Dispose(bool disposing)

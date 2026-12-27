@@ -43,4 +43,8 @@
     <None Update="TestAssets/original-scrollbar-geometry.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- System colors as in today's Windows; also in System.Drawing.Common, which does not share its internals. -->
+    <Compile Include="$(MSBuildThisFileDirectory)../../../ProGPU.Drawing/System.Drawing.Common/System/Drawing/PortableSystemColor.cs" Link="PortableSystemColor.cs" />
+  </ItemGroup>
 </Project>

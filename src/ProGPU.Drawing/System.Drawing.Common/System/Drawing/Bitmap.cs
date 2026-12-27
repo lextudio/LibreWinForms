@@ -962,7 +962,7 @@ public class Bitmap : Image, IProGpuContextTextureLeaseSource
             var replacements = new Dictionary<int, int>(remapTable.Length);
             foreach ((Color oldColor, Color newColor) in remapTable)
             {
-                replacements[oldColor.ToArgb()] = newColor.ToArgb();
+                replacements[PortableSystemColor.Resolve(oldColor).ToArgb()] = PortableSystemColor.Resolve(newColor).ToArgb();
             }
 
             for (int offset = 0; offset < pixels.Length; offset += 4)
@@ -1271,6 +1271,7 @@ public class Bitmap : Image, IProGpuContextTextureLeaseSource
             GpuTextureAlphaMode alphaMode = _textureLifetime is { Texture.IsDisposed: false } current
                 ? current.Texture.AlphaMode
                 : _cpuAlphaMode;
+            color = PortableSystemColor.Resolve(color);
             byte red = color.R;
             byte green = color.G;
             byte blue = color.B;
@@ -1343,6 +1344,7 @@ public class Bitmap : Image, IProGpuContextTextureLeaseSource
         {
             ThrowIfDisposed();
             byte[] pixels = ReadPixelsCore(out var alphaMode);
+            transparentColor = PortableSystemColor.Resolve(transparentColor);
             ApplyTransparentColorKey(
                 pixels,
                 transparentColor.R,

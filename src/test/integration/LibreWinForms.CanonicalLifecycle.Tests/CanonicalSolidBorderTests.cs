@@ -45,7 +45,7 @@ public partial class CanonicalLifecycleTests
             bool edge = localX == 2 || localX == 1 + width || localY == 2 || localY == 1 + height;
             bool clipped = localX < 0 || localX >= 5 || localY < 0 || localY >= 5;
             Color expected = inside && edge && !clipped ? SystemColors.ControlDark : Color.Magenta;
-            bitmap.GetPixel(x, y).ToArgb().Should().Be(expected.ToArgb(), $"opaque border pixel ({x},{y})");
+            bitmap.GetPixel(x, y).ToArgb().Should().Be(PortableSystemColor.Resolve(expected).ToArgb(), $"opaque border pixel ({x},{y})");
         }
     }
 }

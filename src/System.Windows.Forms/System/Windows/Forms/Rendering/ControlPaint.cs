@@ -2370,7 +2370,7 @@ public static unsafe partial class ControlPaint
 #if LIBREWINFORMS_PORTABLE
         LibrePlatform.Current.ReversibleDrawing.DrawFrame(
             new LibreRectangle(rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height),
-            new LibreArgbColor(backColor.ToArgb()),
+            new LibreArgbColor(PortableSystemColor.Resolve(backColor).ToArgb()),
             style == FrameStyle.Dashed ? LibreReversibleFrameStyle.Dashed : LibreReversibleFrameStyle.Thick);
 #else
         R2_MODE rop2;
@@ -2417,7 +2417,7 @@ public static unsafe partial class ControlPaint
         LibrePlatform.Current.ReversibleDrawing.DrawLine(
             new LibrePoint(start.X, start.Y),
             new LibrePoint(end.X, end.Y),
-            new LibreArgbColor(backColor.ToArgb()));
+            new LibreArgbColor(PortableSystemColor.Resolve(backColor).ToArgb()));
 #else
         R2_MODE rop2 = (R2_MODE)GetColorRop(backColor, (int)R2_MODE.R2_NOTXORPEN, (int)R2_MODE.R2_XORPEN);
 
@@ -2684,7 +2684,7 @@ public static unsafe partial class ControlPaint
 #if LIBREWINFORMS_PORTABLE
         LibrePlatform.Current.ReversibleDrawing.FillRectangle(
             new LibreRectangle(rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height),
-            new LibreArgbColor(backColor.ToArgb()));
+            new LibreArgbColor(PortableSystemColor.Resolve(backColor).ToArgb()));
 #else
         ROP_CODE rop3 = (ROP_CODE)GetColorRop(
             backColor,
@@ -3097,6 +3097,9 @@ public static unsafe partial class ControlPaint
     {
         Debug.Assert(replaceBlack.A == 255);
         Debug.Assert(replaceWhite.A == 255);
+
+        replaceBlack = PortableSystemColor.Resolve(replaceBlack);
+        replaceWhite = PortableSystemColor.Resolve(replaceWhite);
 
         // Normalize the colors to 1.0.
 

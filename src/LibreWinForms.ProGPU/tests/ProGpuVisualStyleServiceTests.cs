@@ -36,7 +36,7 @@ public sealed class ProGpuVisualStyleServiceTests
                 continue;
             }
 
-            Color glyph = state == 4 ? SystemColors.GrayText : SystemColors.ControlText;
+            Color glyph = state == 4 ? Color.FromArgb(0x6D, 0x6D, 0x6D) : Color.Black; // GrayText and ControlText of today's Windows
             target.GetPixel(8, 8).ToArgb().Should().Be(glyph.ToArgb());
             // Compare the actual recorded coverage, not a second triangle implementation.
             string coverage = string.Concat(Enumerable.Range(0, 17 * 17)

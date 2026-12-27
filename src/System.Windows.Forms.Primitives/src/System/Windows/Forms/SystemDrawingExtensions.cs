@@ -102,7 +102,7 @@ internal static class SystemDrawingExtensions
         }
 
         return color.IsSystemColor
-            ? new Pen(Color.FromArgb(color.ToArgb())) { DashStyle = dashStyle }
+            ? new Pen((ARGB)color) { DashStyle = dashStyle }
             : new Pen(color) { DashStyle = dashStyle };
     }
 
@@ -118,6 +118,6 @@ internal static class SystemDrawingExtensions
     /// </summary>
     internal static SolidBrush CreateStaticBrush(this Color color)
         => color.IsSystemColor
-            ? new SolidBrush(Color.FromArgb(color.ToArgb()))
+            ? new SolidBrush((ARGB)color)
             : new SolidBrush(color);
 }

@@ -146,7 +146,7 @@ internal sealed class ProGpuRichTextDocument : ILibreRichTextDocument
 
     private static Color ToColor(uint? argb) => argb is { } value ? Color.FromArgb(unchecked((int)value)) : Color.Empty;
 
-    private static uint? ToArgb(Color color) => color.IsEmpty ? null : unchecked((uint)color.ToArgb());
+    private static uint? ToArgb(Color color) => color.IsEmpty ? null : unchecked((uint)PortableSystemColor.Resolve(color).ToArgb());
 
     public LibreRichTextParagraphFormat GetParagraphFormat(int start, int length)
     {

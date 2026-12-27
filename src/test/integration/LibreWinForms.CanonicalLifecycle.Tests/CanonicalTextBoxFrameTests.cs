@@ -182,12 +182,12 @@ public partial class CanonicalLifecycleTests
         editor.PointToScreen(Point.Empty).Should().Be(Point.Empty);
         using Bitmap bitmap = new(60, 50);
         editor.DrawToBitmap(bitmap, new Rectangle(Point.Empty, bitmap.Size));
-        bitmap.GetPixel(10, 24).ToArgb().Should().Be(SystemColors.WindowFrame.ToArgb());
-        bitmap.GetPixel(30, 12).ToArgb().Should().Be(SystemColors.WindowFrame.ToArgb());
+        bitmap.GetPixel(10, 24).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.WindowFrame).ToArgb());
+        bitmap.GetPixel(30, 12).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.WindowFrame).ToArgb());
         bitmap.GetPixel(11, 13).ToArgb().Should().Be(Color.Lime.ToArgb());
         bitmap.GetPixel(48, 36).ToArgb().Should().Be(Color.Lime.ToArgb());
-        bitmap.GetPixel(49, 36).ToArgb().Should().Be(SystemColors.WindowFrame.ToArgb());
-        bitmap.GetPixel(48, 37).ToArgb().Should().Be(SystemColors.WindowFrame.ToArgb());
+        bitmap.GetPixel(49, 36).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.WindowFrame).ToArgb());
+        bitmap.GetPixel(48, 37).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.WindowFrame).ToArgb());
     }
 
     [Theory]
@@ -211,12 +211,12 @@ public partial class CanonicalLifecycleTests
         using TextBox editor = new() { AutoSize = false, Size = new Size(30, 20), BackColor = Color.Lime };
         using Bitmap bitmap = new(30, 20);
         editor.DrawToBitmap(bitmap, new Rectangle(Point.Empty, bitmap.Size));
-        bitmap.GetPixel(0, 0).ToArgb().Should().Be(SystemColors.ControlDark.ToArgb());
-        bitmap.GetPixel(29, 0).ToArgb().Should().Be(SystemColors.ControlLightLight.ToArgb());
-        bitmap.GetPixel(0, 19).ToArgb().Should().Be(SystemColors.ControlLightLight.ToArgb());
-        bitmap.GetPixel(29, 19).ToArgb().Should().Be(SystemColors.ControlLightLight.ToArgb());
-        bitmap.GetPixel(1, 1).ToArgb().Should().Be(SystemColors.ControlDarkDark.ToArgb());
-        bitmap.GetPixel(28, 18).ToArgb().Should().Be(SystemColors.ControlLight.ToArgb());
+        bitmap.GetPixel(0, 0).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.ControlDark).ToArgb());
+        bitmap.GetPixel(29, 0).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.ControlLightLight).ToArgb());
+        bitmap.GetPixel(0, 19).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.ControlLightLight).ToArgb());
+        bitmap.GetPixel(29, 19).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.ControlLightLight).ToArgb());
+        bitmap.GetPixel(1, 1).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.ControlDarkDark).ToArgb());
+        bitmap.GetPixel(28, 18).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.ControlLight).ToArgb());
     }
 
     private sealed class FrameGeometryProbe : TextBox

@@ -135,7 +135,7 @@ public sealed class HatchBrush : Brush, ICloneable
     protected override void Dispose(bool disposing) => _disposed = true;
 
     private static Vector4 ToVector(Color color) =>
-        new(color.R / 255f, color.G / 255f, color.B / 255f, color.A / 255f);
+        PortableSystemColor.ToVector(color);
 
     private void ThrowIfDisposed()
     {

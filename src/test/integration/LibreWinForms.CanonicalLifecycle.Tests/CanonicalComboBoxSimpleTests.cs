@@ -52,7 +52,7 @@ public partial class CanonicalLifecycleTests
         using Bitmap picture = new(combo.Width, combo.Height);
         combo.DrawToBitmap(picture, new Rectangle(Point.Empty, combo.Size));
         int button = combo.Width - 4;
-        Assert.Equal(SystemColors.Control.ToArgb(), picture.GetPixel(button, 3).ToArgb());
-        Assert.Equal(SystemColors.Window.ToArgb(), picture.GetPixel(0, 5).ToArgb());
+        Assert.Equal(PortableSystemColor.Resolve(SystemColors.Control).ToArgb(), picture.GetPixel(button, 3).ToArgb());
+        Assert.Equal(PortableSystemColor.Resolve(SystemColors.Window).ToArgb(), picture.GetPixel(0, 5).ToArgb());
     }
 }

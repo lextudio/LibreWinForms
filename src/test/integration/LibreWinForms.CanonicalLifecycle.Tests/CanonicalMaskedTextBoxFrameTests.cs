@@ -109,11 +109,11 @@ public partial class CanonicalLifecycleTests
 
         editor.DrawToBitmap(bitmap, new Rectangle(Point.Empty, bitmap.Size));
 
-        bitmap.GetPixel(0, 0).ToArgb().Should().Be(SystemColors.ControlDark.ToArgb());
-        bitmap.GetPixel(29, 0).ToArgb().Should().Be(SystemColors.ControlLightLight.ToArgb());
-        bitmap.GetPixel(0, 19).ToArgb().Should().Be(SystemColors.ControlLightLight.ToArgb());
-        bitmap.GetPixel(1, 1).ToArgb().Should().Be(SystemColors.ControlDarkDark.ToArgb());
-        bitmap.GetPixel(28, 18).ToArgb().Should().Be(SystemColors.ControlLight.ToArgb());
+        bitmap.GetPixel(0, 0).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.ControlDark).ToArgb());
+        bitmap.GetPixel(29, 0).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.ControlLightLight).ToArgb());
+        bitmap.GetPixel(0, 19).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.ControlLightLight).ToArgb());
+        bitmap.GetPixel(1, 1).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.ControlDarkDark).ToArgb());
+        bitmap.GetPixel(28, 18).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.ControlLight).ToArgb());
         bitmap.GetPixel(2, 2).ToArgb().Should().Be(Color.Red.ToArgb());
         bitmap.GetPixel(27, 17).ToArgb().Should().Be(Color.Red.ToArgb());
     }
@@ -130,8 +130,8 @@ public partial class CanonicalLifecycleTests
         using Bitmap bitmap = new(60, 60);
         editor.DrawToBitmap(bitmap, new Rectangle(Point.Empty, editor.Size));
         platform.TextBoxDraws.Should().ContainSingle().Which.Bounds.Should().Be(new Rectangle(22, 26, 16, 8));
-        bitmap.GetPixel(10, 24).ToArgb().Should().Be(SystemColors.WindowFrame.ToArgb());
-        bitmap.GetPixel(30, 12).ToArgb().Should().Be(SystemColors.WindowFrame.ToArgb());
+        bitmap.GetPixel(10, 24).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.WindowFrame).ToArgb());
+        bitmap.GetPixel(30, 12).ToArgb().Should().Be(PortableSystemColor.Resolve(SystemColors.WindowFrame).ToArgb());
         bitmap.GetPixel(11, 13).ToArgb().Should().Be(Color.Lime.ToArgb());
         platform.TextBoxDraws.Clear();
         editor.Size = new Size(2, 2);
