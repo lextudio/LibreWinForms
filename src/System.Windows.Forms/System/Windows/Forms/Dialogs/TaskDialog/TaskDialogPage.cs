@@ -411,6 +411,15 @@ public class TaskDialogPage
                     throw new InvalidOperationException(SR.TaskDialogCannotUpdateIconType);
                 }
 
+#if LIBREWINFORMS_PORTABLE
+                if (BoundDialog.IsPortableDialog)
+                {
+                    BoundDialog.UpdatePortableIcon(TASKDIALOG_ICON_ELEMENTS.TDIE_ICON_MAIN, value);
+                    _icon = value;
+                    return;
+                }
+#endif
+
                 BoundDialog.UpdateIconElement(
                      TASKDIALOG_ICON_ELEMENTS.TDIE_ICON_MAIN,
                     _boundIconIsFromHandle ? icon.hMainIcon : (IntPtr)(char*)icon.pszMainIcon);
@@ -645,7 +654,7 @@ public class TaskDialogPage
         // of whether the bound icon is a handle icon or a non-handle icon.
         if (icon?.IsHandleIcon == true)
         {
-            iconUnion.hMainIcon = (HICON)icon.IconHandle;
+            iconUnion.hMainIcon = (HICON)icon.IconHandleOrZero;
             iconIsFromHandle = true;
         }
         else if (icon?.IsStandardIcon == true)
@@ -670,7 +679,7 @@ public class TaskDialogPage
         // of whether the bound icon is a handle icon or a non-handle icon.
         if (icon?.IsHandleIcon == true)
         {
-            iconUnion.hFooterIcon = (HICON)icon.IconHandle;
+            iconUnion.hFooterIcon = (HICON)icon.IconHandleOrZero;
             iconIsFromHandle = true;
         }
         else if (icon?.IsStandardIcon == true)

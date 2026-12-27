@@ -131,7 +131,8 @@ public static class ProGpuPlatform
                 monitors,
                 painting,
                 clipboard,
-                DefaultLibreSystemSettingsService.Instance),
+                DefaultLibreSystemSettingsService.Instance,
+                timers),
             new ManagedLibreColorDialogService(
                 dispatcher,
                 handles,

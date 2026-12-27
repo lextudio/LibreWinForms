@@ -1,6 +1,7 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.Numerics;
@@ -25,6 +26,7 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
     private readonly ILibrePaintService _painting;
     private readonly ILibreClipboardService _clipboard;
     private readonly ILibreSystemSettingsService _settings;
+    private readonly ILibreTimerService? _timers;
     private readonly HashSet<Host> _hosts = [];
     private readonly HashSet<Host> _pendingRetirements = [];
     private bool _drainingRetirements;
@@ -37,7 +39,8 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
         ILibreMonitorService monitors,
         ILibrePaintService painting,
         ILibreClipboardService clipboard,
-        ILibreSystemSettingsService settings)
+        ILibreSystemSettingsService settings,
+        ILibreTimerService? timers = null)
     {
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         _handles = handles ?? throw new ArgumentNullException(nameof(handles));
@@ -46,26 +49,40 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
         _painting = painting ?? throw new ArgumentNullException(nameof(painting));
         _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        _timers = timers;
     }
 
     public LibreMessageBoxResult Show(in LibreMessageBoxRequest request)
     {
         VerifyRequest(request);
-        Host host = new(this, lifecycle: null);
-        try
-        {
-            return Show(request, host);
-        }
-        finally
-        {
-            host.Retire();
-        }
+        LibreMessageBoxRequest copy = request;
+        return Run(lifecycle: null, host => Show(copy, host));
     }
 
     public LibreMessageBoxResult Show(in LibreMessageBoxRequest request, ILibreMessageBoxModalLifecycle lifecycle)
     {
         ArgumentNullException.ThrowIfNull(lifecycle);
         VerifyRequest(request);
+        LibreMessageBoxRequest copy = request;
+        return Run(lifecycle, host => Show(copy, host));
+    }
+
+    /// <summary>Shows a dialog in a window of its own, which goes away as <paramref name="lifecycle"/> says.</summary>
+    private T Run<T>(ILibreMessageBoxModalLifecycle? lifecycle, Func<Host, T> show)
+    {
+        if (lifecycle is null)
+        {
+            Host single = new(this, lifecycle: null);
+            try
+            {
+                return show(single);
+            }
+            finally
+            {
+                single.Retire();
+            }
+        }
+
         DrainRetirements(scheduleRetry: true);
         Host host = new(this, lifecycle);
         _hosts.Add(host); // Own before registration, Show, or native Begin can reenter.
@@ -82,7 +99,7 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
         }
 
         // The source caller owns release even when creation, native Begin or pumping fails.
-        return Show(request, host);
+        return show(host);
     }
 
     private LibreMessageBoxResult Show(in LibreMessageBoxRequest request, Host host)
@@ -267,6 +284,13 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
         private LibreRectangle _workArea;
         private LibreHandle _owner;
         private bool _retiring;
+        private IDisposable? _animation;
+        private long _animationTime;
+
+        /// <summary>Otherwise the dialog is in the center of the screen.</summary>
+        internal bool CenterOnOwner { get; set; } = true;
+
+        internal LibreHandle Handle => _window?.Handle ?? default;
 
         private DialogSession Session => _events!.Session;
 
@@ -285,6 +309,7 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
             {
                 _anchor = ownerWindow.Bounds;
                 monitor = service._monitors.GetNearest(_anchor);
+                if (!CenterOnOwner) _anchor = monitor.WorkArea;
             }
             else
             {
@@ -316,6 +341,9 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
             LibreSize size = new(width, height);
             if (_window is { } shown)
             {
+                if (shown.Title != request.Caption) shown.Title = request.Caption;
+                if (shown.CanClose != request.CanClose) shown.CanClose = request.CanClose;
+                if (shown.CanMinimize != request.CanMinimize) shown.CanMinimize = request.CanMinimize;
                 shown.SetSizeConstraints(size, size);
                 shown.Bounds = bounds;
                 return;
@@ -324,7 +352,8 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
             LibreWindowCreateOptions options = new(
                 request.Caption,
                 bounds,
-                LibreWindowOptions.Decorated | LibreWindowOptions.ToolWindow,
+                // A tool window cannot be minimized.
+                request.CanMinimize ? LibreWindowOptions.Decorated : LibreWindowOptions.Decorated | LibreWindowOptions.ToolWindow,
                 _owner,
                 LibreWindowCoordinateMode.Logical,
                 InitialDpiScale: 1d,
@@ -355,9 +384,7 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
         ///  The dialog is over: nothing reaches it any more. Its window stays until the source frame has been released, or,
         ///  without a frame, until the service retires it.
         /// </summary>
-        public void Close()
-        {
-        }
+        public void Close() => StopAnimation();
 
         public void Retire()
         {
@@ -416,6 +443,28 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
             {
                 service._painting.InvalidateAll(window.Handle);
             }
+
+            if (!Session.IsAnimating)
+            {
+                StopAnimation();
+            }
+            else if (_animation is null && service._timers is { } timers)
+            {
+                _animationTime = Stopwatch.GetTimestamp();
+                _animation = timers.Start(TimeSpan.FromMilliseconds(16), repeating: true, () =>
+                {
+                    long now = Stopwatch.GetTimestamp();
+                    TimeSpan elapsed = Stopwatch.GetElapsedTime(_animationTime, now);
+                    _animationTime = now;
+                    Session.Advance(elapsed);
+                });
+            }
+        }
+
+        private void StopAnimation()
+        {
+            _animation?.Dispose();
+            _animation = null;
         }
 
         // With a source frame the exact native window stays until the frame has been released, so its own close is refused

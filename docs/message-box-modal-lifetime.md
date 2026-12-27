@@ -82,3 +82,12 @@ The qualified ProGPU gitlink and native-modal defaults remain unchanged. Final
 package and real cross-platform MessageBox/dialog/popup owner input, focus,
 release and retirement qualification is still required alongside the WPF source
 counterpart; this is not automatic or fully qualified platform modality.
+
+## Task dialogs
+
+On macOS and Linux `TaskDialog` uses the same service, which also implements
+`ILibreTaskDialogService`. It is connected at the two places where the native
+dialog is: the configuration for `TaskDialogIndirect` and the messages. All
+other rules and events stay those of Windows Forms. A dialog with an owner uses
+the modal frame above, so it disables every window of the thread and not only
+its owner; a dialog without one disables none.

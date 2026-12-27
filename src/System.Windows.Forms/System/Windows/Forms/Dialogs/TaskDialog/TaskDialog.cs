@@ -242,8 +242,9 @@ public partial class TaskDialog : IWin32Window
     /// </remarks>
     internal bool IsHandleCreated => _handle != IntPtr.Zero;
 
-    internal bool InvokeRequired => IsHandleCreated &&
-        PInvokeCore.GetWindowThreadProcessId(_handle, out _) != PInvokeCore.GetCurrentThreadId();
+    internal bool InvokeRequired => IsHandleCreated && (IsPortableDialog
+        ? IsOnOtherThreadThanPortableDialog
+        : PInvokeCore.GetWindowThreadProcessId(_handle, out _) != PInvokeCore.GetCurrentThreadId());
 
     /// <summary>
     ///  Gets or sets the current count of stack frames that are in the
@@ -596,6 +597,16 @@ public partial class TaskDialog : IWin32Window
                 int resultButtonID;
                 int dummyRadioButton;
                 BOOL dummyVerificationFlag;
+#if LIBREWINFORMS_PORTABLE
+                if (UsesPortableDialog)
+                {
+                    resultButtonID = ShowPortableDialog(ptrTaskDialogConfig, page);
+                    return resultButtonID == _resultButton?.buttonID
+                        ? _resultButton.Value.button
+                        : _boundPage.GetBoundButtonByID(resultButtonID) ?? CreatePlaceholderButton((TaskDialogResult)resultButtonID);
+                }
+#endif
+
                 try
                 {
                     // Activate a theming scope so that the task dialog works without having to use an application
@@ -897,6 +908,14 @@ public partial class TaskDialog : IWin32Window
         // (or null) with SetWindowText() causes the window title to be empty.
         // Therefore, we replicate the task dialog behavior by also using the
         // executable's name as title if the string is null or empty.
+#if LIBREWINFORMS_PORTABLE
+        if (_portableDialog is not null)
+        {
+            _portableDialog.SetCaption(GetPortableCaption(caption));
+            return;
+        }
+#endif
+
         if (TaskDialogPage.IsNativeStringNullOrEmpty(caption))
         {
             caption = Path.GetFileName(PInvoke.GetModuleFileNameLongPath(HINSTANCE.Null));
@@ -919,7 +938,7 @@ public partial class TaskDialog : IWin32Window
 
         try
         {
-            if (isFirstNotification)
+            if (isFirstNotification && !IsPortableDialog)
             {
                 // Subclass the window as early as possible after the window handle
                 // is available.
@@ -1039,7 +1058,8 @@ public partial class TaskDialog : IWin32Window
 
                         // Post the message, and then set the flag to ignore further
                         // notifications until we receive the posted message.
-                        if (PInvokeCore.PostMessage(hWnd, ContinueButtonClickHandlingMessage))
+                        // The portable dialog does not have that bug.
+                        if (!IsPortableDialog && PInvokeCore.PostMessage(hWnd, ContinueButtonClickHandlingMessage))
                         {
                             _ignoreButtonClickedNotifications = true;
                         }
@@ -1663,6 +1683,14 @@ public partial class TaskDialog : IWin32Window
         bool checkWaitingForNavigation = true)
     {
         DenyIfDialogNotUpdatable(checkWaitingForNavigation);
+
+#if LIBREWINFORMS_PORTABLE
+        if (_portableDialog is not null)
+        {
+            SendPortableMessage(_portableDialog, message, wParam, lParam);
+            return;
+        }
+#endif
 
         PInvokeCore.SendMessage(
             _handle,

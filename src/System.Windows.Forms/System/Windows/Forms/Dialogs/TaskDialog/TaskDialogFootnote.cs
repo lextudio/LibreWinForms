@@ -127,6 +127,15 @@ public sealed class TaskDialogFootnote : TaskDialogControl
                     throw new InvalidOperationException(SR.TaskDialogCannotUpdateIconType);
                 }
 
+#if LIBREWINFORMS_PORTABLE
+                if (BoundPage.BoundDialog!.IsPortableDialog)
+                {
+                    BoundPage.BoundDialog!.UpdatePortableIcon(TASKDIALOG_ICON_ELEMENTS.TDIE_ICON_FOOTER, value);
+                    _icon = value;
+                    return;
+                }
+#endif
+
                 BoundPage.BoundDialog!.UpdateIconElement(
                      TASKDIALOG_ICON_ELEMENTS.TDIE_ICON_FOOTER,
                     _boundIconIsFromHandle ? icon.hFooterIcon : (IntPtr)(char*)icon.pszFooterIcon);

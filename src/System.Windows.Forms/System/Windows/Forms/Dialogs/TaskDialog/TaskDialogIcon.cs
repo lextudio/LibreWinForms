@@ -94,6 +94,9 @@ public class TaskDialogIcon : IDisposable
     private readonly TaskDialogStandardIcon? _standardIcon;
     private readonly Icon? _ownedIcon;
     private readonly IntPtr? _iconHandle;
+#if LIBREWINFORMS_PORTABLE
+    private readonly Icon? _picture;
+#endif
 
     /// <summary>
     ///  Initializes a new instance of the <see cref="TaskDialogIcon"/> class from an
@@ -109,7 +112,11 @@ public class TaskDialogIcon : IDisposable
     ///  </para>
     /// </remarks>
     public TaskDialogIcon(Bitmap image)
+#if LIBREWINFORMS_PORTABLE
+        : this(new Icon(ToIconStream(image.OrThrowIfNull())), true)
+#else
         : this(BitmapToIcon(image.OrThrowIfNull()), true)
+#endif
     {
     }
 
@@ -148,8 +155,14 @@ public class TaskDialogIcon : IDisposable
     }
 
     private TaskDialogIcon(Icon icon, bool takeOwnership)
+#if !LIBREWINFORMS_PORTABLE
         : this(icon.Handle)
+#endif
     {
+#if LIBREWINFORMS_PORTABLE
+        // An icon has no handle here: the dialog draws its picture.
+        _picture = icon;
+#endif
         if (takeOwnership)
         {
             _ownedIcon = icon;
@@ -179,12 +192,34 @@ public class TaskDialogIcon : IDisposable
     /// </exception>
     public IntPtr IconHandle => _iconHandle ?? throw new InvalidOperationException();
 
+#if LIBREWINFORMS_PORTABLE
+    internal IntPtr IconHandleOrZero => _iconHandle ?? IntPtr.Zero;
+#else
+    internal IntPtr IconHandleOrZero => IconHandle;
+#endif
+
     internal TaskDialogStandardIcon StandardIcon => _standardIcon ?? throw new InvalidOperationException();
 
     internal bool IsStandardIcon => _standardIcon is not null;
 
-    internal bool IsHandleIcon => _iconHandle is not null;
+#if LIBREWINFORMS_PORTABLE
+    internal bool IsHandleIcon => _iconHandle is not null || _picture is not null;
 
+    /// <summary>The picture that the program gave, or one made from its handle.</summary>
+    internal Icon GetPicture() => _picture ?? Icon.FromHandle(IconHandle);
+
+    private static MemoryStream ToIconStream(Bitmap image)
+    {
+        MemoryStream stream = new();
+        image.Save(stream, Drawing.Imaging.ImageFormat.Png);
+        stream.Position = 0;
+        return stream;
+    }
+#else
+    internal bool IsHandleIcon => _iconHandle is not null;
+#endif
+
+#if !LIBREWINFORMS_PORTABLE
     private static Icon BitmapToIcon(Bitmap bitmap)
     {
         HICON handle = HICON.Null;
@@ -203,4 +238,5 @@ public class TaskDialogIcon : IDisposable
             }
         }
     }
+#endif
 }

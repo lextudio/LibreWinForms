@@ -174,6 +174,63 @@ public partial class ProGpuMessageBoxServiceTests
             ShowHelp: false,
             Owner: default);
 
+    [Fact]
+    public void ShowTaskDialog_DrawsThePictureOfTheProgram()
+    {
+        using var host = new MessageBoxHost { Probe = new Point(32, 32) };
+        using Bitmap picture = new(32, 32);
+        using (Graphics graphics = Graphics.FromImage(picture)) graphics.Clear(Color.FromArgb(255, 200, 0, 200));
+        using MemoryStream stream = new();
+        picture.Save(stream, System.Drawing.Imaging.ImageFormat.Png);
+        stream.Position = 0;
+        using Icon icon = new(stream);
+        host.EnqueueInput(new LibreInputEvent(LibreInputEventKind.KeyDown, 1, LibreInputModifiers.None, LibreKey.Enter,
+            null, default, default, LibrePointerButton.None));
+
+        int result = host.CreateService().ShowTaskDialog(
+            new LibreTaskDialogRequest(
+                new LibreTaskDialogPage
+                {
+                    Caption = "Task",
+                    Heading = "Choose what to do with the file",
+                    Text = "The file was changed by another program.",
+                    Icon = new LibreTaskDialogIcon(LibreTaskDialogIconKind.Picture, icon),
+                    Buttons =
+                    [
+                        new LibreTaskDialogButton(100, "&Load it again", "Your changes are lost", IsCommandLink: true),
+                        new LibreTaskDialogButton(101, "&Keep mine", IsCommandLink: true),
+                        new LibreTaskDialogButton(2, Text: null),
+                    ],
+                    DefaultButtonId = 101,
+                    HasProgressBar = true,
+                    ExpandedInformation = "Details",
+                    Footnote = "Footnote",
+                    FootnoteIcon = new LibreTaskDialogIcon(LibreTaskDialogIconKind.Shield),
+                },
+                default,
+                CenterOnOwner: true),
+            new SilentTaskDialogEvents(),
+            static _ => { },
+            lifecycle: null);
+
+        result.Should().Be(101);
+        host.ProbedColor.Should().Be(Color.FromArgb(255, 200, 0, 200));
+        host.Handles.Count.Should().Be(0);
+    }
+
+    private sealed class SilentTaskDialogEvents : ILibreTaskDialogEvents
+    {
+        public void Created() { }
+        public void Navigated() { }
+        public void Destroyed() { }
+        public bool ButtonClicked(int id) => true;
+        public void RadioButtonClicked(int id) { }
+        public void VerificationClicked(bool isChecked) { }
+        public void ExpanderClicked(bool isExpanded) { }
+        public void LinkClicked(string href) { }
+        public void HelpRequested() { }
+    }
+
     private sealed class MessageBoxHost :
         ILibreDispatcher,
         ILibreWindowService,
@@ -352,7 +409,13 @@ public partial class ProGpuMessageBoxServiceTests
                 graphics,
                 new LibreRectangle(0, 0, bitmap.Width, bitmap.Height)));
             PaintCount++;
+            if (Probe is { } probe) ProbedColor = bitmap.GetPixel(probe.X, probe.Y);
         }
+
+        /// <summary>A point of the contents whose color the test wants to know.</summary>
+        internal Point? Probe { get; init; }
+
+        internal Color ProbedColor { get; private set; }
 
         public void Present(LibreHandle target)
         {

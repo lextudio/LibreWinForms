@@ -12,11 +12,18 @@ public sealed partial class Application
     internal static LibreMessageBoxResult ShowPortableModalMessageBox(
         ILibreModalMessageBoxService service, in LibreMessageBoxRequest request)
     {
+        LibreMessageBoxRequest copy = request;
+        return ShowPortableModal(scope => service.Show(copy, scope));
+    }
+
+    /// <summary>Runs a dialog of the platform while the windows of this thread are disabled.</summary>
+    internal static T ShowPortableModal<T>(Func<ILibreMessageBoxModalLifecycle, T> show)
+    {
         ThreadContext.PortableMessageBoxModalScope scope = ThreadContext.FromCurrent().BeginPortableMessageBoxModalLoop();
         bool failed = false;
         try
         {
-            return service.Show(request, scope);
+            return show(scope);
         }
         catch
         {
