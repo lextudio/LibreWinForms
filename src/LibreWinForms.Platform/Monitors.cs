@@ -100,6 +100,43 @@ public static class LibreMonitorSelection
     }
 }
 
+/// <summary>Finds where a dialog drawn by this platform belongs, in the logical units its window is created with.</summary>
+public static class LibreDialogPlacement
+{
+    /// <summary>
+    ///  Returns the rectangle to center the dialog in and the work area it must stay in. The bounds of an
+    ///  owner can be device pixels, and those of a monitor are native desktop units: both are converted.
+    /// </summary>
+    public static (LibreRectangle Anchor, LibreRectangle WorkArea) Resolve(
+        ILibreMonitorService monitors,
+        ILibreWindow? owner,
+        bool centerOnOwner = true)
+    {
+        ArgumentNullException.ThrowIfNull(monitors);
+        LibreMonitor[] logical = [.. monitors.GetMonitors().Select(static monitor => monitor.NativeCoordinateScale is null
+            ? monitor
+            : LibreMonitorCoordinates.ToManaged(monitor, LibreWindowCoordinateMode.Logical))];
+        if (logical.Length == 0)
+        {
+            throw new InvalidOperationException("The platform monitor inventory is empty.");
+        }
+
+        if (owner is null)
+        {
+            LibreMonitor primary = logical.FirstOrDefault(static item => item.IsPrimary);
+            if (string.IsNullOrEmpty(primary.Id)) primary = logical[0];
+            return (primary.WorkArea, primary.WorkArea);
+        }
+
+        // Device pixels are DpiScale times the logical units, whatever the desktop is measured in.
+        LibreRectangle bounds = owner.CoordinateMode == LibreWindowCoordinateMode.DevicePixels
+            ? LibreWindowCoordinates.ToNative(owner.Bounds, LibreWindowCoordinateMode.DevicePixels, 1d, owner.DpiScale)
+            : owner.Bounds;
+        LibreRectangle workArea = LibreMonitorSelection.GetNearest(logical, bounds).WorkArea;
+        return (centerOnOwner ? bounds : workArea, workArea);
+    }
+}
+
 public interface ILibreMonitorService
 {
     IReadOnlyList<LibreMonitor> GetMonitors();

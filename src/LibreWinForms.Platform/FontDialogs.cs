@@ -512,26 +512,12 @@ public sealed class ManagedLibreFontDialogService : ILibreFontDialogService
 
         private LibreRectangle CalculateWindowBounds()
         {
-            IReadOnlyList<LibreMonitor> monitors = _monitors.GetMonitors();
-            if (monitors.Count == 0) throw new InvalidOperationException("The platform monitor inventory is empty.");
-            LibreRectangle anchor;
-            LibreMonitor monitor;
-            if (!_request.Owner.IsNull && _handles.TryGet(_request.Owner, out ILibreWindow? owner))
-            {
-                anchor = owner.Bounds;
-                monitor = _monitors.GetNearest(anchor);
-            }
-            else
-            {
-                monitor = monitors.FirstOrDefault(static item => item.IsPrimary);
-                if (string.IsNullOrEmpty(monitor.Id)) monitor = monitors[0];
-                anchor = monitor.WorkArea;
-            }
-
-            int width = Math.Min(WindowWidth, Math.Max(1, monitor.WorkArea.Width));
-            int height = Math.Min(WindowHeight, Math.Max(1, monitor.WorkArea.Height));
-            int x = Math.Clamp(anchor.X + ((anchor.Width - width) / 2), monitor.WorkArea.X, Math.Max(monitor.WorkArea.X, monitor.WorkArea.Right - width));
-            int y = Math.Clamp(anchor.Y + ((anchor.Height - height) / 2), monitor.WorkArea.Y, Math.Max(monitor.WorkArea.Y, monitor.WorkArea.Bottom - height));
+            _handles.TryGet(_request.Owner, out ILibreWindow? owner);
+            (LibreRectangle anchor, LibreRectangle workArea) = LibreDialogPlacement.Resolve(_monitors, owner);
+            int width = Math.Min(WindowWidth, Math.Max(1, workArea.Width));
+            int height = Math.Min(WindowHeight, Math.Max(1, workArea.Height));
+            int x = Math.Clamp(anchor.X + ((anchor.Width - width) / 2), workArea.X, Math.Max(workArea.X, workArea.Right - width));
+            int y = Math.Clamp(anchor.Y + ((anchor.Height - height) / 2), workArea.Y, Math.Max(workArea.Y, workArea.Bottom - height));
             return new LibreRectangle(x, y, width, height);
         }
 

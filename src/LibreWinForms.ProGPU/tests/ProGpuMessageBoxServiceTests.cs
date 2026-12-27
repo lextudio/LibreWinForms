@@ -164,6 +164,35 @@ public partial class ProGpuMessageBoxServiceTests
         host.CreateService().Show(CreateRequest(LibreMessageBoxButtons.AbortRetryIgnore)).Should().Be(LibreMessageBoxResult.Ignore);
     }
 
+    [Theory]
+    [InlineData(2d, 2d)] // macOS and iOS: the desktop is measured in points.
+    [InlineData(1.5d, 1d)] // Windows: the desktop is measured in pixels.
+    public void Show_CentersOnAnOwnerThatIsMeasuredInPixels(double dpiScale, double nativeScale)
+    {
+        using var host = new MessageBoxHost();
+        LibreRectangle screen = new(0, 0, (int)(1200 * dpiScale / nativeScale), (int)(900 * dpiScale / nativeScale));
+        host.Monitor = new("primary", screen, screen, dpiScale, true) { NativeCoordinateScale = nativeScale };
+        // 600x400 logical units at 500,400: the center is 800,600.
+        using ILibreWindow owner = host.Create(new LibreWindowCreateOptions(
+            "owner",
+            new((int)(500 * dpiScale), (int)(400 * dpiScale), (int)(600 * dpiScale), (int)(400 * dpiScale)),
+            LibreWindowOptions.Decorated,
+            default,
+            LibreWindowCoordinateMode.DevicePixels,
+            InitialDpiScale: dpiScale), new SilentWindowEvents());
+        LibreRectangle bounds = default;
+        host.BeforeRunNested = () =>
+        {
+            bounds = host.LastCreateOptions.Bounds;
+            host.EnqueueInput(MessageBoxKey(LibreKey.Enter));
+        };
+
+        host.CreateService().Show(CreateRequest(LibreMessageBoxButtons.OK) with { Owner = owner.Handle });
+
+        (bounds.X + (bounds.Width / 2)).Should().BeCloseTo(800, 1);
+        (bounds.Y + (bounds.Height / 2)).Should().BeCloseTo(600, 1);
+    }
+
     private static LibreMessageBoxRequest CreateRequest(LibreMessageBoxButtons buttons)
         => new(
             "message",
@@ -302,6 +331,17 @@ public partial class ProGpuMessageBoxServiceTests
         opened.Should().Contain(node => node.Label == "Details");
     }
 
+    private sealed class SilentWindowEvents : ILibreWindowEvents
+    {
+        public bool Closing() => true;
+        public void Closed() { }
+        public void BoundsChanged(LibreRectangle bounds) { }
+        public void StateChanged(LibreWindowState state) { }
+        public void PresentationScaleChanged(double scale) { }
+        public void PaintRequested(ILibrePaintFrame frame) { }
+        public void Input(in LibreInputEvent inputEvent) { }
+    }
+
     private sealed class SilentTaskDialogEvents : ILibreTaskDialogEvents
     {
         public void Created() { }
@@ -333,6 +373,8 @@ public partial class ProGpuMessageBoxServiceTests
         internal List<string> Operations { get; } = [];
 
         internal List<int> DisposeThreadIds { get; } = [];
+
+        internal LibreMonitor Monitor { get; set; } = new("primary", new(0, 0, 1280, 720), new(0, 0, 1280, 680), 1d, true);
 
         internal bool CreateModalWindow { get; set; }
 
@@ -467,7 +509,7 @@ public partial class ProGpuMessageBoxServiceTests
         }
 
         public IReadOnlyList<LibreMonitor> GetMonitors()
-            => [new("primary", new(0, 0, 1280, 720), new(0, 0, 1280, 680), 1d, true)];
+            => [Monitor];
 
         public LibreMonitor GetNearest(LibreRectangle bounds)
         {
@@ -546,6 +588,8 @@ public partial class ProGpuMessageBoxServiceTests
                 Title = options.Title;
                 Owner = options.Owner;
                 Bounds = options.Bounds;
+                CoordinateMode = options.CoordinateMode;
+                DpiScale = options.InitialDpiScale;
                 ShowInTaskbar = options.ShowInTaskbar;
                 CanMinimize = options.CanMinimize;
                 CanMaximize = options.CanMaximize;
@@ -583,11 +627,11 @@ public partial class ProGpuMessageBoxServiceTests
 
             public double Opacity { get; set; } = 1d;
 
-            public LibreWindowCoordinateMode CoordinateMode => LibreWindowCoordinateMode.Logical;
+            public LibreWindowCoordinateMode CoordinateMode { get; }
 
             public double FramebufferScale => 1d;
 
-            public double DpiScale => 1d;
+            public double DpiScale { get; }
 
             public void SetZOrder(LibreWindowZOrder value)
             {

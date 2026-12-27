@@ -298,31 +298,8 @@ public sealed partial class ProGpuMessageBoxService : ILibreModalMessageBoxServi
         {
             _events = events;
             _owner = owner is LibreHandle handle ? handle : default;
-            IReadOnlyList<LibreMonitor> monitors = service._monitors.GetMonitors();
-            if (monitors.Count == 0)
-            {
-                throw new InvalidOperationException("The platform monitor inventory is empty.");
-            }
-
-            LibreMonitor monitor;
-            if (!_owner.IsNull && service._handles.TryGet(_owner, out ILibreWindow? ownerWindow))
-            {
-                _anchor = ownerWindow.Bounds;
-                monitor = service._monitors.GetNearest(_anchor);
-                if (!CenterOnOwner) _anchor = monitor.WorkArea;
-            }
-            else
-            {
-                monitor = monitors.FirstOrDefault(static item => item.IsPrimary);
-                if (string.IsNullOrEmpty(monitor.Id))
-                {
-                    monitor = monitors[0];
-                }
-
-                _anchor = monitor.WorkArea;
-            }
-
-            _workArea = monitor.WorkArea;
+            service._handles.TryGet(_owner, out ILibreWindow? ownerWindow);
+            (_anchor, _workArea) = LibreDialogPlacement.Resolve(service._monitors, ownerWindow, CenterOnOwner);
             return this;
         }
 
