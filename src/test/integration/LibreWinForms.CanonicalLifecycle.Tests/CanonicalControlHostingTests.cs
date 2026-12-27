@@ -125,6 +125,9 @@ public partial class CanonicalLifecycleTests
         Key(LibreKey.Right);
         more.DropDown.Visible.Should().BeTrue();
         host.Popups.Should().Equal(menu, more.DropDown);
+        using ToolTip tip = new();
+        ((Action)(() => tip.Show("Tip", more.DropDown))).Should().NotThrow("it is not shown for a hosted tree or its menus");
+        ((Action)(() => tip.Show("Tip", panel))).Should().NotThrow();
         more.DropDown.Right.Should().BeLessThanOrEqualTo(host.GetWorkArea(default).Width);
         Key(LibreKey.Enter);
         clicks.Should().Be(1);

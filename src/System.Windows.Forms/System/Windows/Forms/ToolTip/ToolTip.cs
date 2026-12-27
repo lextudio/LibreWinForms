@@ -1457,6 +1457,12 @@ public partial class ToolTip : Component, IExtenderProvider, IHandle<HWND>
 
         _ = associatedControl.Handle;
         Control root = associatedControl.TopLevelControl ?? associatedControl;
+        if (associatedControl.IsInPortableHost)
+        {
+            // A tool tip needs a window of the platform as its owner, which a hosted tree and its menus do not have.
+            return;
+        }
+
         _ = root.Handle;
         LibreHandle owner = root.PortableHandle;
         if (!_portablePopupOwner.IsNull && _portablePopupOwner != owner)

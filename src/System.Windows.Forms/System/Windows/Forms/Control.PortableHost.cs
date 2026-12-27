@@ -31,6 +31,10 @@ public partial class Control
     /// <summary>Whether menus of this window can have the keyboard: the active form, or a hosted tree with the focus.</summary>
     internal virtual bool IsPortableActivationOwner => _portableHost is not null && _portableWindowFocused;
 
+    /// <summary>Whether this control is in a hosted tree or in a menu of one, and so in no window of the platform.</summary>
+    internal bool IsInPortableHost
+        => GetPortableTopLevelControl() is { PortableHost: not null } or { PortablePopupHost: not null };
+
     /// <summary>What a menu of <paramref name="source"/> belongs to: the root of a hosted tree, else its form.</summary>
     internal static Control? GetPortableMenuOwner(Control? source)
         => source?.GetPortableTopLevelControl() is { _portableHost: not null } root ? root : source?.FindForm();
