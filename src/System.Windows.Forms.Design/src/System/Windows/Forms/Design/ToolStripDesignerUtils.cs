@@ -526,11 +526,8 @@ internal sealed class ToolStripDesignerUtils
 
         static DisplayInformation()
         {
-            if (OperatingSystem.IsWindows())
-            {
-                SystemEvents.UserPreferenceChanged += UserPreferenceChanged;
-                SystemEvents.DisplaySettingsChanged += DisplaySettingChanged;
-            }
+            SystemEvents.UserPreferenceChanged += UserPreferenceChanged;
+            SystemEvents.DisplaySettingsChanged += DisplaySettingChanged;
         }
 
         public static short BitsPerPixel

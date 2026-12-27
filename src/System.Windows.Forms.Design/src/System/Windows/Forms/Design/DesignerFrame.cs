@@ -401,23 +401,6 @@ internal class DesignerFrame : Control, IOverlayService, ISplitWindowService, IC
             }
         }
 
-#if LIBREWINFORMS_PORTABLE
-        // The overlays are children here and not only native ones. They still belong to the services that made them,
-        // which remove them when the design surface goes, so a window closed before it must leave them alone.
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing)
-            {
-                foreach (Control c in _overlayList)
-                {
-                    c.Parent = null;
-                }
-            }
-
-            base.Dispose(disposing);
-        }
-#endif
-
         /// <summary>
         ///  Called to parent an overlay window into our document. This assumes that we call in reverse stack
         ///  order, as it always pushes to the top of the z-order.

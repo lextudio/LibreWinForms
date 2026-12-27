@@ -419,12 +419,6 @@ internal partial class OleDragDropHandler
         // If ControlPaint ever gets overloaded, we should replace the code below by calling it:
         // ControlPaint.DrawReversibleFrame(handle, rectangle, backColor, FrameStyle.Thick);
 
-#if LIBREWINFORMS_PORTABLE
-        if (Control.FromHandle(handle) is { } control)
-        {
-            ControlPaint.DrawReversibleFrame(control.RectangleToScreen(rectangle), backColor, FrameStyle.Thick);
-        }
-#else
         // ------ Duplicate code----------------------------------------------------------
         R2_MODE rop2;
         Color graphicsColor;
@@ -450,7 +444,6 @@ internal partial class OleDragDropHandler
         PInvokeCore.SetBkColor(dc, (COLORREF)(uint)ColorTranslator.ToWin32(graphicsColor));
         PInvokeCore.Rectangle(dc, rectangle.X, rectangle.Y, rectangle.Right, rectangle.Bottom);
         // ------ Duplicate code----------------------------------------------------------
-#endif
     }
 
     public unsafe bool DoBeginDrag(object[] components, SelectionRules rules, int initialX, int initialY)

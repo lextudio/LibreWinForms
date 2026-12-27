@@ -156,17 +156,7 @@ internal sealed class ToolStripAdornerWindowService : IDisposable
     ///  This window is used by the ToolStripAdornerWindowService to parent the MenuItem DropDowns.
     /// </summary>
     private class ToolStripAdornerWindow : Control
-#if LIBREWINFORMS_PORTABLE
-        , IPortableMouseOverlay
-#endif
     {
-#if LIBREWINFORMS_PORTABLE
-        // The answer to WM_NCHITTEST below, which portable input does not send.
-        bool IPortableMouseOverlay.IsTransparentAt(Point clientPoint) => true;
-
-        bool IPortableMouseOverlay.FilterMouse(object target, uint message, Point screenPoint) => false;
-#endif
-
         private Control _designerFrame; // the designer's frame
 
         internal ToolStripAdornerWindow(Control designerFrame)

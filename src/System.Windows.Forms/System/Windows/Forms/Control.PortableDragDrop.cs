@@ -76,8 +76,6 @@ public unsafe partial class Control
         public LibreHandle HitTest(LibrePoint screenPosition)
         {
             Point screenPoint = new(screenPosition.X, screenPosition.Y);
-            // The drag alone sees the pointer now, while its source and targets ask for MousePosition.
-            s_portableMousePosition = screenPoint;
             if (!Window.IsNull)
             {
                 return ResolveTarget(Window) is { } window && HitTestForm(window, screenPoint) is { } hit ? hit.PortableHandle : default;

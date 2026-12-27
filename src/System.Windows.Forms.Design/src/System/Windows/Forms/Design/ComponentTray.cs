@@ -158,12 +158,9 @@ public class ComponentTray : ScrollableControl, IExtenderProvider, ISelectionUIH
         selSvc?.SelectionChanged += OnSelectionChanged;
 
         // Listen to the SystemEvents so that we can resync selection based on display settings etc.
-        if (OperatingSystem.IsWindows())
-        {
-            SystemEvents.DisplaySettingsChanged += OnSystemSettingChanged;
-            SystemEvents.InstalledFontsChanged += OnSystemSettingChanged;
-            SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
-        }
+        SystemEvents.DisplaySettingsChanged += OnSystemSettingChanged;
+        SystemEvents.InstalledFontsChanged += OnSystemSettingChanged;
+        SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
 
         if (GetService(typeof(BehaviorService)) is BehaviorService behSvc)
         {
@@ -871,13 +868,9 @@ public class ComponentTray : ScrollableControl, IExtenderProvider, ISelectionUIH
             IComponentChangeService componentChangeService = (IComponentChangeService)GetService(typeof(IComponentChangeService));
             componentChangeService?.ComponentRemoved -= OnComponentRemoved;
 
-            if (OperatingSystem.IsWindows())
-            {
-                SystemEvents.DisplaySettingsChanged -= OnSystemSettingChanged;
-                SystemEvents.InstalledFontsChanged -= OnSystemSettingChanged;
-                SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
-            }
-
+            SystemEvents.DisplaySettingsChanged -= OnSystemSettingChanged;
+            SystemEvents.InstalledFontsChanged -= OnSystemSettingChanged;
+            SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
             IMenuCommandService mcs = MenuService;
             if (mcs is not null)
             {

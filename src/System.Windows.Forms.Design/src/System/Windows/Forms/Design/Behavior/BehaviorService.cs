@@ -9,9 +9,7 @@ using System.Drawing.Design;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32;
-#if !LIBREWINFORMS_PORTABLE
 using Windows.Win32.UI.Input.KeyboardAndMouse;
-#endif
 
 namespace System.Windows.Forms.Design.Behavior;
 
@@ -42,9 +40,7 @@ public sealed partial class BehaviorService : IDisposable
     private BehaviorDragDropEventHandler? _beginDragHandler;         // fired directly before we call .DoDragDrop()
     private BehaviorDragDropEventHandler? _endDragHandler;           // fired directly after we call .DoDragDrop()
     private EventHandler? _synchronizeEventHandler;                  // fired when we want to synchronize the selection
-#if !LIBREWINFORMS_PORTABLE
     private TRACKMOUSEEVENT _trackMouseEvent;                       // demand created (once) used to track the mouse hover event
-#endif
     private bool _trackingMouseEvent;                               // state identifying current mouse tracking
     private string[]? _testHook_RecentSnapLines;                     // we keep track of the last snaplines we found - for testing purposes
     private bool _useSnapLines;                                     // indicates if this designer session is using snaplines or snapping to a grid
@@ -52,13 +48,8 @@ public sealed partial class BehaviorService : IDisposable
     private readonly HashSet<Glyph> _dragEnterReplies;              // we keep track of whether glyph has already responded to a DragEnter this D&D.
 
     // test hooks for SnapLines
-#if LIBREWINFORMS_PORTABLE
-    private static MessageId WM_GETALLSNAPLINES => 0xFFF2;
-    private static MessageId WM_GETRECENTSNAPLINES => 0xFFF3;
-#else
     private static MessageId WM_GETALLSNAPLINES { get; } = PInvoke.RegisterWindowMessage("WM_GETALLSNAPLINES");
     private static MessageId WM_GETRECENTSNAPLINES { get; } = PInvoke.RegisterWindowMessage("WM_GETRECENTSNAPLINES");
-#endif
 
     private const string ToolboxFormat = ".NET Toolbox Item"; // used to detect if a drag is coming from the toolbox.
 
@@ -83,9 +74,7 @@ public sealed partial class BehaviorService : IDisposable
         _hitTestedGlyph = null;
         _validDragArgs = null;
         DesignerActionUI = null;
-#if !LIBREWINFORMS_PORTABLE
         _trackMouseEvent = default;
-#endif
         _trackingMouseEvent = false;
 
         // Create out object that will handle all menucommands
@@ -103,10 +92,7 @@ public sealed partial class BehaviorService : IDisposable
         _queriedSnapLines = false;
 
         // Listen to the SystemEvents so that we can resync selection based on display settings etc.
-        if (OperatingSystem.IsWindows())
-        {
-            SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
-        }
+        SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
     }
 
     /// <summary>
@@ -190,10 +176,7 @@ public sealed partial class BehaviorService : IDisposable
         }
 
         _adornerWindow.Dispose();
-        if (OperatingSystem.IsWindows())
-        {
-            SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
-        }
+        SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
     }
 
     [MemberNotNull(nameof(_dropSource))]
@@ -479,7 +462,6 @@ public sealed partial class BehaviorService : IDisposable
         _captureBehavior = behavior;
         _adornerWindow.Capture = true;
 
-#if !LIBREWINFORMS_PORTABLE
         // VSWhidbey #373836. Since we are now capturing all mouse messages, we might miss some WM_MOUSEACTIVATE
         // which would have activated the app. So if the DialogOwnerWindow (e.g. VS) is not the active window,
         // let's activate it here.
@@ -488,7 +470,6 @@ public sealed partial class BehaviorService : IDisposable
         {
             PInvoke.SetActiveWindow(new HandleRef<HWND>(hWnd, (HWND)hWnd.Handle));
         }
-#endif
     }
 
     /// <summary>
@@ -616,11 +597,7 @@ public sealed partial class BehaviorService : IDisposable
 
             if (_toolboxSvc is not null && _toolboxSvc.SetCursor())
             {
-#if LIBREWINFORMS_PORTABLE
-                cursor = Cursor.Current ?? cursor;
-#else
                 cursor = new Cursor(PInvoke.GetCursor());
-#endif
             }
         }
 
@@ -733,7 +710,6 @@ public sealed partial class BehaviorService : IDisposable
 
     private unsafe void HookMouseEvent()
     {
-#if !LIBREWINFORMS_PORTABLE
         if (!_trackingMouseEvent)
         {
             _trackingMouseEvent = true;
@@ -747,7 +723,6 @@ public sealed partial class BehaviorService : IDisposable
 
             PInvoke.TrackMouseEvent(ref _trackMouseEvent);
         }
-#endif
     }
 
     private void UnHookMouseEvent() => _trackingMouseEvent = false;

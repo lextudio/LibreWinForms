@@ -104,11 +104,6 @@ public partial class Control
         PaintPortableClientBorder(paint);
         paint.ResetGraphics();
         PaintWithErrorHandling(paint, PaintLayerForeground);
-        if (_window.WindowTarget is IPortablePaintTarget target)
-        {
-            paint.ResetGraphics();
-            target.PaintOver(paint);
-        }
     }
 }
 #endif
