@@ -698,13 +698,9 @@ public partial class ListView
         /// </summary>
         private (int Start, int Length) GetThumb(bool vertical)
         {
-            Rectangle viewport = Viewport;
-            int track = vertical ? viewport.Height : viewport.Width;
-            int content = vertical ? _content.Height : _content.Width;
-            int maximum = vertical ? MaximumScroll.Y : MaximumScroll.X;
-            int position = vertical ? _scroll.Y : _scroll.X;
-            int length = Math.Min(track, Math.Max(20, (int)((long)track * track / Math.Max(1, content))));
-            return (maximum == 0 ? 0 : (int)((long)(track - length) * position / maximum), length);
+            (float start, float length) = PortableInnerScrollBar.GetThumb(vertical ? VerticalBarBounds : HorizontalBarBounds, vertical,
+                vertical ? Viewport.Height : Viewport.Width, vertical ? MaximumScroll.Y : MaximumScroll.X, vertical ? _scroll.Y : _scroll.X);
+            return ((int)start, (int)length);
         }
 
         private Rectangle GetThumbBounds(bool vertical)
@@ -725,27 +721,17 @@ public partial class ListView
         {
             if (_hasVerticalBar)
             {
-                PaintScrollBar(graphics, VerticalBarBounds, GetThumbBounds(vertical: true), _press == Press.VerticalThumb);
+                PortableInnerScrollBar.Paint(graphics, VerticalBarBounds, vertical: true, GetThumb(vertical: true), _owner.Enabled, _press == Press.VerticalThumb);
             }
 
             if (_hasHorizontalBar)
             {
-                PaintScrollBar(graphics, HorizontalBarBounds, GetThumbBounds(vertical: false), _press == Press.HorizontalThumb);
+                PortableInnerScrollBar.Paint(graphics, HorizontalBarBounds, vertical: false, GetThumb(vertical: false), _owner.Enabled, _press == Press.HorizontalThumb);
             }
 
             if (_hasVerticalBar && _hasHorizontalBar)
             {
                 graphics.FillRectangle(SystemBrushes.Control, new Rectangle(VerticalBarBounds.Left, HorizontalBarBounds.Top, BarSize, BarSize));
-            }
-        }
-
-        private static void PaintScrollBar(Graphics graphics, Rectangle bar, Rectangle thumb, bool pressed)
-        {
-            graphics.FillRectangle(SystemBrushes.Control, bar);
-            thumb.Inflate(-3, -3);
-            if (thumb.Width > 0 && thumb.Height > 0)
-            {
-                graphics.FillRectangle(pressed ? SystemBrushes.ControlDarkDark : SystemBrushes.ControlDark, thumb);
             }
         }
     }

@@ -1937,6 +1937,7 @@ public partial class ComboBox : ListControl
         {
             CompletePortableDropDownStage(DisposePortableDropDown, ref failure);
             CompletePortableDropDownStage(DisposePortableEditor, ref failure);
+            CompletePortableDropDownStage(DisposePortableSimpleList, ref failure);
             CompletePortableDropDownStage(() =>
             {
                 _autoCompleteCustomSource?.CollectionChanged -= OnAutoCompleteCustomSourceChanged;
@@ -2283,6 +2284,7 @@ public partial class ComboBox : ListControl
     {
         Debug.Assert(IsHandleCreated, "Shouldn't be calling Native methods before the handle is created.");
 #if LIBREWINFORMS_PORTABLE
+        InsertPortableSimpleItem(-1, item);
         return Math.Max(0, (_itemsCollection?.Count ?? 1) - 1);
 #else
         int insertIndex = (int)PInvokeCore.SendMessage(this, PInvoke.CB_ADDSTRING, (WPARAM)0, GetItemText(item));
@@ -2296,7 +2298,9 @@ public partial class ComboBox : ListControl
     private void NativeClear()
     {
         Debug.Assert(IsHandleCreated, "Shouldn't be calling Native methods before the handle is created.");
-#if !LIBREWINFORMS_PORTABLE
+#if LIBREWINFORMS_PORTABLE
+        RemovePortableSimpleItem(-1);
+#else
         string? saved = null;
         if (DropDownStyle != ComboBoxStyle.DropDownList)
         {
@@ -2344,6 +2348,7 @@ public partial class ComboBox : ListControl
     {
         Debug.Assert(IsHandleCreated, "Shouldn't be calling Native methods before the handle is created.");
 #if LIBREWINFORMS_PORTABLE
+        InsertPortableSimpleItem(index, item);
         return index;
 #else
         int insertIndex = (int)PInvokeCore.SendMessage(this, PInvoke.CB_INSERTSTRING, (WPARAM)index, GetItemText(item));
@@ -2374,7 +2379,9 @@ public partial class ComboBox : ListControl
             Invalidate();
         }
 
-#if !LIBREWINFORMS_PORTABLE
+#if LIBREWINFORMS_PORTABLE
+        RemovePortableSimpleItem(index);
+#else
         PInvokeCore.SendMessage(this, PInvoke.CB_DELETESTRING, (WPARAM)index);
 #endif
     }
@@ -2419,6 +2426,7 @@ public partial class ComboBox : ListControl
         }
 
         EnsurePortableEditor();
+        EnsurePortableSimpleList();
         return;
 #else
         if (MaxLength > 0)
@@ -2529,6 +2537,7 @@ public partial class ComboBox : ListControl
         System.Runtime.ExceptionServices.ExceptionDispatchInfo? failure = null;
         CompletePortableDropDownStage(DisposePortableDropDown, ref failure);
         CompletePortableDropDownStage(DisposePortableEditor, ref failure);
+        CompletePortableDropDownStage(DisposePortableSimpleList, ref failure);
 #endif
         _dropDownHandle = HWND.Null;
         if (Disposing)
@@ -2738,6 +2747,9 @@ public partial class ComboBox : ListControl
     /// </summary>
     protected override void OnSelectedIndexChanged(EventArgs e)
     {
+#if LIBREWINFORMS_PORTABLE
+        SyncPortableSimpleSelection();
+#endif
         base.OnSelectedIndexChanged(e);
         ((EventHandler?)Events[s_selectedIndexChangedEvent])?.Invoke(this, e);
 
@@ -2977,6 +2989,10 @@ public partial class ComboBox : ListControl
 
     private void UpdateControl(bool recreate)
     {
+#if LIBREWINFORMS_PORTABLE
+        SyncPortableEditorProperties();
+        SyncPortableChildColors(_portableSimpleList);
+#endif
         // clear the pref height cache
         ResetHeightCache();
 

@@ -57,8 +57,8 @@ public partial class TreeView
 
     private (float Start, float Length) GetPortableThumb(PortableBar bar, in PortableTreeBars bars)
         => bar == PortableBar.Vertical
-            ? RichTextBox.GetPortableThumb(bars.Vertical.Height, bars.Viewport.Height, bars.MaximumVertical, _portableVerticalScrollOffset)
-            : RichTextBox.GetPortableThumb(bars.Horizontal.Width, bars.Viewport.Width, bars.MaximumHorizontal, _portableHorizontalScrollOffset);
+            ? PortableInnerScrollBar.GetThumb(bars.Vertical, vertical: true, bars.Viewport.Height, bars.MaximumVertical, _portableVerticalScrollOffset)
+            : PortableInnerScrollBar.GetThumb(bars.Horizontal, vertical: false, bars.Viewport.Width, bars.MaximumHorizontal, _portableHorizontalScrollOffset);
 
     private void SetPortableHorizontalScrollOffset(int value)
     {
@@ -80,16 +80,12 @@ public partial class TreeView
 
         if (bars.Vertical.Width > 0)
         {
-            graphics.FillRectangle(SystemBrushes.ScrollBar, bars.Vertical);
-            (float start, float length) = GetPortableThumb(PortableBar.Vertical, bars);
-            graphics.FillRectangle(SystemBrushes.ControlDark, bars.Vertical.X + 2, bars.Vertical.Y + start, Math.Max(1, bars.Vertical.Width - 4), length);
+            PortableInnerScrollBar.Paint(graphics, bars.Vertical, vertical: true, GetPortableThumb(PortableBar.Vertical, bars), Enabled);
         }
 
         if (bars.Horizontal.Height > 0)
         {
-            graphics.FillRectangle(SystemBrushes.ScrollBar, bars.Horizontal);
-            (float start, float length) = GetPortableThumb(PortableBar.Horizontal, bars);
-            graphics.FillRectangle(SystemBrushes.ControlDark, bars.Horizontal.X + start, bars.Horizontal.Y + 2, length, Math.Max(1, bars.Horizontal.Height - 4));
+            PortableInnerScrollBar.Paint(graphics, bars.Horizontal, vertical: false, GetPortableThumb(PortableBar.Horizontal, bars), Enabled);
         }
 
         if (bars.Vertical.Width > 0 && bars.Horizontal.Height > 0)

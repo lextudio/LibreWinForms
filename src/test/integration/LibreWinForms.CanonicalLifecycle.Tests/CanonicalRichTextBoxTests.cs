@@ -306,11 +306,11 @@ public partial class CanonicalLifecycleTests
         editor.Press(LibreKey.PageUp);
         editor.GetLineFromCharIndex(editor.SelectionStart).Should().BeInRange(90, 98);
 
-        // The thumb covers the top of the bar once the content is back at its start.
+        // The thumb is below the arrow at the top of the bar once the content is back at its start.
         editor.Press(LibreKey.Home, LibreInputModifiers.Control);
         editor.GetPositionFromCharIndex(0).Y.Should().Be(top);
         int bar = editor.ClientSize.Width - 3;
-        editor.Pointer(LibreInputEventKind.PointerDown, new Point(bar, 4));
+        editor.Pointer(LibreInputEventKind.PointerDown, new Point(bar, SystemInformation.VerticalScrollBarWidth + 4));
         editor.Pointer(LibreInputEventKind.PointerMove, new Point(bar, editor.ClientSize.Height + 50));
         editor.Pointer(LibreInputEventKind.PointerUp, new Point(bar, editor.ClientSize.Height + 50));
         editor.SelectionStart.Should().Be(0);

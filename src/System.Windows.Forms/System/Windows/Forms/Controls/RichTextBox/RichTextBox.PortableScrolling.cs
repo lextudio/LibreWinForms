@@ -25,39 +25,23 @@ public partial class RichTextBox
 
     // ---- Scroll bars
 
-    /// <summary>A bar's thumb as a distance from the bar's start and a length.</summary>
-    internal static (float Start, float Length) GetPortableThumb(int track, float visible, float range, float position)
-    {
-        if (range <= 0 || track <= 0)
-        {
-            return (0, 0);
-        }
-
-        float length = Math.Min(track, Math.Max(16, track * visible / (visible + range)));
-        return ((track - length) * position / range, length);
-    }
-
     private (float Start, float Length) GetPortableVerticalThumb()
-        => GetPortableThumb(PortableVerticalBarBounds.Height, PortableViewport.Height, GetPortableScrollRange().Height, _portableScroll.Y);
+        => PortableInnerScrollBar.GetThumb(PortableVerticalBarBounds, vertical: true, PortableViewport.Height, GetPortableScrollRange().Height, _portableScroll.Y);
 
     private (float Start, float Length) GetPortableHorizontalThumb()
-        => GetPortableThumb(PortableHorizontalBarBounds.Width, PortableViewport.Width, GetPortableScrollRange().Width, _portableScroll.X);
+        => PortableInnerScrollBar.GetThumb(PortableHorizontalBarBounds, vertical: false, PortableViewport.Width, GetPortableScrollRange().Width, _portableScroll.X);
 
     private void PaintPortableScrollBars(Graphics graphics)
     {
         Rectangle vertical = PortableVerticalBarBounds, horizontal = PortableHorizontalBarBounds;
         if (vertical.Width > 0)
         {
-            graphics.FillRectangle(SystemBrushes.ScrollBar, vertical);
-            (float start, float length) = GetPortableVerticalThumb();
-            graphics.FillRectangle(SystemBrushes.ControlDark, vertical.X + 2, vertical.Y + start, Math.Max(1, vertical.Width - 4), length);
+            PortableInnerScrollBar.Paint(graphics, vertical, vertical: true, GetPortableVerticalThumb(), Enabled);
         }
 
         if (horizontal.Height > 0)
         {
-            graphics.FillRectangle(SystemBrushes.ScrollBar, horizontal);
-            (float start, float length) = GetPortableHorizontalThumb();
-            graphics.FillRectangle(SystemBrushes.ControlDark, horizontal.X + start, horizontal.Y + 2, length, Math.Max(1, horizontal.Height - 4));
+            PortableInnerScrollBar.Paint(graphics, horizontal, vertical: false, GetPortableHorizontalThumb(), Enabled);
         }
 
         if (vertical.Width > 0 && horizontal.Height > 0)
@@ -66,7 +50,7 @@ public partial class RichTextBox
         }
     }
 
-    /// <summary>Starts dragging the thumb, or moves one page when the press is beside it.</summary>
+    /// <summary>Starts dragging the thumb, or moves by one line on an arrow and by one page beside the thumb.</summary>
     private bool PressPortableScrollBar(Point location)
     {
         bool vertical = PortableVerticalBarBounds.Contains(location);
@@ -89,10 +73,12 @@ public partial class RichTextBox
             return true;
         }
 
-        int direction = position < start ? -1 : 1;
+        int arrow = PortableInnerScrollBar.HitArrow(vertical ? PortableVerticalBarBounds : PortableHorizontalBarBounds, vertical, position);
+        float step = arrow != 0 ? arrow * PortableLineHeight
+            : (position < start ? -1 : 1) * (vertical ? PortableViewport.Height : PortableViewport.Width);
         SetPortableScroll(vertical
-            ? _portableScroll with { Y = _portableScroll.Y + direction * PortableViewport.Height }
-            : _portableScroll with { X = _portableScroll.X + direction * PortableViewport.Width });
+            ? _portableScroll with { Y = _portableScroll.Y + step }
+            : _portableScroll with { X = _portableScroll.X + step });
         return true;
     }
 
@@ -101,13 +87,14 @@ public partial class RichTextBox
         bool vertical = _portablePointerMode == PortablePointerMode.VerticalBar;
         Rectangle bar = vertical ? PortableVerticalBarBounds : PortableHorizontalBarBounds;
         (_, float length) = vertical ? GetPortableVerticalThumb() : GetPortableHorizontalThumb();
-        float room = (vertical ? bar.Height : bar.Width) - length;
+        float room = PortableInnerScrollBar.GetTrack(bar, vertical) - length;
         if (room <= 0)
         {
             return;
         }
 
-        float start = (vertical ? location.Y - bar.Y : location.X - bar.X) - _portableThumbOffset;
+        float start = (vertical ? location.Y - bar.Y : location.X - bar.X) - _portableThumbOffset
+            - PortableInnerScrollBar.GetArrow(bar, vertical);
         SizeF range = GetPortableScrollRange();
         SetPortableScroll(vertical
             ? _portableScroll with { Y = start / room * range.Height }

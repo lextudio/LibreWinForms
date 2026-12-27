@@ -17,13 +17,13 @@ public partial class ComboBox
     private bool HasPortableEditorFocus => GetLivePortableEditor() is { Focused: true };
 
     private TextBox? GetLivePortableEditor()
-        => DropDownStyle == ComboBoxStyle.DropDown
+        => DropDownStyle != ComboBoxStyle.DropDownList
             && _portableEditor is { IsDisposed: false, Disposing: false } editor
             && ReferenceEquals(editor.ParentInternal, this) ? editor : null;
 
     private void EnsurePortableEditor()
     {
-        if (DropDownStyle != ComboBoxStyle.DropDown || !IsHandleCreated || IsDisposed || Disposing || _portableEditorRetiring)
+        if (DropDownStyle == ComboBoxStyle.DropDownList || !IsHandleCreated || IsDisposed || Disposing || _portableEditorRetiring)
             return;
         if (_portableEditor is not null)
         {
@@ -52,6 +52,7 @@ public partial class ComboBox
         editor.PortableHostedFocusLifetimeChanged += PortableEditorLifetimeChanged;
         try
         {
+            SyncPortableEditorProperties();
             Controls.Add(editor);
             LayoutPortableEditor();
             if (_portableEditSelectionSet)
@@ -102,7 +103,7 @@ public partial class ComboBox
 
     private protected override bool FocusInternal()
     {
-        if (DropDownStyle != ComboBoxStyle.DropDown)
+        if (DropDownStyle == ComboBoxStyle.DropDownList)
             return base.FocusInternal();
 
         nint handle = IsHandleCreated ? Handle : 0;
@@ -136,7 +137,7 @@ public partial class ComboBox
 
     private bool HandlePortableEditorGotFocus(EventArgs e)
     {
-        if (DropDownStyle != ComboBoxStyle.DropDown)
+        if (DropDownStyle == ComboBoxStyle.DropDownList)
             return false;
         EnsurePortableEditor();
         if (GetLivePortableEditor() is { Focused: false, Visible: true, Enabled: true } editor)
@@ -159,7 +160,7 @@ public partial class ComboBox
 
     private bool HandlePortableEditorLostFocus(EventArgs e)
     {
-        if (DropDownStyle != ComboBoxStyle.DropDown)
+        if (DropDownStyle == ComboBoxStyle.DropDownList)
             return false;
         if (!Focused && _canFireLostFocus)
         {
@@ -207,7 +208,10 @@ public partial class ComboBox
             return;
         OnKeyDown(e);
         if (!e.Handled && !e.SuppressKeyPress && ReferenceEquals(sender, GetLivePortableEditor()))
+        {
             _portableDropDown?.NavigateFromEditor(e);
+            NavigatePortableSimpleList(e);
+        }
     }
 
     private void PortableEditorKeyPress(object? sender, KeyPressEventArgs e)
@@ -237,6 +241,7 @@ public partial class ComboBox
         _selectedIndex = -1;
         WindowText = text;
         _portableDropDown?.SynchronizeEditorSelection();
+        SyncPortableSimpleSelection();
         OnTextUpdate(EventArgs.Empty);
         if (version == _portableEditorTextVersion && ReferenceEquals(editor, GetLivePortableEditor())
             && !IsDisposed && !Disposing)
@@ -256,7 +261,10 @@ public partial class ComboBox
     private void SyncPortableEditorProperties()
     {
         if (GetLivePortableEditor() is { } editor)
+        {
             editor.MaxLength = MaxLength;
+            SyncPortableChildColors(editor);
+        }
     }
 
     private void RestorePortableEditorText(string text, int start, int length)
@@ -285,7 +293,7 @@ public partial class ComboBox
 
     private bool SetPortableEditSelectedText(string? value)
     {
-        if (DropDownStyle != ComboBoxStyle.DropDown)
+        if (DropDownStyle == ComboBoxStyle.DropDownList)
             return false;
         CreateControl();
         EnsurePortableEditor();
@@ -299,6 +307,7 @@ public partial class ComboBox
     {
         base.OnLayout(levent);
         LayoutPortableEditor();
+        LayoutPortableSimpleList();
     }
 
     private void LayoutPortableEditor()

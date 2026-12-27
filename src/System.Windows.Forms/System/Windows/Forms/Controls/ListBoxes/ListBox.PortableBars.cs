@@ -22,10 +22,10 @@ public partial class ListBox
     {
         int top = GetPortableTopIndex(layout);
         return bar == PortableBar.Vertical
-            ? RichTextBox.GetPortableThumb(layout.VerticalBar.Height, Items.Count - layout.MaximumTop, layout.MaximumTop, top)
+            ? PortableInnerScrollBar.GetThumb(layout.VerticalBar, vertical: true, Items.Count - layout.MaximumTop, layout.MaximumTop, top)
             : _multiColumn
-                ? RichTextBox.GetPortableThumb(layout.HorizontalBar.Width, layout.VisibleColumns, layout.MaximumColumn, top / layout.RowsPerColumn)
-                : RichTextBox.GetPortableThumb(layout.HorizontalBar.Width, layout.Viewport.Width, layout.MaximumHorizontal, GetPortableLeft(layout));
+                ? PortableInnerScrollBar.GetThumb(layout.HorizontalBar, vertical: false, layout.VisibleColumns, layout.MaximumColumn, top / layout.RowsPerColumn)
+                : PortableInnerScrollBar.GetThumb(layout.HorizontalBar, vertical: false, layout.Viewport.Width, layout.MaximumHorizontal, GetPortableLeft(layout));
     }
 
     private void PaintPortableScrollBars(Graphics graphics, in PortableListLayout layout)
@@ -33,16 +33,12 @@ public partial class ListBox
         Rectangle vertical = layout.VerticalBar, horizontal = layout.HorizontalBar;
         if (vertical.Width > 0)
         {
-            graphics.FillRectangle(SystemBrushes.ScrollBar, vertical);
-            (float start, float length) = GetPortableThumb(PortableBar.Vertical, layout);
-            graphics.FillRectangle(SystemBrushes.ControlDark, vertical.X + 2, vertical.Y + start, Math.Max(1, vertical.Width - 4), length);
+            PortableInnerScrollBar.Paint(graphics, vertical, vertical: true, GetPortableThumb(PortableBar.Vertical, layout), Enabled);
         }
 
         if (horizontal.Height > 0)
         {
-            graphics.FillRectangle(SystemBrushes.ScrollBar, horizontal);
-            (float start, float length) = GetPortableThumb(PortableBar.Horizontal, layout);
-            graphics.FillRectangle(SystemBrushes.ControlDark, horizontal.X + start, horizontal.Y + 2, length, Math.Max(1, horizontal.Height - 4));
+            PortableInnerScrollBar.Paint(graphics, horizontal, vertical: false, GetPortableThumb(PortableBar.Horizontal, layout), Enabled);
         }
 
         if (vertical.Width > 0 && horizontal.Height > 0)
@@ -97,9 +93,17 @@ public partial class ListBox
             return context.IsCurrent;
         }
 
-        // Beside the thumb the list moves by one page.
-        int direction = position < start ? -1 : 1;
+        // An arrow moves the list by one row, a column or a few pixels; beside the thumb it moves by one page.
         int top = GetPortableTopIndex(layout);
+        Rectangle pressed = bar == PortableBar.Vertical ? layout.VerticalBar : layout.HorizontalBar;
+        if (PortableInnerScrollBar.HitArrow(pressed, bar == PortableBar.Vertical, position) is var arrow and not 0)
+        {
+            ScrollPortableBar(bar, bar == PortableBar.Vertical ? top + arrow
+                : _multiColumn ? top / layout.RowsPerColumn + arrow : GetPortableLeft(layout) + arrow * PortableRowHeight, layout);
+            return context.IsCurrent;
+        }
+
+        int direction = position < start ? -1 : 1;
         ScrollPortableBar(bar, bar == PortableBar.Vertical ? top + direction * Math.Max(1, Items.Count - layout.MaximumTop)
             : _multiColumn ? top / layout.RowsPerColumn + direction * layout.VisibleColumns
             : GetPortableLeft(layout) + direction * layout.Viewport.Width, layout);
@@ -119,10 +123,11 @@ public partial class ListBox
         {
             Rectangle bounds = bar == PortableBar.Vertical ? layout.VerticalBar : layout.HorizontalBar;
             float length = GetPortableThumb(bar, layout).Length;
-            float room = (bar == PortableBar.Vertical ? bounds.Height : bounds.Width) - length;
+            float room = PortableInnerScrollBar.GetTrack(bounds, bar == PortableBar.Vertical) - length;
             if (_portableThumbDragged && length > 0 && room > 0)
             {
-                float start = (bar == PortableBar.Vertical ? e.Y - bounds.Y : e.X - bounds.X) - _portableThumbOffset;
+                float start = (bar == PortableBar.Vertical ? e.Y - bounds.Y : e.X - bounds.X) - _portableThumbOffset
+                    - PortableInnerScrollBar.GetArrow(bounds, bar == PortableBar.Vertical);
                 int range = bar == PortableBar.Vertical ? layout.MaximumTop : _multiColumn ? layout.MaximumColumn : layout.MaximumHorizontal;
                 ScrollPortableBar(bar, start / room * range, layout);
             }

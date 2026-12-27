@@ -156,17 +156,21 @@ public partial class CanonicalLifecycleTests
         {
             list.HorizontalScrollbar = true;
             list.HorizontalExtent = 400;
-            list.Height = list.ItemHeight * 3 + SystemInformation.HorizontalScrollBarHeight;
+            list.Height = list.ItemHeight * 8 + SystemInformation.HorizontalScrollBarHeight;
+            int arrow = SystemInformation.VerticalScrollBarWidth;
             int viewport = list.Width - SystemInformation.VerticalScrollBarWidth;
             Assert.Equal(new Rectangle(0, 0, viewport, list.ItemHeight), list.GetItemRectangle(0));
 
-            Drag(new Point(3, list.Height - 3), new Point(500, list.Height - 3));
+            Drag(new Point(arrow + 3, list.Height - 3), new Point(500, list.Height - 3));
             Assert.Equal(viewport - 400, list.GetItemRectangle(0).X);
             Assert.Equal(viewport, list.GetItemRectangle(0).Right);
-            Drag(new Point(list.Width - 3, 3), new Point(list.Width - 3, 500));
-            Assert.Equal(9, list.TopIndex);
-            Drag(new Point(list.Width - 3, list.ItemHeight * 3 - 3), new Point(list.Width - 3, -500));
+            Drag(new Point(list.Width - 3, arrow + 3), new Point(list.Width - 3, 500));
+            Assert.Equal(4, list.TopIndex);
+            Drag(new Point(list.Width - 3, list.ItemHeight * 8 - arrow - 3), new Point(list.Width - 3, -500));
             Assert.Equal(0, list.TopIndex);
+            // The arrow at the end moves the list by one row.
+            Drag(new Point(list.Width - 3, list.ItemHeight * 8 - 3), new Point(list.Width - 3, list.ItemHeight * 8 - 3));
+            Assert.Equal(1, list.TopIndex);
             list.HorizontalScrollbar = false;
             Assert.Equal(0, list.GetItemRectangle(0).X);
 

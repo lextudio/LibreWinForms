@@ -153,17 +153,26 @@ public partial class ComboBox
             SetPortableDropDown(!IsPortableDropDownVisible);
     }
 
+    /// <summary>The box with the text; below it a Simple combo box has its list.</summary>
+    private Rectangle GetPortableComboBoxBounds()
+    {
+        Rectangle bounds = ClientRectangle;
+        if (DropDownStyle == ComboBoxStyle.Simple)
+            bounds.Height = Math.Min(bounds.Height, GetComboHeight());
+        return bounds;
+    }
+
     private Rectangle GetPortableComboBoxButtonBounds()
     {
-        Rectangle content = Rectangle.Inflate(ClientRectangle, -1, -1);
-        int width = Math.Min(Math.Max(0, content.Width), SystemInformation.GetVerticalScrollBarWidthForDpi(DeviceDpi));
+        Rectangle content = Rectangle.Inflate(GetPortableComboBoxBounds(), -1, -1);
+        int width = DropDownStyle == ComboBoxStyle.Simple ? 0 : Math.Min(Math.Max(0, content.Width), SystemInformation.GetVerticalScrollBarWidthForDpi(DeviceDpi));
         return new Rectangle(RightToLeft == RightToLeft.Yes ? content.Left : content.Right - width,
             content.Top, width, Math.Max(0, content.Height));
     }
 
     private Rectangle GetPortableComboBoxTextBounds()
     {
-        Rectangle content = Rectangle.Inflate(ClientRectangle, -1, -1);
+        Rectangle content = Rectangle.Inflate(GetPortableComboBoxBounds(), -1, -1);
         Rectangle button = GetPortableComboBoxButtonBounds();
         Rectangle text = new(RightToLeft == RightToLeft.Yes ? button.Right : content.Left,
             content.Top, Math.Max(0, content.Width - button.Width), Math.Max(0, content.Height));
@@ -180,7 +189,14 @@ public partial class ComboBox
 
     protected override void OnPaint(PaintEventArgs e)
     {
-        Rectangle bounds = ClientRectangle;
+        Rectangle bounds = GetPortableComboBoxBounds();
+        if (bounds.Height < ClientRectangle.Height)
+        {
+            // The list shows whole rows, so some of its room can stay free.
+            using SolidBrush free = new(ParentInternal?.BackColor ?? SystemColors.Control);
+            e.Graphics.FillRectangle(free, bounds.X, bounds.Bottom, bounds.Width, ClientRectangle.Height - bounds.Height);
+        }
+
         if (bounds.Width > 2 && bounds.Height > 2)
         {
             GraphicsState state = e.Graphics.Save();
@@ -190,7 +206,8 @@ public partial class ComboBox
                 e.Graphics.SetClip(e.ClipRectangle, CombineMode.Intersect);
                 Color background = Enabled ? BackColor : SystemColors.Control;
                 Rectangle button = GetPortableComboBoxButtonBounds();
-                bool themed = ComboBoxRenderer.IsSupported && FlatStyle is FlatStyle.Standard or FlatStyle.System;
+                bool flat = FlatStyle is FlatStyle.Flat or FlatStyle.Popup && DropDownStyle != ComboBoxStyle.Simple;
+                bool themed = !flat && ComboBoxRenderer.IsSupported;
                 if (themed)
                 {
                     PaintPortableThemedFrame(e.Graphics, bounds, button);
@@ -199,10 +216,13 @@ public partial class ComboBox
                 {
                     using SolidBrush brush = new(background);
                     e.Graphics.FillRectangle(brush, bounds);
-                    ControlPaint.DrawBorder(e.Graphics, bounds, SystemColors.WindowFrame, ButtonBorderStyle.Solid);
+                    if (flat)
+                        FlatComboBoxAdapter.DrawFlatCombo(this, e.Graphics);
+                    else
+                        ControlPaint.DrawBorder(e.Graphics, bounds, SystemColors.WindowFrame, ButtonBorderStyle.Solid);
                 }
 
-                if (button.Width > 0 && !themed)
+                if (button.Width > 0 && !themed && !flat)
                     ControlPaint.DrawComboButton(e.Graphics, button,
                         !Enabled ? ButtonState.Inactive : IsPortableDropDownVisible ? ButtonState.Pushed : ButtonState.Normal);
                 Rectangle text = GetPortableComboBoxTextBounds();

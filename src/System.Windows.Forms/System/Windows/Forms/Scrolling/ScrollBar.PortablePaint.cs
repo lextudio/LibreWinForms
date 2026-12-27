@@ -70,10 +70,10 @@ public abstract partial class ScrollBar
                 }
                 finally { e.Graphics.Restore(thumbClip); }
 
-                DrawArrow(Part(0, arrow), vertical ? ScrollButton.Up : ScrollButton.Left,
-                    vertical ? ScrollBarArrowButtonState.UpNormal : ScrollBarArrowButtonState.LeftNormal, PortableScrollBarPart.Decrement);
-                DrawArrow(Part(length - arrow, arrow), vertical ? ScrollButton.Down : ScrollButton.Right,
-                    vertical ? ScrollBarArrowButtonState.DownNormal : ScrollBarArrowButtonState.RightNormal, PortableScrollBarPart.Increment);
+                PaintPortableArrow(e.Graphics, Part(0, arrow), vertical ? ScrollButton.Up : ScrollButton.Left,
+                    PortableScrollBarVisualState(PortableScrollBarPart.Decrement, geometry, enabled));
+                PaintPortableArrow(e.Graphics, Part(length - arrow, arrow), vertical ? ScrollButton.Down : ScrollButton.Right,
+                    PortableScrollBarVisualState(PortableScrollBarPart.Increment, geometry, enabled));
             }
             finally { e.Graphics.Restore(saved); }
 
@@ -106,27 +106,33 @@ public abstract partial class ScrollBar
                     e.Graphics.FillRectangle(pressed, bounds);
                 }
             }
-
-            void DrawArrow(Rectangle bounds, ScrollButton direction, ScrollBarArrowButtonState normal, PortableScrollBarPart part)
-            {
-                if (bounds.Width <= 0 || bounds.Height <= 0)
-                    return;
-                ScrollBarState arrowState = PortableScrollBarVisualState(part, geometry, enabled);
-                if (themed)
-                {
-                    ScrollBarRenderer.DrawArrowButton(e.Graphics, bounds,
-                        (ScrollBarArrowButtonState)((int)normal + (int)arrowState - 1));
-                    // The theme part of an idle arrow is only its background in Windows 11; the bar shows the arrow all the same.
-                    if (arrowState == ScrollBarState.Normal)
-                        DrawIdleArrow(e.Graphics, bounds, direction);
-                }
-                else
-                    ControlPaint.DrawScrollButton(e.Graphics, bounds, direction,
-                        ButtonPaintState(arrowState));
-            }
         }
 
         base.OnPaint(e);
+    }
+
+    /// <summary>Draws an arrow of a scroll bar, also of one inside a list or a text box.</summary>
+    internal static void PaintPortableArrow(Graphics graphics, Rectangle bounds, ScrollButton direction, ScrollBarState state)
+    {
+        if (bounds.Width <= 0 || bounds.Height <= 0)
+            return;
+        if (!ScrollBarRenderer.IsSupported)
+        {
+            ControlPaint.DrawScrollButton(graphics, bounds, direction, ButtonPaintState(state));
+            return;
+        }
+
+        ScrollBarArrowButtonState normal = direction switch
+        {
+            ScrollButton.Up => ScrollBarArrowButtonState.UpNormal,
+            ScrollButton.Down => ScrollBarArrowButtonState.DownNormal,
+            ScrollButton.Left => ScrollBarArrowButtonState.LeftNormal,
+            _ => ScrollBarArrowButtonState.RightNormal,
+        };
+        ScrollBarRenderer.DrawArrowButton(graphics, bounds, (ScrollBarArrowButtonState)((int)normal + (int)state - 1));
+        // The theme part of an idle arrow is only its background in Windows 11; the bar shows the arrow all the same.
+        if (state == ScrollBarState.Normal)
+            DrawIdleArrow(graphics, bounds, direction);
     }
 
     private static void DrawIdleArrow(Graphics graphics, Rectangle bounds, ScrollButton direction)

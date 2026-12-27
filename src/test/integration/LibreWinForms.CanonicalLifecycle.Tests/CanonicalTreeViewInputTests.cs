@@ -108,16 +108,20 @@ public partial class CanonicalLifecycleTests
             Assert.Contains(Enumerable.Range(0, 20 * 90), i => bitmap.GetPixel(i % 20, i / 20) is { R: > 200, G: < 100, B: < 100 });
             Size client = tree.ClientSize;
 
-            // A press below the thumb pages, and the thumb drags to the end.
-            Drag(new Point(client.Width - 5, client.Height / 2), Size.Empty);
+            // A press on the arrow moves by one row, a press below the thumb pages, and the thumb drags to the end.
+            int arrow = SystemInformation.VerticalScrollBarWidth, end = client.Height - SystemInformation.HorizontalScrollBarHeight;
+            Drag(new Point(client.Width - 5, end - 5), Size.Empty);
+            Assert.Equal(1, tree.TopNode!.Index);
+            tree.TopNode = tree.Nodes[0];
+            Drag(new Point(client.Width - 5, end - arrow - 2), Size.Empty);
             int page = tree.TopNode!.Index;
             Assert.InRange(page, 1, 10);
             Assert.Null(tree.SelectedNode);
             tree.TopNode = tree.Nodes[0];
-            Drag(new Point(client.Width - 5, 4), new Size(0, 200));
+            Drag(new Point(client.Width - 5, arrow + 4), new Size(0, 200));
             Assert.True(tree.Nodes[39].IsVisible);
             int left = tree.Nodes[39].Bounds.X;
-            Drag(new Point(5, client.Height - 5), new Size(200, 0));
+            Drag(new Point(arrow + 5, client.Height - 5), new Size(200, 0));
             Assert.True(tree.Nodes[39].Bounds.X < left);
 
             void Drag(Point from, Size by)

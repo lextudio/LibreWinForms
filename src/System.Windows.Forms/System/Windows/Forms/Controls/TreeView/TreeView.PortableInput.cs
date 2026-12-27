@@ -60,15 +60,18 @@ public partial class TreeView
         _portableThumbOffset = position >= start && position < start + length ? position - start : -1;
         if (e.Button == MouseButtons.Left && _portableThumbOffset < 0)
         {
-            int direction = position < start ? -1 : 1;
+            // An arrow moves the tree by one row; beside the thumb it moves by one page.
+            int arrow = PortableInnerScrollBar.HitArrow(vertical ? bars.Vertical : bars.Horizontal, vertical, position);
+            int direction = arrow != 0 ? arrow : position < start ? -1 : 1;
             if (vertical)
             {
                 SetPortableVerticalScrollOffset(_portableVerticalScrollOffset
-                    + direction * Math.Max(1, GetPortableVisibleCount()) * GetPortableRowHeight());
+                    + direction * (arrow != 0 ? 1 : Math.Max(1, GetPortableVisibleCount())) * GetPortableRowHeight());
             }
             else
             {
-                SetPortableHorizontalScrollOffset(_portableHorizontalScrollOffset + direction * bars.Viewport.Width);
+                SetPortableHorizontalScrollOffset(_portableHorizontalScrollOffset
+                    + direction * (arrow != 0 ? GetPortableRowHeight() : bars.Viewport.Width));
             }
         }
 
@@ -86,10 +89,12 @@ public partial class TreeView
         {
             PortableTreeBars bars = GetPortableBars();
             bool vertical = _portablePressedBar == PortableBar.Vertical;
-            float room = (vertical ? bars.Vertical.Height : bars.Horizontal.Width) - GetPortableThumb(_portablePressedBar, bars).Length;
+            Rectangle bar = vertical ? bars.Vertical : bars.Horizontal;
+            float room = PortableInnerScrollBar.GetTrack(bar, vertical) - GetPortableThumb(_portablePressedBar, bars).Length;
             if (_portableThumbOffset >= 0 && room > 0)
             {
-                float start = (vertical ? e.Y - bars.Vertical.Y : e.X - bars.Horizontal.X) - _portableThumbOffset;
+                float start = (vertical ? e.Y - bars.Vertical.Y : e.X - bars.Horizontal.X) - _portableThumbOffset
+                    - PortableInnerScrollBar.GetArrow(bar, vertical);
                 if (vertical)
                 {
                     // The tree scrolls by whole rows.

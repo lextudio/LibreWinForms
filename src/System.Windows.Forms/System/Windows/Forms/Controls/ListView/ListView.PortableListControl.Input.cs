@@ -130,7 +130,14 @@ public partial class ListView
                 if (e.Button == MouseButtons.Left)
                 {
                     Rectangle thumb = GetThumbBounds(vertical);
-                    if (thumb.Contains(e.Location))
+                    Rectangle bar = vertical ? VerticalBarBounds : HorizontalBarBounds;
+                    int arrow = PortableInnerScrollBar.HitArrow(bar, vertical, vertical ? e.Y - bar.Y : e.X - bar.X);
+                    if (arrow != 0)
+                    {
+                        int line = arrow * Math.Max(1, _owner.FontHeight);
+                        ScrollBy(vertical ? 0 : line, vertical ? line : 0);
+                    }
+                    else if (thumb.Contains(e.Location))
                     {
                         _press = vertical ? Press.VerticalThumb : Press.HorizontalThumb;
                         _pressValue = vertical ? _scroll.Y : _scroll.X;
@@ -229,7 +236,7 @@ public partial class ListView
                 case Press.HorizontalThumb:
                     {
                         bool vertical = _press == Press.VerticalThumb;
-                        int track = vertical ? Viewport.Height : Viewport.Width;
+                        int track = PortableInnerScrollBar.GetTrack(vertical ? VerticalBarBounds : HorizontalBarBounds, vertical);
                         int maximum = vertical ? MaximumScroll.Y : MaximumScroll.X;
                         int room = Math.Max(1, track - GetThumb(vertical).Length);
                         int moved = vertical ? point.Y - _pressPoint.Y : point.X - _pressPoint.X;
