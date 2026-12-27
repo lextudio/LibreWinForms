@@ -1,10 +1,10 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
-using System.Drawing;
 using System.Windows.Forms;
 using FluentAssertions;
 using LibreWinForms.Platform;
+using LibreWinForms.ProGPU;
 using Xunit;
 
 namespace LibreWinForms.CanonicalLifecycle.Tests;
@@ -240,12 +240,13 @@ public partial class CanonicalLifecycleTests
 
     private sealed class ObservedModalMessageBoxService : ILibreModalMessageBoxService
     {
-        private readonly ManagedLibreMessageBoxService _service;
+        private readonly ProGpuMessageBoxService _service;
         internal LibreMessageBoxRequest LastRequest { get; private set; }
         internal Action? AfterReleased { get; set; }
 
         internal ObservedModalMessageBoxService(HeadlessPlatform platform)
-            => _service = new(platform, platform.Handles, platform, platform, platform, new MessageBoxLayoutText());
+            => _service = new(platform, platform.Handles, platform, platform, platform,
+                UnsupportedLibreClipboardService.Instance, DefaultLibreSystemSettingsService.Instance);
 
         public LibreMessageBoxResult Show(in LibreMessageBoxRequest request) => _service.Show(request);
 
@@ -288,18 +289,6 @@ public partial class CanonicalLifecycleTests
             lifecycle.Begin(null);
             if (primary is not null) throw primary;
             return LibreMessageBoxResult.OK;
-        }
-    }
-
-    // Layout-only service double. These lifecycle controls do not qualify text or pixels.
-    private sealed class MessageBoxLayoutText : ILibreTextRendererService
-    {
-        public Size MeasureText(Graphics? graphics, string text, Font? font, Size proposedSize, LibreTextFormat format)
-            => new(Math.Min(80, proposedSize.Width), 20);
-
-        public void DrawText(Graphics graphics, string text, Font? font, Rectangle bounds,
-            Color foreColor, Color backColor, LibreTextFormat format)
-        {
         }
     }
 }

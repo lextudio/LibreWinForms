@@ -78,7 +78,7 @@ public class ProGpuDispatcherTests
         services.Painting.Should().BeOfType<ProGpuPaintService>();
         services.Adorners.Should().BeSameAs(services.Painting);
         services.Popups.Should().BeOfType<ProGpuPopupSurfaceService>();
-        services.MessageBoxes.Should().BeOfType<ManagedLibreMessageBoxService>();
+        services.MessageBoxes.Should().BeOfType<ProGpuMessageBoxService>();
         services.ColorDialogs.Should().BeOfType<ManagedLibreColorDialogService>();
         services.FontDialogs.Should().BeOfType<ManagedLibreFontDialogService>();
         services.Clipboard.Should().BeOfType<ProGpuClipboardService>();

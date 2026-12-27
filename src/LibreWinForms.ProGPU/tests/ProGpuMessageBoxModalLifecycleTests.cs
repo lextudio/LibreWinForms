@@ -2,14 +2,15 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using FluentAssertions;
+using LibreWinForms.Platform;
 using Xunit;
 
-namespace LibreWinForms.Platform.Tests;
+namespace LibreWinForms.ProGPU.Tests;
 
 // These controls exercise the actual managed service's additive handshake using
 // its existing typed window double. A recorded source-release callback is not
 // evidence that AppKit, a native provider, or the source modal stack completed.
-public partial class ManagedLibreMessageBoxServiceTests
+public partial class ProGpuMessageBoxServiceTests
 {
     [Fact]
     public void ModalShow_BeginsWithExactShownActivatedWindowBeforeNestedInput()
@@ -198,7 +199,7 @@ public partial class ManagedLibreMessageBoxServiceTests
     public void ModalShow_FailedCleanupOfTwoSessionsSharesOneDispatcherRetry()
     {
         using var host = new MessageBoxHost { CreateModalWindow = true, RemainingDisposeFailures = 3 };
-        ManagedLibreMessageBoxService service = host.CreateService();
+        ProGpuMessageBoxService service = host.CreateService();
         var firstLifecycle = new RecordingMessageBoxLifecycle(host);
         host.EnqueueInput(MessageBoxKey(LibreKey.Enter));
         service.Show(CreateRequest(LibreMessageBoxButtons.OK), firstLifecycle)
@@ -239,7 +240,7 @@ public partial class ManagedLibreMessageBoxServiceTests
         var expected = new InvalidOperationException("Recorded source modal-loop failure.");
         host.BeforeRunNested = () => throw expected;
         var lifecycle = new RecordingMessageBoxLifecycle(host);
-        ManagedLibreMessageBoxService service = host.CreateService();
+        ProGpuMessageBoxService service = host.CreateService();
         Action show = () => service.Show(CreateRequest(LibreMessageBoxButtons.OKCancel), lifecycle);
 
         show.Should().Throw<InvalidOperationException>().Which.Should().BeSameAs(expected);
@@ -296,7 +297,7 @@ public partial class ManagedLibreMessageBoxServiceTests
     {
         using var host = new MessageBoxHost { HasDispatcherAccess = false };
         var lifecycle = new RecordingMessageBoxLifecycle(host);
-        ManagedLibreMessageBoxService service = host.CreateService();
+        ProGpuMessageBoxService service = host.CreateService();
         Action show = () => service.Show(CreateRequest(LibreMessageBoxButtons.OK), lifecycle);
 
         show.Should().Throw<InvalidOperationException>().WithMessage("*owning dispatcher thread*");

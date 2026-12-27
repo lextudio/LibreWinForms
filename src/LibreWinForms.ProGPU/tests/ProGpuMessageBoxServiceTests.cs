@@ -2,29 +2,25 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Drawing;
+using System.Globalization;
 using FluentAssertions;
+using LibreWinForms.Platform;
 using Xunit;
 
-namespace LibreWinForms.Platform.Tests;
+namespace LibreWinForms.ProGPU.Tests;
 
-public partial class ManagedLibreMessageBoxServiceTests
+public partial class ProGpuMessageBoxServiceTests
 {
     [Fact]
     public void Show_CreatesPaintsAndNavigatesRealTypedModalWindow()
     {
         using var host = new MessageBoxHost();
-        var service = new ManagedLibreMessageBoxService(
-            host,
-            host.Handles,
-            host,
-            host,
-            host,
-            host);
+        ProGpuMessageBoxService service = host.CreateService();
         host.EnqueueInput(new LibreInputEvent(
             LibreInputEventKind.KeyDown,
             1,
             LibreInputModifiers.None,
-            LibreKey.Right,
+            LibreKey.Left,
             null,
             default,
             default,
@@ -61,9 +57,6 @@ public partial class ManagedLibreMessageBoxServiceTests
         host.WindowShown.Should().BeTrue();
         host.WindowActivated.Should().BeTrue();
         host.PaintCount.Should().BeGreaterThan(0);
-        host.TextDrawCount.Should().BeGreaterThan(0);
-        host.LastTextFormat.Should().HaveFlag(LibreTextFormat.Right);
-        host.LastTextFormat.Should().HaveFlag(LibreTextFormat.RightToLeft);
         host.Handles.Count.Should().Be(0);
     }
 
@@ -109,7 +102,7 @@ public partial class ManagedLibreMessageBoxServiceTests
     public void Show_RejectsHelpAndWrongThreadBeforeCreatingWindow()
     {
         using var host = new MessageBoxHost();
-        ManagedLibreMessageBoxService service = host.CreateService();
+        ProGpuMessageBoxService service = host.CreateService();
         LibreMessageBoxRequest helpRequest = CreateRequest(LibreMessageBoxButtons.OK) with { ShowHelp = true };
 
         Action showHelp = () => service.Show(helpRequest);
@@ -122,6 +115,52 @@ public partial class ManagedLibreMessageBoxServiceTests
         wrongThread.Should().Throw<InvalidOperationException>()
             .WithMessage("*owning dispatcher thread*");
         host.WindowCreateCount.Should().Be(0);
+    }
+
+    [Fact]
+    public void Show_HasTheLanguageOfTheUserAndCopiesItsText()
+    {
+        CultureInfo previous = CultureInfo.CurrentUICulture;
+        using var host = new MessageBoxHost();
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("zh-CN");
+            host.EnqueueInput(MessageBoxKey(LibreKey.C) with
+            {
+                Modifiers = OperatingSystem.IsMacOS() ? LibreInputModifiers.Meta : LibreInputModifiers.Control,
+            });
+            host.EnqueueInput(MessageBoxKey(LibreKey.N));
+
+            // N is the access key of the second button in this language too.
+            host.CreateService().Show(CreateRequest(LibreMessageBoxButtons.YesNoCancel)).Should().Be(LibreMessageBoxResult.No);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+
+        host.ClipboardText.Should().Contain("caption").And.Contain("message").And.Contain("\u662F   \u5426   ");
+    }
+
+    [Fact]
+    public void Show_PressesTheButtonUnderThePointer()
+    {
+        using var host = new MessageBoxHost();
+        host.BeforeRunNested = () =>
+        {
+            // The last button stands in the bottom right corner.
+            LibreRectangle bounds = host.LastCreateOptions.Bounds;
+            LibreInputEvent down = MessageBoxKey(LibreKey.Unknown) with
+            {
+                Kind = LibreInputEventKind.PointerDown,
+                Button = LibrePointerButton.Primary,
+                Position = new(bounds.Width - 50, bounds.Height - 30),
+            };
+            host.EnqueueInput(down);
+            host.EnqueueInput(down with { Kind = LibreInputEventKind.PointerUp });
+        };
+
+        host.CreateService().Show(CreateRequest(LibreMessageBoxButtons.AbortRetryIgnore)).Should().Be(LibreMessageBoxResult.Ignore);
     }
 
     private static LibreMessageBoxRequest CreateRequest(LibreMessageBoxButtons buttons)
@@ -140,7 +179,7 @@ public partial class ManagedLibreMessageBoxServiceTests
         ILibreWindowService,
         ILibreMonitorService,
         ILibrePaintService,
-        ILibreTextRendererService,
+        ILibreClipboardService,
         IDisposable
     {
         private readonly Queue<Action> _nestedActions = new();
@@ -192,16 +231,23 @@ public partial class ManagedLibreMessageBoxServiceTests
 
         internal int PaintCount { get; private set; }
 
-        internal int TextDrawCount { get; private set; }
+        internal string? ClipboardText { get; private set; }
 
-        internal LibreTextFormat LastTextFormat { get; private set; }
+        public bool IsSupported => true;
+
+        public void Clear() => ClipboardText = null;
+
+        public ILibreDataTransfer? GetData() => null;
+
+        public void SetData(ILibreDataTransfer data, bool persist, int retryTimes, int retryDelay)
+            => ClipboardText = (string?)data.GetData("UnicodeText", autoConvert: false);
 
         public int ManagedThreadId => Environment.CurrentManagedThreadId;
 
         public bool CheckAccess() => HasDispatcherAccess;
 
-        internal ManagedLibreMessageBoxService CreateService()
-            => new(this, Handles, this, this, this, this);
+        internal ProGpuMessageBoxService CreateService()
+            => new(this, Handles, this, this, this, this, DefaultLibreSystemSettingsService.Instance);
 
         internal void EnqueueInput(LibreInputEvent inputEvent)
             => _nestedActions.Enqueue(() => _window!.Events.Input(inputEvent));
@@ -311,42 +357,6 @@ public partial class ManagedLibreMessageBoxServiceTests
         public void Present(LibreHandle target)
         {
             _ = target;
-        }
-
-        public void DrawText(
-            Graphics graphics,
-            string text,
-            Font? font,
-            Rectangle bounds,
-            Color foreColor,
-            Color backColor,
-            LibreTextFormat format)
-        {
-            _ = text;
-            _ = font;
-            _ = backColor;
-            TextDrawCount++;
-            LastTextFormat |= format;
-            if (bounds.Width > 0 && bounds.Height > 0)
-            {
-                using var brush = new SolidBrush(foreColor);
-                graphics.FillRectangle(brush, bounds);
-            }
-        }
-
-        public Size MeasureText(
-            Graphics? graphics,
-            string text,
-            Font? font,
-            Size proposedSize,
-            LibreTextFormat format)
-        {
-            _ = graphics;
-            _ = font;
-            _ = format;
-            int width = Math.Min(Math.Max(1, proposedSize.Width), Math.Max(40, text.Length * 7));
-            int lines = Math.Max(1, (text.Length * 7 + width - 1) / width);
-            return new Size(width, lines * 18);
         }
 
         public void Dispose()

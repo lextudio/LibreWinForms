@@ -77,6 +77,7 @@ public static class ProGpuPlatform
         ProGpuPaintService painting = new(dispatcher, handles, windows);
         ProGpuPopupSurfaceService popups = new(dispatcher, windows, painting);
         ProGpuTextRendererService textRenderer = new();
+        ProGpuClipboardService clipboard = new();
         ILibreFileDialogService fileDialogs = OperatingSystem.IsLinux()
             ? new PreferredLinuxLibreFileDialogService(
                 new XdgDesktopPortalLibreFileDialogService(
@@ -123,13 +124,14 @@ public static class ProGpuPlatform
             DefaultLibreSystemSettingsService.Instance,
             textRenderer,
             DefaultLibrePowerStatusService.Instance,
-            new ManagedLibreMessageBoxService(
+            new ProGpuMessageBoxService(
                 dispatcher,
                 handles,
                 windows,
                 monitors,
                 painting,
-                textRenderer),
+                clipboard,
+                DefaultLibreSystemSettingsService.Instance),
             new ManagedLibreColorDialogService(
                 dispatcher,
                 handles,
@@ -149,7 +151,7 @@ public static class ProGpuPlatform
             new DefaultLibreInputLanguageService(CultureInfo.CurrentCulture),
             dragDrop,
             popups,
-            new ProGpuClipboardService());
+            clipboard);
     }
 
     public static void Register() => LibrePlatform.Register(CreateServices());

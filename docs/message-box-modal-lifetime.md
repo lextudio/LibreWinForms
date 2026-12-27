@@ -1,7 +1,7 @@
 # MessageBox source and native modal lifetime
 
 Portable `MessageBox.Show` now recognizes the optional
-`ILibreModalMessageBoxService` handshake. The registered managed service uses the
+`ILibreModalMessageBoxService` handshake. The registered `ProGpuMessageBoxService` uses the
 same `PortableModalCompletion` and LIFO source `ThreadWindows` frames as
 `Form.ShowDialog`, without creating a substitute Form. Existing explicit owner,
 active-Form default owner and ownerless desktop/service-option selection remain
@@ -15,6 +15,11 @@ Missing capability or explicitly disabled native policy keeps source-only
 modality. Requested but unsupported native modality retains the provider's
 original failure. Neither the service nor the handshake selects Cocoa factories,
 changes startup defaults, casts handles, or adds native event polling.
+
+The contents, keys, pointer input, layout and drawing of the box come from
+`ProGPU.Dialogs`; the service gives them a window, the nested loop, the font of
+message boxes and light, dark or high contrast colors. The names of the buttons
+are in the UI language. Help buttons are still refused.
 
 ## Completion and ownership
 
