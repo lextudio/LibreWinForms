@@ -174,6 +174,13 @@ internal sealed class DesktopTextInput : IDisposable
         NotifyCaret();
     }
 
+    /// <summary>The input method works for another window of the program.</summary>
+    /// <remarks>
+    /// Each window has its own text-input object, and a Wayland compositor sends what the input method composes and
+    /// commits to all of them: a second open window would type the text once more.
+    /// </remarks>
+    private bool IsForAnotherWindow => _sent is null && _window.Native?.Wayland is not null;
+
     private DesktopTextCaret? Anchor => (_isComposing ? _compositionAnchor : null) ?? _sent;
 
     private void NotifyCaret()
@@ -198,12 +205,15 @@ internal sealed class DesktopTextInput : IDisposable
         };
         context.CompositionStarted += (_, _) =>
         {
+            if (IsForAnotherWindow)
+                return;
             _isComposing = true;
             _compositionAnchor = _sent;
             NotifyCaret();
         };
         context.CompositionCompleted += (_, _) => EndComposition(commit: true);
-        context.TextUpdating += (_, e) => OnTextUpdating(e);
+        context.TextUpdating += (_, e) => UpdateText(
+            e.Range.StartCaretPosition, e.Range.EndCaretPosition, e.NewText, e.NewSelection.EndCaretPosition);
         context.LayoutRequested += (_, e) => OnLayoutRequested(e);
         context.FocusRemoved += (_, _) => EndComposition(commit: false);
 
@@ -225,12 +235,18 @@ internal sealed class DesktopTextInput : IDisposable
         return true;
     }
 
-    private void OnTextUpdating(CoreTextTextUpdatingEventArgs e)
+    internal void UpdateText(int start, int end, string newText, int caret)
     {
-        int start = Math.Clamp(e.Range.StartCaretPosition, 0, _text.Length);
-        int end = Math.Clamp(e.Range.EndCaretPosition, start, _text.Length);
-        _text = string.Concat(_text.AsSpan(0, start), e.NewText, _text.AsSpan(end));
-        _caret = Math.Clamp(e.NewSelection.EndCaretPosition, 0, _text.Length);
+        if (IsForAnotherWindow)
+        {
+            ResetText();
+            return;
+        }
+
+        start = Math.Clamp(start, 0, _text.Length);
+        end = Math.Clamp(end, start, _text.Length);
+        _text = string.Concat(_text.AsSpan(0, start), newText, _text.AsSpan(end));
+        _caret = Math.Clamp(caret, 0, _text.Length);
         if (_isComposing)
         {
             _client.SetComposition(_text, _caret);
