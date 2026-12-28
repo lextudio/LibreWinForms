@@ -78,11 +78,25 @@ public abstract partial class TextBoxBase
             return true;
         }
 
-        return false;
+        // The native edit control takes these from the character the key makes, so also after a handled KeyDown, but not
+        // after SuppressKeyPress. The rich edit control takes them from the key itself.
+        return message.MsgInternal == PInvokeCore.WM_KEYDOWN
+            && ModifierKeys == Keys.Control
+            && this is not RichTextBox
+            && !IsPortableKeyPressSuppressed
+            && ProcessPortableClipboardShortcut((Keys)(int)message.WParamInternal | Keys.Control);
     }
 
     internal override bool ProcessPortableDefaultKeyMessage(ref Message message)
     {
+        // Shift+Delete, Shift+Insert and Alt+Backspace make no character.
+        if (message.MsgInternal == PInvokeCore.WM_KEYDOWN
+            && ModifierKeys is Keys.Shift or Keys.Alt
+            && ProcessPortableClipboardShortcut((Keys)(int)message.WParamInternal | ModifierKeys))
+        {
+            return true;
+        }
+
         if (ReadOnly)
         {
             return false;

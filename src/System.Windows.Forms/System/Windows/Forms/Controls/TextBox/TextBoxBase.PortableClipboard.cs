@@ -22,7 +22,8 @@ public abstract partial class TextBoxBase
         WndProc(ref nativeMessage);
     }
 
-    private bool ProcessPortableClipboardShortcut(Keys keyData)
+    // The native edit control does this itself, after the KeyDown event.
+    private protected bool ProcessPortableClipboardShortcut(Keys keyData)
     {
         if (!ShortcutsEnabled || !SupportsPortableTextClipboard)
         {

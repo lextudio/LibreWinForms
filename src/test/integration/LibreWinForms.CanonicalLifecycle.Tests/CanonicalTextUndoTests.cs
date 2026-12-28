@@ -163,6 +163,48 @@ public partial class CanonicalLifecycleTests
         editor.Text.Should().Be(readOnly || disabled ? "after" : "before");
     }
 
+    [Theory]
+    [InlineData(false, false, "before")]
+    [InlineData(true, false, "before")]
+    [InlineData(true, true, "after")]
+    public void PortableUndoShortcutComesAfterTheKeyDownEvent(bool handled, bool suppressed, string expected)
+        => UndoShortcutComesAfterTheKeyDownEvent(() => new TextBox(), handled, suppressed, expected);
+
+    [Fact]
+    public void PortableRichTextUndoShortcutComesAfterTheKeyDownEventUnlessHandled()
+    {
+        if (RunDpiCaseInNewProcess(retainedTextLayout: true)) return;
+        UndoShortcutComesAfterTheKeyDownEvent(() => new RichTextBox(), handled: false, suppressed: false, "before");
+        // A handled KeyDown keeps the key from the rich edit control, but not the character from the plain one.
+        UndoShortcutComesAfterTheKeyDownEvent(() => new RichTextBox(), handled: true, suppressed: false, "after");
+    }
+
+    private static void UndoShortcutComesAfterTheKeyDownEvent(Func<TextBoxBase> create, bool handled, bool suppressed, string expected)
+    {
+        HeadlessPlatform platform = UseHeadlessPlatform(autoCloseWindows: false);
+        using Form owner = new() { ShowIcon = false };
+        using TextBoxBase editor = create();
+        editor.Text = "before";
+        owner.Controls.Add(editor);
+        owner.Show();
+        platform.SendInput(LibreInputEventKind.FocusGained);
+        editor.Focus().Should().BeTrue();
+        editor.SelectAll();
+        Clipboard.SetText("after");
+        editor.Paste();
+        List<string> keys = [];
+        editor.KeyDown += (_, e) =>
+        {
+            keys.Add($"{e.KeyData} {editor.Text}");
+            e.Handled = handled;
+            if (suppressed) e.SuppressKeyPress = true;
+        };
+        platform.SendInput(LibreInputEventKind.KeyDown, key: LibreKey.Z, modifiers: LibreInputModifiers.Control);
+        platform.SendInput(LibreInputEventKind.KeyUp, key: LibreKey.Z, modifiers: LibreInputModifiers.Control);
+        keys.Should().Equal("Z, Control after");
+        editor.Text.Should().Be(expected);
+    }
+
     [Fact]
     public void PortableUndoEmptyAndMaskedControlsKeepCanonicalHandleAndDispatchBehavior()
     {

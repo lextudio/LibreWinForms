@@ -556,6 +556,12 @@ public partial class RichTextBox
 
     internal override bool ProcessPortableDefaultKeyMessage(ref Message message)
     {
+        if (message.MsgInternal == PInvokeCore.WM_KEYDOWN
+            && ProcessPortableClipboardShortcut((Keys)(int)message.WParamInternal | ModifierKeys))
+        {
+            return true;
+        }
+
         if (_portableDocument is null)
         {
             return false;

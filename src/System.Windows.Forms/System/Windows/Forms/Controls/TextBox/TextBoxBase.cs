@@ -224,13 +224,6 @@ public abstract partial class TextBoxBase : Control
             return true;
         }
 
-#if LIBREWINFORMS_PORTABLE
-        if (!returnedValue && ProcessPortableClipboardShortcut(keyData))
-        {
-            return true;
-        }
-#endif
-
         return returnedValue;
     }
 
