@@ -8,6 +8,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using LeXtudio.UI.Hosting;
 using LibreWinForms.Platform;
+using OpenAvalon.Desktop;
 using ProGPU.Backend;
 using ProGPU.Scene;
 using Silk.NET.Core;
@@ -2202,8 +2203,7 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
 
     private void OnKeyDown(IKeyboard keyboard, Key key, int scanCode)
     {
-        _ = scanCode;
-        LibreKey libreKey = MapKey(key);
+        LibreKey libreKey = MapKey(DesktopKeyboardLayout.Translate(keyboard, key, scanCode));
         LibreInputModifiers modifiers = ReadModifiers(keyboard);
         if (_textCoreInput is { ForwardsKeys: true } textCore)
         {
@@ -2220,7 +2220,6 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
 
     private void OnKeyUp(IKeyboard keyboard, Key key, int scanCode)
     {
-        _ = scanCode;
         if (_isKeyTakenByTextCore)
         {
             // The text of a taken key is still queued: drop it before the flag goes.
@@ -2228,7 +2227,8 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
             _isKeyTakenByTextCore = false;
         }
 
-        EmitInput(LibreInputEventKind.KeyUp, key: MapKey(key), modifiers: ReadModifiers(keyboard));
+        EmitInput(LibreInputEventKind.KeyUp, key: MapKey(DesktopKeyboardLayout.Translate(keyboard, key, scanCode)),
+            modifiers: ReadModifiers(keyboard));
     }
 
     private void OnMouseDown(IMouse mouse, MouseButton button)
