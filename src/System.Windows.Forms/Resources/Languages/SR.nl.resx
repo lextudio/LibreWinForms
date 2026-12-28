@@ -1,0 +1,473 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the texts that a user sees. A missing one falls back to the parent language, then to English. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AccessibleActionCheck" xml:space="preserve">
+    <value>Inschakelen</value>
+  </data>
+  <data name="AccessibleActionClick" xml:space="preserve">
+    <value>Klikken</value>
+  </data>
+  <data name="AccessibleActionCollapse" xml:space="preserve">
+    <value>Samenvouwen</value>
+  </data>
+  <data name="AccessibleActionDoubleClick" xml:space="preserve">
+    <value>Dubbelklikken</value>
+  </data>
+  <data name="AccessibleActionExpand" xml:space="preserve">
+    <value>Uitvouwen</value>
+  </data>
+  <data name="AccessibleActionPress" xml:space="preserve">
+    <value>Drukken</value>
+  </data>
+  <data name="AccessibleActionUncheck" xml:space="preserve">
+    <value>Uitschakelen</value>
+  </data>
+  <data name="ApplyCaption" xml:space="preserve">
+    <value>&amp;Toepassen</value>
+  </data>
+  <data name="BindingNavigatorAddNewItemText" xml:space="preserve">
+    <value>Nieuw item toevoegen</value>
+  </data>
+  <data name="BindingNavigatorCountItemFormat" xml:space="preserve">
+    <value>van {0}</value>
+  </data>
+  <data name="BindingNavigatorCountItemTip" xml:space="preserve">
+    <value>Totaal aantal items</value>
+  </data>
+  <data name="BindingNavigatorDeleteItemText" xml:space="preserve">
+    <value>Verwijderen</value>
+  </data>
+  <data name="BindingNavigatorMoveFirstItemText" xml:space="preserve">
+    <value>Naar eerste</value>
+  </data>
+  <data name="BindingNavigatorMoveLastItemText" xml:space="preserve">
+    <value>Naar laatste</value>
+  </data>
+  <data name="BindingNavigatorMoveNextItemText" xml:space="preserve">
+    <value>Naar volgende</value>
+  </data>
+  <data name="BindingNavigatorMovePreviousItemText" xml:space="preserve">
+    <value>Naar vorige</value>
+  </data>
+  <data name="BindingNavigatorPositionAccessibleName" xml:space="preserve">
+    <value>Positie</value>
+  </data>
+  <data name="BindingNavigatorPositionItemTip" xml:space="preserve">
+    <value>Huidige positie</value>
+  </data>
+  <data name="BindingNavigatorToolStripName" xml:space="preserve">
+    <value>Bindingnavigator</value>
+  </data>
+  <data name="CancelCaption" xml:space="preserve">
+    <value>Annuleren</value>
+  </data>
+  <data name="CatAccessibility" xml:space="preserve">
+    <value>Toegankelijkheid</value>
+  </data>
+  <data name="CatAction" xml:space="preserve">
+    <value>Actie</value>
+  </data>
+  <data name="CatAppearance" xml:space="preserve">
+    <value>Uiterlijk</value>
+  </data>
+  <data name="CatAsynchronous" xml:space="preserve">
+    <value>Asynchroon</value>
+  </data>
+  <data name="CatBehavior" xml:space="preserve">
+    <value>Gedrag</value>
+  </data>
+  <data name="CatColors" xml:space="preserve">
+    <value>Kleuren</value>
+  </data>
+  <data name="CatData" xml:space="preserve">
+    <value>Gegevens</value>
+  </data>
+  <data name="CatDisplay" xml:space="preserve">
+    <value>Weergave</value>
+  </data>
+  <data name="CatDragDrop" xml:space="preserve">
+    <value>Slepen en neerzetten</value>
+  </data>
+  <data name="CatFocus" xml:space="preserve">
+    <value>Focus</value>
+  </data>
+  <data name="CatFolderBrowsing" xml:space="preserve">
+    <value>Door mappen bladeren</value>
+  </data>
+  <data name="CatItems" xml:space="preserve">
+    <value>Items</value>
+  </data>
+  <data name="CatKey" xml:space="preserve">
+    <value>Toets</value>
+  </data>
+  <data name="CatLayout" xml:space="preserve">
+    <value>Indeling</value>
+  </data>
+  <data name="CatMouse" xml:space="preserve">
+    <value>Muis</value>
+  </data>
+  <data name="CatPrivate" xml:space="preserve">
+    <value>Privé</value>
+  </data>
+  <data name="CatPropertyChanged" xml:space="preserve">
+    <value>Eigenschap gewijzigd</value>
+  </data>
+  <data name="CatWindowStyle" xml:space="preserve">
+    <value>Vensterstijl</value>
+  </data>
+  <data name="CloseCaption" xml:space="preserve">
+    <value>Sluiten</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardChecked" xml:space="preserve">
+    <value>Ingeschakeld</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardFalse" xml:space="preserve">
+    <value>Onwaar</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardIndeterminate" xml:space="preserve">
+    <value>Onbepaald</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardTrue" xml:space="preserve">
+    <value>Waar</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardUnchecked" xml:space="preserve">
+    <value>Uitgeschakeld</value>
+  </data>
+  <data name="DataGridView_AccButtonCellDefaultAction" xml:space="preserve">
+    <value>Drukken</value>
+  </data>
+  <data name="DataGridView_AccCellDefaultAction" xml:space="preserve">
+    <value>Bewerken</value>
+  </data>
+  <data name="DataGridView_AccCheckBoxCellDefaultActionCheck" xml:space="preserve">
+    <value>Druk om in te schakelen</value>
+  </data>
+  <data name="DataGridView_AccCheckBoxCellDefaultActionUncheck" xml:space="preserve">
+    <value>Druk om uit te schakelen</value>
+  </data>
+  <data name="DataGridView_AccColumnHeaderCellDefaultAction" xml:space="preserve">
+    <value>Druk om de kolom te sorteren</value>
+  </data>
+  <data name="DataGridView_AccColumnHeaderCellSelectDefaultAction" xml:space="preserve">
+    <value>Druk om de kolom te selecteren</value>
+  </data>
+  <data name="DataGridView_AccDataGridViewCellName" xml:space="preserve">
+    <value>{0} rij {1}</value>
+  </data>
+  <data name="DataGridView_AccEditingControlAccName" xml:space="preserve">
+    <value>Bewerkingsbesturingselement</value>
+  </data>
+  <data name="DataGridView_AccEditingPanelAccName" xml:space="preserve">
+    <value>Bewerkingspaneel</value>
+  </data>
+  <data name="DataGridView_AccHorizontalScrollBarAccName" xml:space="preserve">
+    <value>Horizontaal</value>
+  </data>
+  <data name="DataGridView_AccLinkCellDefaultAction" xml:space="preserve">
+    <value>Klikken</value>
+  </data>
+  <data name="DataGridView_AccNullValue" xml:space="preserve">
+    <value>(null)</value>
+  </data>
+  <data name="DataGridView_AccRowCreateNew" xml:space="preserve">
+    <value>(Nieuw maken)</value>
+  </data>
+  <data name="DataGridView_AccRowName" xml:space="preserve">
+    <value>Rij {0}</value>
+  </data>
+  <data name="DataGridView_AccSelectedCellsName" xml:space="preserve">
+    <value>Geselecteerde cellen</value>
+  </data>
+  <data name="DataGridView_AccSelectedRowCellsName" xml:space="preserve">
+    <value>Cellen van geselecteerde rij</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellDefaultAction" xml:space="preserve">
+    <value>Druk om alles te selecteren</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellName" xml:space="preserve">
+    <value>Koptekstcel linksboven</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellNameRTL" xml:space="preserve">
+    <value>Koptekstcel rechtsboven</value>
+  </data>
+  <data name="DataGridView_AccTopRow" xml:space="preserve">
+    <value>Bovenste rij</value>
+  </data>
+  <data name="DataGridView_AccVerticalScrollBarAccName" xml:space="preserve">
+    <value>Verticaal</value>
+  </data>
+  <data name="DataGridView_ErrorMessageCaption" xml:space="preserve">
+    <value>Standaardfoutdialoogvenster van DataGridView</value>
+  </data>
+  <data name="DataGridView_ErrorMessageText_NoException" xml:space="preserve">
+    <value>Er is een uitzondering opgetreden in de DataGridView.
+
+Verwerk de gebeurtenis DataError om dit standaarddialoogvenster te vervangen.</value>
+  </data>
+  <data name="DataGridView_ErrorMessageText_WithException" xml:space="preserve">
+    <value>De volgende uitzondering is opgetreden in de DataGridView:
+
+{0}
+
+Verwerk de gebeurtenis DataError om dit standaarddialoogvenster te vervangen.</value>
+  </data>
+  <data name="DataGridView_RowHeaderCellAccDefaultAction" xml:space="preserve">
+    <value>Druk om de rij te selecteren</value>
+  </data>
+  <data name="DefaultDataGridViewButtonCellToolTipText" xml:space="preserve">
+    <value>Knop</value>
+  </data>
+  <data name="DefaultDataGridViewComboBoxCellToolTipText" xml:space="preserve">
+    <value>Keuzelijst met invoervak</value>
+  </data>
+  <data name="DefaultDataGridViewImageCellToolTipText" xml:space="preserve">
+    <value>Afbeelding</value>
+  </data>
+  <data name="DefaultDataGridViewLinkCellToolTipText" xml:space="preserve">
+    <value>Koppeling</value>
+  </data>
+  <data name="DefaultDataGridViewTextBoxCellToolTipText" xml:space="preserve">
+    <value>Bewerken</value>
+  </data>
+  <data name="ExDlgCancel" xml:space="preserve">
+    <value>Annuleren</value>
+  </data>
+  <data name="ExDlgCaption" xml:space="preserve">
+    <value>Microsoft .NET</value>
+  </data>
+  <data name="ExDlgContinue" xml:space="preserve">
+    <value>Doo&amp;rgaan</value>
+  </data>
+  <data name="ExDlgContinueErrorText" xml:space="preserve">
+    <value>Er is een onverwerkte uitzondering opgetreden in een onderdeel van uw toepassing. Als u op Doorgaan klikt, wordt deze fout genegeerd en probeert de toepassing door te gaan.
+
+{0}.</value>
+  </data>
+  <data name="ExDlgDetailsText" xml:space="preserve">
+    <value>Fouttekst</value>
+  </data>
+  <data name="ExDlgErrorText" xml:space="preserve">
+    <value>Er is een onverwerkte uitzondering opgetreden in uw toepassing. Als u op Doorgaan klikt, wordt deze fout genegeerd en probeert de toepassing door te gaan. Als u op Afsluiten klikt, wordt de toepassing onmiddellijk gesloten.
+
+{0}.</value>
+  </data>
+  <data name="ExDlgHelp" xml:space="preserve">
+    <value>&amp;Help</value>
+  </data>
+  <data name="ExDlgMsgExceptionSection" xml:space="preserve">
+    <value>Uitzonderingstekst</value>
+  </data>
+  <data name="ExDlgMsgFooterNonSwitchable" xml:space="preserve">
+    <value>De toepassing ondersteunt geen Just-In-Time-foutopsporing (JIT) voor
+Windows Forms. Neem contact op met de maker van de toepassing voor meer
+informatie.
+</value>
+  </data>
+  <data name="ExDlgMsgHeaderNonSwitchable" xml:space="preserve">
+    <value>De toepassing ondersteunt geen Just-In-Time-foutopsporing (JIT).
+Zie het einde van dit bericht voor meer informatie.
+</value>
+  </data>
+  <data name="ExDlgMsgHeaderSwitchable" xml:space="preserve">
+    <value>Zie het einde van dit bericht voor meer informatie over het starten van
+Just-In-Time-foutopsporing (JIT) in plaats van dit dialoogvenster.
+</value>
+  </data>
+  <data name="ExDlgMsgJITDebuggingSection" xml:space="preserve">
+    <value>JIT-foutopsporing</value>
+  </data>
+  <data name="ExDlgMsgLoadedAssembliesEntry" xml:space="preserve">
+    <value>{0}
+    Assemblyversie: {1}
+    Locatie: {2}
+</value>
+  </data>
+  <data name="ExDlgMsgLoadedAssembliesSection" xml:space="preserve">
+    <value>Geladen assembly's</value>
+  </data>
+  <data name="ExDlgOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="ExDlgQuit" xml:space="preserve">
+    <value>&amp;Afsluiten</value>
+  </data>
+  <data name="ExDlgSecurityContinueErrorText" xml:space="preserve">
+    <value>De toepassing heeft geprobeerd een bewerking uit te voeren die niet is toegestaan door het beveiligingsbeleid. Neem contact op met de systeembeheerder of gebruik het configuratieprogramma voor Microsoft .NET om deze toepassing de vereiste machtiging te verlenen.
+
+Als u op Doorgaan klikt, wordt deze fout genegeerd en probeert de toepassing door te gaan.
+
+{1}.</value>
+  </data>
+  <data name="ExDlgSecurityErrorText" xml:space="preserve">
+    <value>De toepassing heeft geprobeerd een bewerking uit te voeren die niet is toegestaan door het beveiligingsbeleid. Neem contact op met de systeembeheerder of gebruik het configuratieprogramma voor Microsoft .NET om deze toepassing de vereiste machtiging te verlenen.
+
+Als u op Doorgaan klikt, wordt deze fout genegeerd en probeert de toepassing door te gaan. Als u op Afsluiten klikt, wordt de toepassing onmiddellijk gesloten.
+
+{1}.</value>
+  </data>
+  <data name="ExDlgShowDetails" xml:space="preserve">
+    <value>D&amp;etails</value>
+  </data>
+  <data name="FileDialogCreatePrompt" xml:space="preserve">
+    <value>Het bestand {0} bestaat niet.
+Wilt u het maken?</value>
+  </data>
+  <data name="FileDialogFileNotFound" xml:space="preserve">
+    <value>Het bestand {0} bestaat niet.
+Controleer of de juiste bestandsnaam is opgegeven.</value>
+  </data>
+  <data name="FileDialogInvalidFileName" xml:space="preserve">
+    <value>{0} is geen geldige bestandsnaam.</value>
+  </data>
+  <data name="FileDialogOverwritePrompt" xml:space="preserve">
+    <value>Het bestand {0} bestaat al.
+Wilt u het vervangen?</value>
+  </data>
+  <data name="HelpCaption" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="MDIChildSystemMenuItemAccessibleName" xml:space="preserve">
+    <value>Systeem</value>
+  </data>
+  <data name="MDIMenuMoreWindows" xml:space="preserve">
+    <value>&amp;Meer vensters...</value>
+  </data>
+  <data name="MonthCalendarBodyAccessibleName" xml:space="preserve">
+    <value>Kalenderinhoud</value>
+  </data>
+  <data name="MonthCalendarNextButtonAccessibleName" xml:space="preserve">
+    <value>Volgende</value>
+  </data>
+  <data name="MonthCalendarPreviousButtonAccessibleName" xml:space="preserve">
+    <value>Vorige</value>
+  </data>
+  <data name="MonthCalendarTodayButtonAccessibleName" xml:space="preserve">
+    <value>Vandaag: {0}</value>
+  </data>
+  <data name="OKCaption" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="PBRSErrorInvalidPropertyValue" xml:space="preserve">
+    <value>De eigenschapswaarde is ongeldig.</value>
+  </data>
+  <data name="PBRSErrorTitle" xml:space="preserve">
+    <value>Venster Eigenschappen</value>
+  </data>
+  <data name="PBRSFormatExceptionMessage" xml:space="preserve">
+    <value>De optie in de vervolgkeuzelijst is ongeldig.</value>
+  </data>
+  <data name="PBRSToolTipAlphabetic" xml:space="preserve">
+    <value>Alfabetisch</value>
+  </data>
+  <data name="PBRSToolTipCategorized" xml:space="preserve">
+    <value>Op categorie</value>
+  </data>
+  <data name="PBRSToolTipEvents" xml:space="preserve">
+    <value>Gebeurtenissen</value>
+  </data>
+  <data name="PBRSToolTipProperties" xml:space="preserve">
+    <value>Eigenschappen</value>
+  </data>
+  <data name="PBRSToolTipPropertyPages" xml:space="preserve">
+    <value>Eigenschappenpagina's</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_Cancel" xml:space="preserve">
+    <value>Annuleren</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_Canceling" xml:space="preserve">
+    <value>Afdrukken annuleren...</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_DialogTitlePreview" xml:space="preserve">
+    <value>Voorbeelden genereren</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_DialogTitlePrint" xml:space="preserve">
+    <value>Bezig met afdrukken</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_NowPrinting" xml:space="preserve">
+    <value>Pagina {0} van {1}</value>
+  </data>
+  <data name="PrintPreviewDialog_PrintPreview" xml:space="preserve">
+    <value>Afdrukvoorbeeld</value>
+  </data>
+  <data name="PropertyGridDefaultAccessibleName" xml:space="preserve">
+    <value>Venster Eigenschappen</value>
+  </data>
+  <data name="PropertyGridDefaultAccessibleNameTemplate" xml:space="preserve">
+    <value>Venster Eigenschappen van {0}</value>
+  </data>
+  <data name="PropertyGridDropDownButtonAccessibleName" xml:space="preserve">
+    <value>Bladeren...</value>
+  </data>
+  <data name="PropertyGridDropDownButtonComboBoxAccessibleName" xml:space="preserve">
+    <value>Openen</value>
+  </data>
+  <data name="PropertyGridEntryValuesListDefaultAccessibleName" xml:space="preserve">
+    <value>Beschikbare waarden</value>
+  </data>
+  <data name="PropertyGridHelpPaneAccessibleNameTemplate" xml:space="preserve">
+    <value>Beschrijving van {0}</value>
+  </data>
+  <data name="PropertyGridHelpPaneTitle" xml:space="preserve">
+    <value>Beschrijving</value>
+  </data>
+  <data name="PropertyGridResetValue" xml:space="preserve">
+    <value>Eigenschap {0} opnieuw instellen</value>
+  </data>
+  <data name="PropertyGridSetValue" xml:space="preserve">
+    <value>Eigenschap {0} instellen</value>
+  </data>
+  <data name="PropertyGridTitle" xml:space="preserve">
+    <value>PropertyGrid</value>
+  </data>
+  <data name="toStringAlt" xml:space="preserve">
+    <value>Alt</value>
+  </data>
+  <data name="toStringBack" xml:space="preserve">
+    <value>Vorige</value>
+  </data>
+  <data name="toStringControl" xml:space="preserve">
+    <value>Ctrl</value>
+  </data>
+  <data name="toStringDefault" xml:space="preserve">
+    <value>(standaard)</value>
+  </data>
+  <data name="toStringDelete" xml:space="preserve">
+    <value>Del</value>
+  </data>
+  <data name="toStringEnd" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="toStringEnter" xml:space="preserve">
+    <value>Enter</value>
+  </data>
+  <data name="toStringHome" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="toStringInsert" xml:space="preserve">
+    <value>Insert</value>
+  </data>
+  <data name="toStringNone" xml:space="preserve">
+    <value>(geen)</value>
+  </data>
+  <data name="toStringPageDown" xml:space="preserve">
+    <value>PgDn</value>
+  </data>
+  <data name="toStringPageUp" xml:space="preserve">
+    <value>PgUp</value>
+  </data>
+  <data name="toStringShift" xml:space="preserve">
+    <value>Shift</value>
+  </data>
+</root>

@@ -258,7 +258,7 @@ internal sealed class DesktopFilePortal : IDisposable
         Tmds.DBus.Protocol.Array<Struct<string, string>> noValues = new();
         Tmds.DBus.Protocol.Array<Struct<string, string, Tmds.DBus.Protocol.Array<Struct<string, string>>, string>> choices = new(1)
         {
-            Struct.Create("openavalon_read_only", "Open as read-only", noValues, readOnlyChecked ? "true" : "false"),
+            Struct.Create("openavalon_read_only", DesktopTexts.Current.OpenAsReadOnly, noValues, readOnlyChecked ? "true" : "false"),
         };
         options["choices"] = choices;
     }

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the texts that a user sees. A missing one falls back to the parent language, then to English. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="$this.Text" xml:space="preserve">
+    <value>Nyomtatási kép</value>
+  </data>
+  <data name="autoToolStripMenuItem.AccessibleName" xml:space="preserve">
+    <value>Automatikus</value>
+  </data>
+  <data name="autoToolStripMenuItem.Text" xml:space="preserve">
+    <value>Automatikus</value>
+  </data>
+  <data name="closeToolStripButton.AccessibleName" xml:space="preserve">
+    <value>Bezárás</value>
+  </data>
+  <data name="closeToolStripButton.Text" xml:space="preserve">
+    <value>&amp;Bezárás</value>
+  </data>
+  <data name="fourpagesToolStripButton.AccessibleName" xml:space="preserve">
+    <value>Négy oldal (Ctrl+4)</value>
+  </data>
+  <data name="fourpagesToolStripButton.Text" xml:space="preserve">
+    <value>Négy oldal (Ctrl+4)</value>
+  </data>
+  <data name="onepageToolStripButton.AccessibleName" xml:space="preserve">
+    <value>Egy oldal (Ctrl+1)</value>
+  </data>
+  <data name="onepageToolStripButton.Text" xml:space="preserve">
+    <value>Egy oldal (Ctrl+1)</value>
+  </data>
+  <data name="pageToolStripLabel.Text" xml:space="preserve">
+    <value>&amp;Oldal</value>
+  </data>
+  <data name="printToolStripButton.AccessibleName" xml:space="preserve">
+    <value>Nyomtatás</value>
+  </data>
+  <data name="printToolStripButton.Text" xml:space="preserve">
+    <value>Nyomtatás</value>
+  </data>
+  <data name="sixpagesToolStripButton.AccessibleName" xml:space="preserve">
+    <value>Hat oldal (Ctrl+5)</value>
+  </data>
+  <data name="sixpagesToolStripButton.Text" xml:space="preserve">
+    <value>Hat oldal (Ctrl+5)</value>
+  </data>
+  <data name="threepagesToolStripButton.AccessibleName" xml:space="preserve">
+    <value>Három oldal (Ctrl+3)</value>
+  </data>
+  <data name="threepagesToolStripButton.Text" xml:space="preserve">
+    <value>Három oldal (Ctrl+3)</value>
+  </data>
+  <data name="twopagesToolStripButton.AccessibleName" xml:space="preserve">
+    <value>Két oldal (Ctrl+2)</value>
+  </data>
+  <data name="twopagesToolStripButton.Text" xml:space="preserve">
+    <value>Két oldal (Ctrl+2)</value>
+  </data>
+  <data name="zoomToolStripSplitButton.AccessibleName" xml:space="preserve">
+    <value>Nagyítás</value>
+  </data>
+  <data name="zoomToolStripSplitButton.Text" xml:space="preserve">
+    <value>Nagyítás</value>
+  </data>
+</root>

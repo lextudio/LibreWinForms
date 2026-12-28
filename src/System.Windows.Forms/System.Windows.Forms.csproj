@@ -72,6 +72,11 @@
     <EmbeddedResource Update="Resources\System\Windows\Forms\PrintPreviewDialog.resx">
       <LogicalName>System.Windows.Forms.PrintPreviewDialog.resources</LogicalName>
     </EmbeddedResource>
+    <!-- The languages without an .xlf: only the texts that a user sees; the others fall back. -->
+    <EmbeddedResource Remove="Resources\Languages\*.resx" />
+    <EmbeddedResource Include="Resources\Languages\SR.*.resx" XlfInput="false" GenerateSource="false" WithCulture="true" Culture="$([System.IO.Path]::GetExtension('%(Filename)').TrimStart('.'))" LogicalName="System.SR.$([System.IO.Path]::GetExtension('%(Filename)').TrimStart('.')).resources" />
+    <EmbeddedResource Include="Resources\Languages\MdiWindowDialog.*.resx" XlfInput="false" GenerateSource="false" WithCulture="true" Culture="$([System.IO.Path]::GetExtension('%(Filename)').TrimStart('.'))" LogicalName="System.Windows.Forms.MdiWindowDialog.$([System.IO.Path]::GetExtension('%(Filename)').TrimStart('.')).resources" />
+    <EmbeddedResource Include="Resources\Languages\PrintPreviewDialog.*.resx" XlfInput="false" GenerateSource="false" WithCulture="true" Culture="$([System.IO.Path]::GetExtension('%(Filename)').TrimStart('.'))" LogicalName="System.Windows.Forms.PrintPreviewDialog.$([System.IO.Path]::GetExtension('%(Filename)').TrimStart('.')).resources" />
     <EmbeddedResource Include="ILLink.Substitutions.xml">
       <LogicalName>ILLink.Substitutions.xml</LogicalName>
     </EmbeddedResource>
@@ -98,4 +103,17 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <!-- Norwegian is "nb" or "nn" on a system, and .NET has "no" as their parent only on Windows, so both get the texts of
+       "no". In a target because the SDK refuses the same file twice among the items of a project. -->
+  <Target Name="AddNorwegianResources" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <EmbeddedResource Include="Resources\Languages\SR.no.resx" XlfInput="false" GenerateSource="false" WithCulture="true" Culture="nb" LogicalName="System.SR.nb.resources" />
+      <EmbeddedResource Include="Resources\Languages\SR.no.resx" XlfInput="false" GenerateSource="false" WithCulture="true" Culture="nn" LogicalName="System.SR.nn.resources" />
+      <EmbeddedResource Include="Resources\Languages\MdiWindowDialog.no.resx" XlfInput="false" GenerateSource="false" WithCulture="true" Culture="nb" LogicalName="System.Windows.Forms.MdiWindowDialog.nb.resources" />
+      <EmbeddedResource Include="Resources\Languages\MdiWindowDialog.no.resx" XlfInput="false" GenerateSource="false" WithCulture="true" Culture="nn" LogicalName="System.Windows.Forms.MdiWindowDialog.nn.resources" />
+      <EmbeddedResource Include="Resources\Languages\PrintPreviewDialog.no.resx" XlfInput="false" GenerateSource="false" WithCulture="true" Culture="nb" LogicalName="System.Windows.Forms.PrintPreviewDialog.nb.resources" />
+      <EmbeddedResource Include="Resources\Languages\PrintPreviewDialog.no.resx" XlfInput="false" GenerateSource="false" WithCulture="true" Culture="nn" LogicalName="System.Windows.Forms.PrintPreviewDialog.nn.resources" />
+    </ItemGroup>
+  </Target>
+
 </Project>

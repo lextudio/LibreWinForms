@@ -1,0 +1,473 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the texts that a user sees. A missing one falls back to the parent language, then to English. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AccessibleActionCheck" xml:space="preserve">
+    <value>Bejelölés</value>
+  </data>
+  <data name="AccessibleActionClick" xml:space="preserve">
+    <value>Kattintás</value>
+  </data>
+  <data name="AccessibleActionCollapse" xml:space="preserve">
+    <value>Összecsukás</value>
+  </data>
+  <data name="AccessibleActionDoubleClick" xml:space="preserve">
+    <value>Dupla kattintás</value>
+  </data>
+  <data name="AccessibleActionExpand" xml:space="preserve">
+    <value>Kibontás</value>
+  </data>
+  <data name="AccessibleActionPress" xml:space="preserve">
+    <value>Megnyomás</value>
+  </data>
+  <data name="AccessibleActionUncheck" xml:space="preserve">
+    <value>Jelölés törlése</value>
+  </data>
+  <data name="ApplyCaption" xml:space="preserve">
+    <value>&amp;Alkalmaz</value>
+  </data>
+  <data name="BindingNavigatorAddNewItemText" xml:space="preserve">
+    <value>Új hozzáadása</value>
+  </data>
+  <data name="BindingNavigatorCountItemFormat" xml:space="preserve">
+    <value>/ {0}</value>
+  </data>
+  <data name="BindingNavigatorCountItemTip" xml:space="preserve">
+    <value>Elemek száma összesen</value>
+  </data>
+  <data name="BindingNavigatorDeleteItemText" xml:space="preserve">
+    <value>Törlés</value>
+  </data>
+  <data name="BindingNavigatorMoveFirstItemText" xml:space="preserve">
+    <value>Ugrás az elsőre</value>
+  </data>
+  <data name="BindingNavigatorMoveLastItemText" xml:space="preserve">
+    <value>Ugrás az utolsóra</value>
+  </data>
+  <data name="BindingNavigatorMoveNextItemText" xml:space="preserve">
+    <value>Ugrás a következőre</value>
+  </data>
+  <data name="BindingNavigatorMovePreviousItemText" xml:space="preserve">
+    <value>Ugrás az előzőre</value>
+  </data>
+  <data name="BindingNavigatorPositionAccessibleName" xml:space="preserve">
+    <value>Pozíció</value>
+  </data>
+  <data name="BindingNavigatorPositionItemTip" xml:space="preserve">
+    <value>Jelenlegi pozíció</value>
+  </data>
+  <data name="BindingNavigatorToolStripName" xml:space="preserve">
+    <value>Kötésnavigátor</value>
+  </data>
+  <data name="CancelCaption" xml:space="preserve">
+    <value>Mégse</value>
+  </data>
+  <data name="CatAccessibility" xml:space="preserve">
+    <value>Kisegítő lehetőségek</value>
+  </data>
+  <data name="CatAction" xml:space="preserve">
+    <value>Művelet</value>
+  </data>
+  <data name="CatAppearance" xml:space="preserve">
+    <value>Megjelenés</value>
+  </data>
+  <data name="CatAsynchronous" xml:space="preserve">
+    <value>Aszinkron</value>
+  </data>
+  <data name="CatBehavior" xml:space="preserve">
+    <value>Viselkedés</value>
+  </data>
+  <data name="CatColors" xml:space="preserve">
+    <value>Színek</value>
+  </data>
+  <data name="CatData" xml:space="preserve">
+    <value>Adatok</value>
+  </data>
+  <data name="CatDisplay" xml:space="preserve">
+    <value>Megjelenítés</value>
+  </data>
+  <data name="CatDragDrop" xml:space="preserve">
+    <value>Húzás</value>
+  </data>
+  <data name="CatFocus" xml:space="preserve">
+    <value>Fókusz</value>
+  </data>
+  <data name="CatFolderBrowsing" xml:space="preserve">
+    <value>Mappa tallózása</value>
+  </data>
+  <data name="CatItems" xml:space="preserve">
+    <value>Elemek</value>
+  </data>
+  <data name="CatKey" xml:space="preserve">
+    <value>Billentyű</value>
+  </data>
+  <data name="CatLayout" xml:space="preserve">
+    <value>Elrendezés</value>
+  </data>
+  <data name="CatMouse" xml:space="preserve">
+    <value>Egér</value>
+  </data>
+  <data name="CatPrivate" xml:space="preserve">
+    <value>Privát</value>
+  </data>
+  <data name="CatPropertyChanged" xml:space="preserve">
+    <value>Megváltozott tulajdonság</value>
+  </data>
+  <data name="CatWindowStyle" xml:space="preserve">
+    <value>Ablakstílus</value>
+  </data>
+  <data name="CloseCaption" xml:space="preserve">
+    <value>Bezárás</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardChecked" xml:space="preserve">
+    <value>Bejelölve</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardFalse" xml:space="preserve">
+    <value>Hamis</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardIndeterminate" xml:space="preserve">
+    <value>Meghatározatlan</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardTrue" xml:space="preserve">
+    <value>Igaz</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardUnchecked" xml:space="preserve">
+    <value>Nincs bejelölve</value>
+  </data>
+  <data name="DataGridView_AccButtonCellDefaultAction" xml:space="preserve">
+    <value>Megnyomás</value>
+  </data>
+  <data name="DataGridView_AccCellDefaultAction" xml:space="preserve">
+    <value>Szerkesztés</value>
+  </data>
+  <data name="DataGridView_AccCheckBoxCellDefaultActionCheck" xml:space="preserve">
+    <value>Nyomja meg a bejelöléshez</value>
+  </data>
+  <data name="DataGridView_AccCheckBoxCellDefaultActionUncheck" xml:space="preserve">
+    <value>Nyomja meg a jelölés törléséhez</value>
+  </data>
+  <data name="DataGridView_AccColumnHeaderCellDefaultAction" xml:space="preserve">
+    <value>Nyomja meg az oszlop rendezéséhez</value>
+  </data>
+  <data name="DataGridView_AccColumnHeaderCellSelectDefaultAction" xml:space="preserve">
+    <value>Nyomja meg az oszlop kijelöléséhez</value>
+  </data>
+  <data name="DataGridView_AccDataGridViewCellName" xml:space="preserve">
+    <value>{0}, {1}. sor</value>
+  </data>
+  <data name="DataGridView_AccEditingControlAccName" xml:space="preserve">
+    <value>Szerkesztővezérlő</value>
+  </data>
+  <data name="DataGridView_AccEditingPanelAccName" xml:space="preserve">
+    <value>Szerkesztőpanel</value>
+  </data>
+  <data name="DataGridView_AccHorizontalScrollBarAccName" xml:space="preserve">
+    <value>Vízszintes</value>
+  </data>
+  <data name="DataGridView_AccLinkCellDefaultAction" xml:space="preserve">
+    <value>Kattintás</value>
+  </data>
+  <data name="DataGridView_AccNullValue" xml:space="preserve">
+    <value>(null)</value>
+  </data>
+  <data name="DataGridView_AccRowCreateNew" xml:space="preserve">
+    <value>(Új létrehozása)</value>
+  </data>
+  <data name="DataGridView_AccRowName" xml:space="preserve">
+    <value>{0}. sor</value>
+  </data>
+  <data name="DataGridView_AccSelectedCellsName" xml:space="preserve">
+    <value>Kijelölt cellák</value>
+  </data>
+  <data name="DataGridView_AccSelectedRowCellsName" xml:space="preserve">
+    <value>Kijelölt sor cellái</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellDefaultAction" xml:space="preserve">
+    <value>Nyomja meg az összes kijelöléséhez</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellName" xml:space="preserve">
+    <value>Bal felső fejléccella</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellNameRTL" xml:space="preserve">
+    <value>Jobb felső fejléccella</value>
+  </data>
+  <data name="DataGridView_AccTopRow" xml:space="preserve">
+    <value>Felső sor</value>
+  </data>
+  <data name="DataGridView_AccVerticalScrollBarAccName" xml:space="preserve">
+    <value>Függőleges</value>
+  </data>
+  <data name="DataGridView_ErrorMessageCaption" xml:space="preserve">
+    <value>A DataGridView alapértelmezett hibaablaka</value>
+  </data>
+  <data name="DataGridView_ErrorMessageText_NoException" xml:space="preserve">
+    <value>Kivétel történt a DataGridView vezérlőben.
+
+Ez az alapértelmezett párbeszédpanel a DataError esemény kezelésével cserélhető le.</value>
+  </data>
+  <data name="DataGridView_ErrorMessageText_WithException" xml:space="preserve">
+    <value>A következő kivétel történt a DataGridView vezérlőben:
+
+{0}
+
+Ez az alapértelmezett párbeszédpanel a DataError esemény kezelésével cserélhető le.</value>
+  </data>
+  <data name="DataGridView_RowHeaderCellAccDefaultAction" xml:space="preserve">
+    <value>Nyomja meg a sor kijelöléséhez</value>
+  </data>
+  <data name="DefaultDataGridViewButtonCellToolTipText" xml:space="preserve">
+    <value>Gomb</value>
+  </data>
+  <data name="DefaultDataGridViewComboBoxCellToolTipText" xml:space="preserve">
+    <value>Kombinált lista</value>
+  </data>
+  <data name="DefaultDataGridViewImageCellToolTipText" xml:space="preserve">
+    <value>Kép</value>
+  </data>
+  <data name="DefaultDataGridViewLinkCellToolTipText" xml:space="preserve">
+    <value>Hivatkozás</value>
+  </data>
+  <data name="DefaultDataGridViewTextBoxCellToolTipText" xml:space="preserve">
+    <value>Szerkesztés</value>
+  </data>
+  <data name="ExDlgCancel" xml:space="preserve">
+    <value>Mégse</value>
+  </data>
+  <data name="ExDlgCaption" xml:space="preserve">
+    <value>Microsoft .NET</value>
+  </data>
+  <data name="ExDlgContinue" xml:space="preserve">
+    <value>&amp;Folytatás</value>
+  </data>
+  <data name="ExDlgContinueErrorText" xml:space="preserve">
+    <value>Nem kezelt kivétel történt az alkalmazás egyik összetevőjében. Ha a Folytatás gombra kattint, az alkalmazás figyelmen kívül hagyja a hibát, és megpróbálja folytatni a működést.
+
+{0}.</value>
+  </data>
+  <data name="ExDlgDetailsText" xml:space="preserve">
+    <value>Hibaszöveg</value>
+  </data>
+  <data name="ExDlgErrorText" xml:space="preserve">
+    <value>Nem kezelt kivétel történt az alkalmazásban. Ha a Folytatás gombra kattint, az alkalmazás figyelmen kívül hagyja a hibát, és megpróbálja folytatni a működést. Ha a Kilépés gombra kattint, az alkalmazás azonnal bezárul.
+
+{0}.</value>
+  </data>
+  <data name="ExDlgHelp" xml:space="preserve">
+    <value>&amp;Súgó</value>
+  </data>
+  <data name="ExDlgMsgExceptionSection" xml:space="preserve">
+    <value>Kivétel szövege</value>
+  </data>
+  <data name="ExDlgMsgFooterNonSwitchable" xml:space="preserve">
+    <value>Az alkalmazás nem támogatja a Windows Forms igény szerinti (JIT)
+hibakeresését. További információért forduljon az alkalmazás
+készítőjéhez.
+</value>
+  </data>
+  <data name="ExDlgMsgHeaderNonSwitchable" xml:space="preserve">
+    <value>Az alkalmazás nem támogatja az igény szerinti (JIT)
+hibakeresést. A részleteket az üzenet végén találja.
+</value>
+  </data>
+  <data name="ExDlgMsgHeaderSwitchable" xml:space="preserve">
+    <value>Az üzenet végén olvashatja, hogyan indíthatja el a párbeszédpanel helyett
+az igény szerinti (JIT) hibakeresést.
+</value>
+  </data>
+  <data name="ExDlgMsgJITDebuggingSection" xml:space="preserve">
+    <value>JIT-hibakeresés</value>
+  </data>
+  <data name="ExDlgMsgLoadedAssembliesEntry" xml:space="preserve">
+    <value>{0}
+    Szerelvény verziója: {1}
+    Hely: {2}
+</value>
+  </data>
+  <data name="ExDlgMsgLoadedAssembliesSection" xml:space="preserve">
+    <value>Betöltött szerelvények</value>
+  </data>
+  <data name="ExDlgOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="ExDlgQuit" xml:space="preserve">
+    <value>&amp;Kilépés</value>
+  </data>
+  <data name="ExDlgSecurityContinueErrorText" xml:space="preserve">
+    <value>Az alkalmazás olyan műveletet próbált végrehajtani, amelyet a biztonsági házirend nem engedélyez. A szükséges engedély megadásához forduljon a rendszergazdához, vagy használja a Microsoft .NET konfigurációs eszközét.
+
+Ha a Folytatás gombra kattint, az alkalmazás figyelmen kívül hagyja a hibát, és megpróbálja folytatni a működést.
+
+{1}.</value>
+  </data>
+  <data name="ExDlgSecurityErrorText" xml:space="preserve">
+    <value>Az alkalmazás olyan műveletet próbált végrehajtani, amelyet a biztonsági házirend nem engedélyez. A szükséges engedély megadásához forduljon a rendszergazdához, vagy használja a Microsoft .NET konfigurációs eszközét.
+
+Ha a Folytatás gombra kattint, az alkalmazás figyelmen kívül hagyja a hibát, és megpróbálja folytatni a működést. Ha a Kilépés gombra kattint, az alkalmazás azonnal bezárul.
+
+{1}.</value>
+  </data>
+  <data name="ExDlgShowDetails" xml:space="preserve">
+    <value>&amp;Részletek</value>
+  </data>
+  <data name="FileDialogCreatePrompt" xml:space="preserve">
+    <value>A(z) {0} fájl nem létezik.
+Létrehozza?</value>
+  </data>
+  <data name="FileDialogFileNotFound" xml:space="preserve">
+    <value>A(z) {0} fájl nem létezik.
+Ellenőrizze, hogy a megfelelő fájlnevet adta-e meg.</value>
+  </data>
+  <data name="FileDialogInvalidFileName" xml:space="preserve">
+    <value>A(z) {0} nem érvényes fájlnév.</value>
+  </data>
+  <data name="FileDialogOverwritePrompt" xml:space="preserve">
+    <value>A(z) {0} fájl már létezik.
+Lecseréli?</value>
+  </data>
+  <data name="HelpCaption" xml:space="preserve">
+    <value>Súgó</value>
+  </data>
+  <data name="MDIChildSystemMenuItemAccessibleName" xml:space="preserve">
+    <value>Rendszer</value>
+  </data>
+  <data name="MDIMenuMoreWindows" xml:space="preserve">
+    <value>&amp;További ablakok...</value>
+  </data>
+  <data name="MonthCalendarBodyAccessibleName" xml:space="preserve">
+    <value>Naptár tartalma</value>
+  </data>
+  <data name="MonthCalendarNextButtonAccessibleName" xml:space="preserve">
+    <value>Következő</value>
+  </data>
+  <data name="MonthCalendarPreviousButtonAccessibleName" xml:space="preserve">
+    <value>Előző</value>
+  </data>
+  <data name="MonthCalendarTodayButtonAccessibleName" xml:space="preserve">
+    <value>Ma: {0}</value>
+  </data>
+  <data name="OKCaption" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="PBRSErrorInvalidPropertyValue" xml:space="preserve">
+    <value>A tulajdonság értéke érvénytelen.</value>
+  </data>
+  <data name="PBRSErrorTitle" xml:space="preserve">
+    <value>Tulajdonságok ablak</value>
+  </data>
+  <data name="PBRSFormatExceptionMessage" xml:space="preserve">
+    <value>A legördülő lista beállítása érvénytelen.</value>
+  </data>
+  <data name="PBRSToolTipAlphabetic" xml:space="preserve">
+    <value>Betűrendes</value>
+  </data>
+  <data name="PBRSToolTipCategorized" xml:space="preserve">
+    <value>Kategóriák szerint</value>
+  </data>
+  <data name="PBRSToolTipEvents" xml:space="preserve">
+    <value>Események</value>
+  </data>
+  <data name="PBRSToolTipProperties" xml:space="preserve">
+    <value>Tulajdonságok</value>
+  </data>
+  <data name="PBRSToolTipPropertyPages" xml:space="preserve">
+    <value>Tulajdonságlapok</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_Cancel" xml:space="preserve">
+    <value>Mégse</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_Canceling" xml:space="preserve">
+    <value>Nyomtatás megszakítása...</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_DialogTitlePreview" xml:space="preserve">
+    <value>Előnézetek készítése</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_DialogTitlePrint" xml:space="preserve">
+    <value>Nyomtatás</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_NowPrinting" xml:space="preserve">
+    <value>{0}. oldal, összesen: {1}</value>
+  </data>
+  <data name="PrintPreviewDialog_PrintPreview" xml:space="preserve">
+    <value>Nyomtatási kép</value>
+  </data>
+  <data name="PropertyGridDefaultAccessibleName" xml:space="preserve">
+    <value>Tulajdonságok ablak</value>
+  </data>
+  <data name="PropertyGridDefaultAccessibleNameTemplate" xml:space="preserve">
+    <value>{0} – Tulajdonságok ablak</value>
+  </data>
+  <data name="PropertyGridDropDownButtonAccessibleName" xml:space="preserve">
+    <value>Tallózás...</value>
+  </data>
+  <data name="PropertyGridDropDownButtonComboBoxAccessibleName" xml:space="preserve">
+    <value>Megnyitás</value>
+  </data>
+  <data name="PropertyGridEntryValuesListDefaultAccessibleName" xml:space="preserve">
+    <value>Választható értékek</value>
+  </data>
+  <data name="PropertyGridHelpPaneAccessibleNameTemplate" xml:space="preserve">
+    <value>{0} leírása</value>
+  </data>
+  <data name="PropertyGridHelpPaneTitle" xml:space="preserve">
+    <value>Leírás</value>
+  </data>
+  <data name="PropertyGridResetValue" xml:space="preserve">
+    <value>A(z) {0} tulajdonság visszaállítása</value>
+  </data>
+  <data name="PropertyGridSetValue" xml:space="preserve">
+    <value>A(z) {0} tulajdonság beállítása</value>
+  </data>
+  <data name="PropertyGridTitle" xml:space="preserve">
+    <value>PropertyGrid</value>
+  </data>
+  <data name="toStringAlt" xml:space="preserve">
+    <value>Alt</value>
+  </data>
+  <data name="toStringBack" xml:space="preserve">
+    <value>Vissza</value>
+  </data>
+  <data name="toStringControl" xml:space="preserve">
+    <value>Ctrl</value>
+  </data>
+  <data name="toStringDefault" xml:space="preserve">
+    <value>(alapértelmezett)</value>
+  </data>
+  <data name="toStringDelete" xml:space="preserve">
+    <value>Del</value>
+  </data>
+  <data name="toStringEnd" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="toStringEnter" xml:space="preserve">
+    <value>Enter</value>
+  </data>
+  <data name="toStringHome" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="toStringInsert" xml:space="preserve">
+    <value>Insert</value>
+  </data>
+  <data name="toStringNone" xml:space="preserve">
+    <value>(nincs)</value>
+  </data>
+  <data name="toStringPageDown" xml:space="preserve">
+    <value>PgDn</value>
+  </data>
+  <data name="toStringPageUp" xml:space="preserve">
+    <value>PgUp</value>
+  </data>
+  <data name="toStringShift" xml:space="preserve">
+    <value>Shift</value>
+  </data>
+</root>

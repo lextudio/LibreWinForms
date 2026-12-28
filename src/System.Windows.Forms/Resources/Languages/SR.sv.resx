@@ -1,0 +1,473 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the texts that a user sees. A missing one falls back to the parent language, then to English. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AccessibleActionCheck" xml:space="preserve">
+    <value>Markera</value>
+  </data>
+  <data name="AccessibleActionClick" xml:space="preserve">
+    <value>Klicka</value>
+  </data>
+  <data name="AccessibleActionCollapse" xml:space="preserve">
+    <value>Dölj</value>
+  </data>
+  <data name="AccessibleActionDoubleClick" xml:space="preserve">
+    <value>Dubbelklicka</value>
+  </data>
+  <data name="AccessibleActionExpand" xml:space="preserve">
+    <value>Expandera</value>
+  </data>
+  <data name="AccessibleActionPress" xml:space="preserve">
+    <value>Tryck</value>
+  </data>
+  <data name="AccessibleActionUncheck" xml:space="preserve">
+    <value>Avmarkera</value>
+  </data>
+  <data name="ApplyCaption" xml:space="preserve">
+    <value>&amp;Verkställ</value>
+  </data>
+  <data name="BindingNavigatorAddNewItemText" xml:space="preserve">
+    <value>Lägg till ny</value>
+  </data>
+  <data name="BindingNavigatorCountItemFormat" xml:space="preserve">
+    <value>av {0}</value>
+  </data>
+  <data name="BindingNavigatorCountItemTip" xml:space="preserve">
+    <value>Totalt antal objekt</value>
+  </data>
+  <data name="BindingNavigatorDeleteItemText" xml:space="preserve">
+    <value>Ta bort</value>
+  </data>
+  <data name="BindingNavigatorMoveFirstItemText" xml:space="preserve">
+    <value>Gå till första</value>
+  </data>
+  <data name="BindingNavigatorMoveLastItemText" xml:space="preserve">
+    <value>Gå till sista</value>
+  </data>
+  <data name="BindingNavigatorMoveNextItemText" xml:space="preserve">
+    <value>Gå till nästa</value>
+  </data>
+  <data name="BindingNavigatorMovePreviousItemText" xml:space="preserve">
+    <value>Gå till föregående</value>
+  </data>
+  <data name="BindingNavigatorPositionAccessibleName" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="BindingNavigatorPositionItemTip" xml:space="preserve">
+    <value>Aktuell position</value>
+  </data>
+  <data name="BindingNavigatorToolStripName" xml:space="preserve">
+    <value>Bindningsnavigator</value>
+  </data>
+  <data name="CancelCaption" xml:space="preserve">
+    <value>Avbryt</value>
+  </data>
+  <data name="CatAccessibility" xml:space="preserve">
+    <value>Tillgänglighet</value>
+  </data>
+  <data name="CatAction" xml:space="preserve">
+    <value>Åtgärd</value>
+  </data>
+  <data name="CatAppearance" xml:space="preserve">
+    <value>Utseende</value>
+  </data>
+  <data name="CatAsynchronous" xml:space="preserve">
+    <value>Asynkron</value>
+  </data>
+  <data name="CatBehavior" xml:space="preserve">
+    <value>Beteende</value>
+  </data>
+  <data name="CatColors" xml:space="preserve">
+    <value>Färger</value>
+  </data>
+  <data name="CatData" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="CatDisplay" xml:space="preserve">
+    <value>Visning</value>
+  </data>
+  <data name="CatDragDrop" xml:space="preserve">
+    <value>Dra och släpp</value>
+  </data>
+  <data name="CatFocus" xml:space="preserve">
+    <value>Fokus</value>
+  </data>
+  <data name="CatFolderBrowsing" xml:space="preserve">
+    <value>Mappbläddring</value>
+  </data>
+  <data name="CatItems" xml:space="preserve">
+    <value>Objekt</value>
+  </data>
+  <data name="CatKey" xml:space="preserve">
+    <value>Tangent</value>
+  </data>
+  <data name="CatLayout" xml:space="preserve">
+    <value>Layout</value>
+  </data>
+  <data name="CatMouse" xml:space="preserve">
+    <value>Mus</value>
+  </data>
+  <data name="CatPrivate" xml:space="preserve">
+    <value>Privat</value>
+  </data>
+  <data name="CatPropertyChanged" xml:space="preserve">
+    <value>Egenskap ändrad</value>
+  </data>
+  <data name="CatWindowStyle" xml:space="preserve">
+    <value>Fönsterformat</value>
+  </data>
+  <data name="CloseCaption" xml:space="preserve">
+    <value>Stäng</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardChecked" xml:space="preserve">
+    <value>Markerad</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardFalse" xml:space="preserve">
+    <value>Falskt</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardIndeterminate" xml:space="preserve">
+    <value>Obestämd</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardTrue" xml:space="preserve">
+    <value>Sant</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardUnchecked" xml:space="preserve">
+    <value>Avmarkerad</value>
+  </data>
+  <data name="DataGridView_AccButtonCellDefaultAction" xml:space="preserve">
+    <value>Tryck</value>
+  </data>
+  <data name="DataGridView_AccCellDefaultAction" xml:space="preserve">
+    <value>Redigera</value>
+  </data>
+  <data name="DataGridView_AccCheckBoxCellDefaultActionCheck" xml:space="preserve">
+    <value>Tryck för att markera</value>
+  </data>
+  <data name="DataGridView_AccCheckBoxCellDefaultActionUncheck" xml:space="preserve">
+    <value>Tryck för att avmarkera</value>
+  </data>
+  <data name="DataGridView_AccColumnHeaderCellDefaultAction" xml:space="preserve">
+    <value>Tryck för att sortera kolumnen</value>
+  </data>
+  <data name="DataGridView_AccColumnHeaderCellSelectDefaultAction" xml:space="preserve">
+    <value>Tryck för att markera kolumnen</value>
+  </data>
+  <data name="DataGridView_AccDataGridViewCellName" xml:space="preserve">
+    <value>{0} rad {1}</value>
+  </data>
+  <data name="DataGridView_AccEditingControlAccName" xml:space="preserve">
+    <value>Redigeringskontroll</value>
+  </data>
+  <data name="DataGridView_AccEditingPanelAccName" xml:space="preserve">
+    <value>Redigeringspanel</value>
+  </data>
+  <data name="DataGridView_AccHorizontalScrollBarAccName" xml:space="preserve">
+    <value>Horisontell</value>
+  </data>
+  <data name="DataGridView_AccLinkCellDefaultAction" xml:space="preserve">
+    <value>Klicka</value>
+  </data>
+  <data name="DataGridView_AccNullValue" xml:space="preserve">
+    <value>(null)</value>
+  </data>
+  <data name="DataGridView_AccRowCreateNew" xml:space="preserve">
+    <value>(Skapa ny)</value>
+  </data>
+  <data name="DataGridView_AccRowName" xml:space="preserve">
+    <value>Rad {0}</value>
+  </data>
+  <data name="DataGridView_AccSelectedCellsName" xml:space="preserve">
+    <value>Markerade celler</value>
+  </data>
+  <data name="DataGridView_AccSelectedRowCellsName" xml:space="preserve">
+    <value>Celler i markerad rad</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellDefaultAction" xml:space="preserve">
+    <value>Tryck för att markera allt</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellName" xml:space="preserve">
+    <value>Rubrikcell längst upp till vänster</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellNameRTL" xml:space="preserve">
+    <value>Rubrikcell längst upp till höger</value>
+  </data>
+  <data name="DataGridView_AccTopRow" xml:space="preserve">
+    <value>Översta raden</value>
+  </data>
+  <data name="DataGridView_AccVerticalScrollBarAccName" xml:space="preserve">
+    <value>Vertikal</value>
+  </data>
+  <data name="DataGridView_ErrorMessageCaption" xml:space="preserve">
+    <value>Standarddialogruta för fel i DataGridView</value>
+  </data>
+  <data name="DataGridView_ErrorMessageText_NoException" xml:space="preserve">
+    <value>Ett undantag inträffade i DataGridView.
+
+Hantera händelsen DataError om du vill ersätta den här standarddialogrutan.</value>
+  </data>
+  <data name="DataGridView_ErrorMessageText_WithException" xml:space="preserve">
+    <value>Följande undantag inträffade i DataGridView:
+
+{0}
+
+Hantera händelsen DataError om du vill ersätta den här standarddialogrutan.</value>
+  </data>
+  <data name="DataGridView_RowHeaderCellAccDefaultAction" xml:space="preserve">
+    <value>Tryck för att markera raden</value>
+  </data>
+  <data name="DefaultDataGridViewButtonCellToolTipText" xml:space="preserve">
+    <value>Knapp</value>
+  </data>
+  <data name="DefaultDataGridViewComboBoxCellToolTipText" xml:space="preserve">
+    <value>Kombinationsruta</value>
+  </data>
+  <data name="DefaultDataGridViewImageCellToolTipText" xml:space="preserve">
+    <value>Bild</value>
+  </data>
+  <data name="DefaultDataGridViewLinkCellToolTipText" xml:space="preserve">
+    <value>Länk</value>
+  </data>
+  <data name="DefaultDataGridViewTextBoxCellToolTipText" xml:space="preserve">
+    <value>Redigera</value>
+  </data>
+  <data name="ExDlgCancel" xml:space="preserve">
+    <value>Avbryt</value>
+  </data>
+  <data name="ExDlgCaption" xml:space="preserve">
+    <value>Microsoft .NET</value>
+  </data>
+  <data name="ExDlgContinue" xml:space="preserve">
+    <value>&amp;Fortsätt</value>
+  </data>
+  <data name="ExDlgContinueErrorText" xml:space="preserve">
+    <value>Ett ohanterat undantag inträffade i en komponent i programmet. Om du klickar på Fortsätt ignoreras felet och programmet försöker fortsätta.
+
+{0}.</value>
+  </data>
+  <data name="ExDlgDetailsText" xml:space="preserve">
+    <value>Feltext</value>
+  </data>
+  <data name="ExDlgErrorText" xml:space="preserve">
+    <value>Ett ohanterat undantag inträffade i programmet. Om du klickar på Fortsätt ignoreras felet och programmet försöker fortsätta. Om du klickar på Avsluta stängs programmet omedelbart.
+
+{0}.</value>
+  </data>
+  <data name="ExDlgHelp" xml:space="preserve">
+    <value>&amp;Hjälp</value>
+  </data>
+  <data name="ExDlgMsgExceptionSection" xml:space="preserve">
+    <value>Undantagstext</value>
+  </data>
+  <data name="ExDlgMsgFooterNonSwitchable" xml:space="preserve">
+    <value>Programmet stöder inte JIT-felsökning (just-in-time) för
+Windows Forms. Kontakta programmets författare om du vill ha
+mer information.
+</value>
+  </data>
+  <data name="ExDlgMsgHeaderNonSwitchable" xml:space="preserve">
+    <value>Programmet stöder inte JIT-felsökning (just-in-time).
+Mer information finns i slutet av det här meddelandet.
+</value>
+  </data>
+  <data name="ExDlgMsgHeaderSwitchable" xml:space="preserve">
+    <value>I slutet av det här meddelandet finns information om hur du startar
+JIT-felsökning (just-in-time) i stället för den här dialogrutan.
+</value>
+  </data>
+  <data name="ExDlgMsgJITDebuggingSection" xml:space="preserve">
+    <value>JIT-felsökning</value>
+  </data>
+  <data name="ExDlgMsgLoadedAssembliesEntry" xml:space="preserve">
+    <value>{0}
+    Sammansättningsversion: {1}
+    Plats: {2}
+</value>
+  </data>
+  <data name="ExDlgMsgLoadedAssembliesSection" xml:space="preserve">
+    <value>Inlästa sammansättningar</value>
+  </data>
+  <data name="ExDlgOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="ExDlgQuit" xml:space="preserve">
+    <value>&amp;Avsluta</value>
+  </data>
+  <data name="ExDlgSecurityContinueErrorText" xml:space="preserve">
+    <value>Programmet försökte utföra en åtgärd som inte tillåts av säkerhetsprincipen. Kontakta systemadministratören eller använd konfigurationsverktyget för Microsoft .NET om du vill ge programmet den behörighet som krävs.
+
+Om du klickar på Fortsätt ignoreras felet och programmet försöker fortsätta.
+
+{1}.</value>
+  </data>
+  <data name="ExDlgSecurityErrorText" xml:space="preserve">
+    <value>Programmet försökte utföra en åtgärd som inte tillåts av säkerhetsprincipen. Kontakta systemadministratören eller använd konfigurationsverktyget för Microsoft .NET om du vill ge programmet den behörighet som krävs.
+
+Om du klickar på Fortsätt ignoreras felet och programmet försöker fortsätta. Om du klickar på Avsluta stängs programmet omedelbart.
+
+{1}.</value>
+  </data>
+  <data name="ExDlgShowDetails" xml:space="preserve">
+    <value>&amp;Information</value>
+  </data>
+  <data name="FileDialogCreatePrompt" xml:space="preserve">
+    <value>Filen {0} finns inte.
+Vill du skapa den?</value>
+  </data>
+  <data name="FileDialogFileNotFound" xml:space="preserve">
+    <value>Filen {0} finns inte.
+Kontrollera att rätt filnamn har angetts.</value>
+  </data>
+  <data name="FileDialogInvalidFileName" xml:space="preserve">
+    <value>Filen {0} är inte ett giltigt filnamn.</value>
+  </data>
+  <data name="FileDialogOverwritePrompt" xml:space="preserve">
+    <value>Filen {0} finns redan.
+Vill du ersätta den?</value>
+  </data>
+  <data name="HelpCaption" xml:space="preserve">
+    <value>Hjälp</value>
+  </data>
+  <data name="MDIChildSystemMenuItemAccessibleName" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="MDIMenuMoreWindows" xml:space="preserve">
+    <value>&amp;Fler fönster...</value>
+  </data>
+  <data name="MonthCalendarBodyAccessibleName" xml:space="preserve">
+    <value>Kalenderns innehåll</value>
+  </data>
+  <data name="MonthCalendarNextButtonAccessibleName" xml:space="preserve">
+    <value>Nästa</value>
+  </data>
+  <data name="MonthCalendarPreviousButtonAccessibleName" xml:space="preserve">
+    <value>Föregående</value>
+  </data>
+  <data name="MonthCalendarTodayButtonAccessibleName" xml:space="preserve">
+    <value>I dag: {0}</value>
+  </data>
+  <data name="OKCaption" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="PBRSErrorInvalidPropertyValue" xml:space="preserve">
+    <value>Egenskapsvärdet är inte giltigt.</value>
+  </data>
+  <data name="PBRSErrorTitle" xml:space="preserve">
+    <value>Egenskapsfönster</value>
+  </data>
+  <data name="PBRSFormatExceptionMessage" xml:space="preserve">
+    <value>Alternativet i listrutan är inte giltigt.</value>
+  </data>
+  <data name="PBRSToolTipAlphabetic" xml:space="preserve">
+    <value>Alfabetisk</value>
+  </data>
+  <data name="PBRSToolTipCategorized" xml:space="preserve">
+    <value>Efter kategori</value>
+  </data>
+  <data name="PBRSToolTipEvents" xml:space="preserve">
+    <value>Händelser</value>
+  </data>
+  <data name="PBRSToolTipProperties" xml:space="preserve">
+    <value>Egenskaper</value>
+  </data>
+  <data name="PBRSToolTipPropertyPages" xml:space="preserve">
+    <value>Egenskapssidor</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_Cancel" xml:space="preserve">
+    <value>Avbryt</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_Canceling" xml:space="preserve">
+    <value>Avbryter utskrift...</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_DialogTitlePreview" xml:space="preserve">
+    <value>Skapar förhandsgranskning</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_DialogTitlePrint" xml:space="preserve">
+    <value>Skriver ut</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_NowPrinting" xml:space="preserve">
+    <value>Sida {0} av {1}</value>
+  </data>
+  <data name="PrintPreviewDialog_PrintPreview" xml:space="preserve">
+    <value>Förhandsgranska</value>
+  </data>
+  <data name="PropertyGridDefaultAccessibleName" xml:space="preserve">
+    <value>Egenskapsfönster</value>
+  </data>
+  <data name="PropertyGridDefaultAccessibleNameTemplate" xml:space="preserve">
+    <value>Egenskapsfönster för {0}</value>
+  </data>
+  <data name="PropertyGridDropDownButtonAccessibleName" xml:space="preserve">
+    <value>Bläddra...</value>
+  </data>
+  <data name="PropertyGridDropDownButtonComboBoxAccessibleName" xml:space="preserve">
+    <value>Öppna</value>
+  </data>
+  <data name="PropertyGridEntryValuesListDefaultAccessibleName" xml:space="preserve">
+    <value>Tillgängliga värden</value>
+  </data>
+  <data name="PropertyGridHelpPaneAccessibleNameTemplate" xml:space="preserve">
+    <value>Beskrivning av {0}</value>
+  </data>
+  <data name="PropertyGridHelpPaneTitle" xml:space="preserve">
+    <value>Beskrivning</value>
+  </data>
+  <data name="PropertyGridResetValue" xml:space="preserve">
+    <value>Återställ egenskapen {0}</value>
+  </data>
+  <data name="PropertyGridSetValue" xml:space="preserve">
+    <value>Ange egenskapen {0}</value>
+  </data>
+  <data name="PropertyGridTitle" xml:space="preserve">
+    <value>PropertyGrid</value>
+  </data>
+  <data name="toStringAlt" xml:space="preserve">
+    <value>Alt</value>
+  </data>
+  <data name="toStringBack" xml:space="preserve">
+    <value>Bakåt</value>
+  </data>
+  <data name="toStringControl" xml:space="preserve">
+    <value>Ctrl</value>
+  </data>
+  <data name="toStringDefault" xml:space="preserve">
+    <value>(standard)</value>
+  </data>
+  <data name="toStringDelete" xml:space="preserve">
+    <value>Del</value>
+  </data>
+  <data name="toStringEnd" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="toStringEnter" xml:space="preserve">
+    <value>Retur</value>
+  </data>
+  <data name="toStringHome" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="toStringInsert" xml:space="preserve">
+    <value>Insert</value>
+  </data>
+  <data name="toStringNone" xml:space="preserve">
+    <value>(ingen)</value>
+  </data>
+  <data name="toStringPageDown" xml:space="preserve">
+    <value>PgDn</value>
+  </data>
+  <data name="toStringPageUp" xml:space="preserve">
+    <value>PgUp</value>
+  </data>
+  <data name="toStringShift" xml:space="preserve">
+    <value>Skift</value>
+  </data>
+</root>

@@ -1,0 +1,473 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the texts that a user sees. A missing one falls back to the parent language, then to English. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AccessibleActionCheck" xml:space="preserve">
+    <value>Marcar</value>
+  </data>
+  <data name="AccessibleActionClick" xml:space="preserve">
+    <value>Clicar</value>
+  </data>
+  <data name="AccessibleActionCollapse" xml:space="preserve">
+    <value>Fechar</value>
+  </data>
+  <data name="AccessibleActionDoubleClick" xml:space="preserve">
+    <value>Fazer duplo clique</value>
+  </data>
+  <data name="AccessibleActionExpand" xml:space="preserve">
+    <value>Expandir</value>
+  </data>
+  <data name="AccessibleActionPress" xml:space="preserve">
+    <value>Premir</value>
+  </data>
+  <data name="AccessibleActionUncheck" xml:space="preserve">
+    <value>Desmarcar</value>
+  </data>
+  <data name="ApplyCaption" xml:space="preserve">
+    <value>&amp;Aplicar</value>
+  </data>
+  <data name="BindingNavigatorAddNewItemText" xml:space="preserve">
+    <value>Adicionar novo</value>
+  </data>
+  <data name="BindingNavigatorCountItemFormat" xml:space="preserve">
+    <value>de {0}</value>
+  </data>
+  <data name="BindingNavigatorCountItemTip" xml:space="preserve">
+    <value>Número total de itens</value>
+  </data>
+  <data name="BindingNavigatorDeleteItemText" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="BindingNavigatorMoveFirstItemText" xml:space="preserve">
+    <value>Mover para o primeiro</value>
+  </data>
+  <data name="BindingNavigatorMoveLastItemText" xml:space="preserve">
+    <value>Mover para o último</value>
+  </data>
+  <data name="BindingNavigatorMoveNextItemText" xml:space="preserve">
+    <value>Mover para o seguinte</value>
+  </data>
+  <data name="BindingNavigatorMovePreviousItemText" xml:space="preserve">
+    <value>Mover para o anterior</value>
+  </data>
+  <data name="BindingNavigatorPositionAccessibleName" xml:space="preserve">
+    <value>Posição</value>
+  </data>
+  <data name="BindingNavigatorPositionItemTip" xml:space="preserve">
+    <value>Posição atual</value>
+  </data>
+  <data name="BindingNavigatorToolStripName" xml:space="preserve">
+    <value>Navegador de enlace</value>
+  </data>
+  <data name="CancelCaption" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="CatAccessibility" xml:space="preserve">
+    <value>Acessibilidade</value>
+  </data>
+  <data name="CatAction" xml:space="preserve">
+    <value>Ação</value>
+  </data>
+  <data name="CatAppearance" xml:space="preserve">
+    <value>Aspeto</value>
+  </data>
+  <data name="CatAsynchronous" xml:space="preserve">
+    <value>Assíncrono</value>
+  </data>
+  <data name="CatBehavior" xml:space="preserve">
+    <value>Comportamento</value>
+  </data>
+  <data name="CatColors" xml:space="preserve">
+    <value>Cores</value>
+  </data>
+  <data name="CatData" xml:space="preserve">
+    <value>Dados</value>
+  </data>
+  <data name="CatDisplay" xml:space="preserve">
+    <value>Apresentação</value>
+  </data>
+  <data name="CatDragDrop" xml:space="preserve">
+    <value>Arrastar e largar</value>
+  </data>
+  <data name="CatFocus" xml:space="preserve">
+    <value>Foco</value>
+  </data>
+  <data name="CatFolderBrowsing" xml:space="preserve">
+    <value>Procura de pastas</value>
+  </data>
+  <data name="CatItems" xml:space="preserve">
+    <value>Itens</value>
+  </data>
+  <data name="CatKey" xml:space="preserve">
+    <value>Tecla</value>
+  </data>
+  <data name="CatLayout" xml:space="preserve">
+    <value>Esquema</value>
+  </data>
+  <data name="CatMouse" xml:space="preserve">
+    <value>Rato</value>
+  </data>
+  <data name="CatPrivate" xml:space="preserve">
+    <value>Privado</value>
+  </data>
+  <data name="CatPropertyChanged" xml:space="preserve">
+    <value>Propriedade alterada</value>
+  </data>
+  <data name="CatWindowStyle" xml:space="preserve">
+    <value>Estilo da janela</value>
+  </data>
+  <data name="CloseCaption" xml:space="preserve">
+    <value>Fechar</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardChecked" xml:space="preserve">
+    <value>Selecionado</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardFalse" xml:space="preserve">
+    <value>Falso</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardIndeterminate" xml:space="preserve">
+    <value>Indeterminado</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardTrue" xml:space="preserve">
+    <value>Verdadeiro</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardUnchecked" xml:space="preserve">
+    <value>Desmarcado</value>
+  </data>
+  <data name="DataGridView_AccButtonCellDefaultAction" xml:space="preserve">
+    <value>Premir</value>
+  </data>
+  <data name="DataGridView_AccCellDefaultAction" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="DataGridView_AccCheckBoxCellDefaultActionCheck" xml:space="preserve">
+    <value>Prima para marcar</value>
+  </data>
+  <data name="DataGridView_AccCheckBoxCellDefaultActionUncheck" xml:space="preserve">
+    <value>Prima para desmarcar</value>
+  </data>
+  <data name="DataGridView_AccColumnHeaderCellDefaultAction" xml:space="preserve">
+    <value>Prima para ordenar a coluna</value>
+  </data>
+  <data name="DataGridView_AccColumnHeaderCellSelectDefaultAction" xml:space="preserve">
+    <value>Prima para selecionar a coluna</value>
+  </data>
+  <data name="DataGridView_AccDataGridViewCellName" xml:space="preserve">
+    <value>{0} linha {1}</value>
+  </data>
+  <data name="DataGridView_AccEditingControlAccName" xml:space="preserve">
+    <value>Controlo de edição</value>
+  </data>
+  <data name="DataGridView_AccEditingPanelAccName" xml:space="preserve">
+    <value>Painel de edição</value>
+  </data>
+  <data name="DataGridView_AccHorizontalScrollBarAccName" xml:space="preserve">
+    <value>Horizontal</value>
+  </data>
+  <data name="DataGridView_AccLinkCellDefaultAction" xml:space="preserve">
+    <value>Clicar</value>
+  </data>
+  <data name="DataGridView_AccNullValue" xml:space="preserve">
+    <value>(nulo)</value>
+  </data>
+  <data name="DataGridView_AccRowCreateNew" xml:space="preserve">
+    <value>(Criar novo)</value>
+  </data>
+  <data name="DataGridView_AccRowName" xml:space="preserve">
+    <value>Linha {0}</value>
+  </data>
+  <data name="DataGridView_AccSelectedCellsName" xml:space="preserve">
+    <value>Células selecionadas</value>
+  </data>
+  <data name="DataGridView_AccSelectedRowCellsName" xml:space="preserve">
+    <value>Células da linha selecionada</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellDefaultAction" xml:space="preserve">
+    <value>Prima para selecionar tudo</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellName" xml:space="preserve">
+    <value>Célula de cabeçalho superior esquerda</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellNameRTL" xml:space="preserve">
+    <value>Célula de cabeçalho superior direita</value>
+  </data>
+  <data name="DataGridView_AccTopRow" xml:space="preserve">
+    <value>Linha superior</value>
+  </data>
+  <data name="DataGridView_AccVerticalScrollBarAccName" xml:space="preserve">
+    <value>Vertical</value>
+  </data>
+  <data name="DataGridView_ErrorMessageCaption" xml:space="preserve">
+    <value>Caixa de diálogo de erro predefinida do DataGridView</value>
+  </data>
+  <data name="DataGridView_ErrorMessageText_NoException" xml:space="preserve">
+    <value>Ocorreu uma exceção no DataGridView.
+
+Para substituir esta caixa de diálogo predefinida, processe o evento DataError.</value>
+  </data>
+  <data name="DataGridView_ErrorMessageText_WithException" xml:space="preserve">
+    <value>Ocorreu a seguinte exceção no DataGridView:
+
+{0}
+
+Para substituir esta caixa de diálogo predefinida, processe o evento DataError.</value>
+  </data>
+  <data name="DataGridView_RowHeaderCellAccDefaultAction" xml:space="preserve">
+    <value>Prima para selecionar a linha</value>
+  </data>
+  <data name="DefaultDataGridViewButtonCellToolTipText" xml:space="preserve">
+    <value>Botão</value>
+  </data>
+  <data name="DefaultDataGridViewComboBoxCellToolTipText" xml:space="preserve">
+    <value>Caixa de combinação</value>
+  </data>
+  <data name="DefaultDataGridViewImageCellToolTipText" xml:space="preserve">
+    <value>Imagem</value>
+  </data>
+  <data name="DefaultDataGridViewLinkCellToolTipText" xml:space="preserve">
+    <value>Ligação</value>
+  </data>
+  <data name="DefaultDataGridViewTextBoxCellToolTipText" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="ExDlgCancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="ExDlgCaption" xml:space="preserve">
+    <value>Microsoft .NET</value>
+  </data>
+  <data name="ExDlgContinue" xml:space="preserve">
+    <value>&amp;Continuar</value>
+  </data>
+  <data name="ExDlgContinueErrorText" xml:space="preserve">
+    <value>Ocorreu uma exceção não processada num componente da aplicação. Se clicar em Continuar, a aplicação ignorará este erro e tentará continuar.
+
+{0}.</value>
+  </data>
+  <data name="ExDlgDetailsText" xml:space="preserve">
+    <value>Texto do erro</value>
+  </data>
+  <data name="ExDlgErrorText" xml:space="preserve">
+    <value>Ocorreu uma exceção não processada na aplicação. Se clicar em Continuar, a aplicação ignorará este erro e tentará continuar. Se clicar em Sair, a aplicação será fechada imediatamente.
+
+{0}.</value>
+  </data>
+  <data name="ExDlgHelp" xml:space="preserve">
+    <value>A&amp;juda</value>
+  </data>
+  <data name="ExDlgMsgExceptionSection" xml:space="preserve">
+    <value>Texto da exceção</value>
+  </data>
+  <data name="ExDlgMsgFooterNonSwitchable" xml:space="preserve">
+    <value>A aplicação não suporta a depuração just-in-time (JIT) do
+Windows Forms. Contacte o autor da aplicação para obter mais
+informações.
+</value>
+  </data>
+  <data name="ExDlgMsgHeaderNonSwitchable" xml:space="preserve">
+    <value>A aplicação não suporta a depuração just-in-time (JIT).
+Consulte o fim desta mensagem para obter detalhes.
+</value>
+  </data>
+  <data name="ExDlgMsgHeaderSwitchable" xml:space="preserve">
+    <value>Consulte o fim desta mensagem para obter detalhes sobre como iniciar a
+depuração just-in-time (JIT) em vez desta caixa de diálogo.
+</value>
+  </data>
+  <data name="ExDlgMsgJITDebuggingSection" xml:space="preserve">
+    <value>Depuração JIT</value>
+  </data>
+  <data name="ExDlgMsgLoadedAssembliesEntry" xml:space="preserve">
+    <value>{0}
+    Versão da assemblagem: {1}
+    Localização: {2}
+</value>
+  </data>
+  <data name="ExDlgMsgLoadedAssembliesSection" xml:space="preserve">
+    <value>Assemblagens carregadas</value>
+  </data>
+  <data name="ExDlgOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="ExDlgQuit" xml:space="preserve">
+    <value>&amp;Sair</value>
+  </data>
+  <data name="ExDlgSecurityContinueErrorText" xml:space="preserve">
+    <value>A aplicação tentou efetuar uma operação não permitida pela política de segurança. Para conceder a esta aplicação a permissão necessária, contacte o administrador do sistema ou utilize a ferramenta de configuração do Microsoft .NET.
+
+Se clicar em Continuar, a aplicação ignorará este erro e tentará continuar.
+
+{1}.</value>
+  </data>
+  <data name="ExDlgSecurityErrorText" xml:space="preserve">
+    <value>A aplicação tentou efetuar uma operação não permitida pela política de segurança. Para conceder a esta aplicação a permissão necessária, contacte o administrador do sistema ou utilize a ferramenta de configuração do Microsoft .NET.
+
+Se clicar em Continuar, a aplicação ignorará este erro e tentará continuar. Se clicar em Sair, a aplicação será fechada imediatamente.
+
+{1}.</value>
+  </data>
+  <data name="ExDlgShowDetails" xml:space="preserve">
+    <value>&amp;Detalhes</value>
+  </data>
+  <data name="FileDialogCreatePrompt" xml:space="preserve">
+    <value>O ficheiro {0} não existe.
+Pretende criá-lo?</value>
+  </data>
+  <data name="FileDialogFileNotFound" xml:space="preserve">
+    <value>O ficheiro {0} não existe.
+Verifique se indicou o nome correto do ficheiro.</value>
+  </data>
+  <data name="FileDialogInvalidFileName" xml:space="preserve">
+    <value>O ficheiro {0} não é um nome de ficheiro válido.</value>
+  </data>
+  <data name="FileDialogOverwritePrompt" xml:space="preserve">
+    <value>O ficheiro {0} já existe.
+Pretende substituí-lo?</value>
+  </data>
+  <data name="HelpCaption" xml:space="preserve">
+    <value>Ajuda</value>
+  </data>
+  <data name="MDIChildSystemMenuItemAccessibleName" xml:space="preserve">
+    <value>Sistema</value>
+  </data>
+  <data name="MDIMenuMoreWindows" xml:space="preserve">
+    <value>&amp;Mais janelas...</value>
+  </data>
+  <data name="MonthCalendarBodyAccessibleName" xml:space="preserve">
+    <value>Corpo do calendário</value>
+  </data>
+  <data name="MonthCalendarNextButtonAccessibleName" xml:space="preserve">
+    <value>Seguinte</value>
+  </data>
+  <data name="MonthCalendarPreviousButtonAccessibleName" xml:space="preserve">
+    <value>Anterior</value>
+  </data>
+  <data name="MonthCalendarTodayButtonAccessibleName" xml:space="preserve">
+    <value>Hoje: {0}</value>
+  </data>
+  <data name="OKCaption" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="PBRSErrorInvalidPropertyValue" xml:space="preserve">
+    <value>O valor da propriedade não é válido.</value>
+  </data>
+  <data name="PBRSErrorTitle" xml:space="preserve">
+    <value>Janela Propriedades</value>
+  </data>
+  <data name="PBRSFormatExceptionMessage" xml:space="preserve">
+    <value>A opção da lista pendente não é válida.</value>
+  </data>
+  <data name="PBRSToolTipAlphabetic" xml:space="preserve">
+    <value>Alfabética</value>
+  </data>
+  <data name="PBRSToolTipCategorized" xml:space="preserve">
+    <value>Por categorias</value>
+  </data>
+  <data name="PBRSToolTipEvents" xml:space="preserve">
+    <value>Eventos</value>
+  </data>
+  <data name="PBRSToolTipProperties" xml:space="preserve">
+    <value>Propriedades</value>
+  </data>
+  <data name="PBRSToolTipPropertyPages" xml:space="preserve">
+    <value>Páginas de propriedades</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_Canceling" xml:space="preserve">
+    <value>A cancelar a impressão...</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_DialogTitlePreview" xml:space="preserve">
+    <value>A gerar pré-visualizações</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_DialogTitlePrint" xml:space="preserve">
+    <value>A imprimir</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_NowPrinting" xml:space="preserve">
+    <value>Página {0} de {1}</value>
+  </data>
+  <data name="PrintPreviewDialog_PrintPreview" xml:space="preserve">
+    <value>Pré-visualizar impressão</value>
+  </data>
+  <data name="PropertyGridDefaultAccessibleName" xml:space="preserve">
+    <value>Janela Propriedades</value>
+  </data>
+  <data name="PropertyGridDefaultAccessibleNameTemplate" xml:space="preserve">
+    <value>Janela Propriedades de {0}</value>
+  </data>
+  <data name="PropertyGridDropDownButtonAccessibleName" xml:space="preserve">
+    <value>Procurar...</value>
+  </data>
+  <data name="PropertyGridDropDownButtonComboBoxAccessibleName" xml:space="preserve">
+    <value>Abrir</value>
+  </data>
+  <data name="PropertyGridEntryValuesListDefaultAccessibleName" xml:space="preserve">
+    <value>Valores disponíveis</value>
+  </data>
+  <data name="PropertyGridHelpPaneAccessibleNameTemplate" xml:space="preserve">
+    <value>Descrição de {0}</value>
+  </data>
+  <data name="PropertyGridHelpPaneTitle" xml:space="preserve">
+    <value>Descrição</value>
+  </data>
+  <data name="PropertyGridResetValue" xml:space="preserve">
+    <value>Repor propriedade '{0}'</value>
+  </data>
+  <data name="PropertyGridSetValue" xml:space="preserve">
+    <value>Definir propriedade '{0}'</value>
+  </data>
+  <data name="PropertyGridTitle" xml:space="preserve">
+    <value>PropertyGrid</value>
+  </data>
+  <data name="toStringAlt" xml:space="preserve">
+    <value>Alt</value>
+  </data>
+  <data name="toStringBack" xml:space="preserve">
+    <value>Anterior</value>
+  </data>
+  <data name="toStringControl" xml:space="preserve">
+    <value>Ctrl</value>
+  </data>
+  <data name="toStringDefault" xml:space="preserve">
+    <value>(predefinição)</value>
+  </data>
+  <data name="toStringDelete" xml:space="preserve">
+    <value>Del</value>
+  </data>
+  <data name="toStringEnd" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="toStringEnter" xml:space="preserve">
+    <value>Enter</value>
+  </data>
+  <data name="toStringHome" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="toStringInsert" xml:space="preserve">
+    <value>Insert</value>
+  </data>
+  <data name="toStringNone" xml:space="preserve">
+    <value>(nenhum)</value>
+  </data>
+  <data name="toStringPageDown" xml:space="preserve">
+    <value>PgDn</value>
+  </data>
+  <data name="toStringPageUp" xml:space="preserve">
+    <value>PgUp</value>
+  </data>
+  <data name="toStringShift" xml:space="preserve">
+    <value>Shift</value>
+  </data>
+</root>

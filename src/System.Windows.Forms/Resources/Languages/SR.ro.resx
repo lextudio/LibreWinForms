@@ -1,0 +1,473 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the texts that a user sees. A missing one falls back to the parent language, then to English. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AccessibleActionCheck" xml:space="preserve">
+    <value>Bifare</value>
+  </data>
+  <data name="AccessibleActionClick" xml:space="preserve">
+    <value>Clic</value>
+  </data>
+  <data name="AccessibleActionCollapse" xml:space="preserve">
+    <value>Restrângere</value>
+  </data>
+  <data name="AccessibleActionDoubleClick" xml:space="preserve">
+    <value>Dublu clic</value>
+  </data>
+  <data name="AccessibleActionExpand" xml:space="preserve">
+    <value>Extindere</value>
+  </data>
+  <data name="AccessibleActionPress" xml:space="preserve">
+    <value>Apăsare</value>
+  </data>
+  <data name="AccessibleActionUncheck" xml:space="preserve">
+    <value>Debifare</value>
+  </data>
+  <data name="ApplyCaption" xml:space="preserve">
+    <value>&amp;Aplicare</value>
+  </data>
+  <data name="BindingNavigatorAddNewItemText" xml:space="preserve">
+    <value>Adăugare element nou</value>
+  </data>
+  <data name="BindingNavigatorCountItemFormat" xml:space="preserve">
+    <value>din {0}</value>
+  </data>
+  <data name="BindingNavigatorCountItemTip" xml:space="preserve">
+    <value>Numărul total de elemente</value>
+  </data>
+  <data name="BindingNavigatorDeleteItemText" xml:space="preserve">
+    <value>Ștergere</value>
+  </data>
+  <data name="BindingNavigatorMoveFirstItemText" xml:space="preserve">
+    <value>Mutare la primul</value>
+  </data>
+  <data name="BindingNavigatorMoveLastItemText" xml:space="preserve">
+    <value>Mutare la ultimul</value>
+  </data>
+  <data name="BindingNavigatorMoveNextItemText" xml:space="preserve">
+    <value>Mutare la următorul</value>
+  </data>
+  <data name="BindingNavigatorMovePreviousItemText" xml:space="preserve">
+    <value>Mutare la anteriorul</value>
+  </data>
+  <data name="BindingNavigatorPositionAccessibleName" xml:space="preserve">
+    <value>Poziție</value>
+  </data>
+  <data name="BindingNavigatorPositionItemTip" xml:space="preserve">
+    <value>Poziția curentă</value>
+  </data>
+  <data name="BindingNavigatorToolStripName" xml:space="preserve">
+    <value>Navigator de legare</value>
+  </data>
+  <data name="CancelCaption" xml:space="preserve">
+    <value>Anulare</value>
+  </data>
+  <data name="CatAccessibility" xml:space="preserve">
+    <value>Accesibilitate</value>
+  </data>
+  <data name="CatAction" xml:space="preserve">
+    <value>Acțiune</value>
+  </data>
+  <data name="CatAppearance" xml:space="preserve">
+    <value>Aspect</value>
+  </data>
+  <data name="CatAsynchronous" xml:space="preserve">
+    <value>Asincron</value>
+  </data>
+  <data name="CatBehavior" xml:space="preserve">
+    <value>Comportament</value>
+  </data>
+  <data name="CatColors" xml:space="preserve">
+    <value>Culori</value>
+  </data>
+  <data name="CatData" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="CatDisplay" xml:space="preserve">
+    <value>Afișare</value>
+  </data>
+  <data name="CatDragDrop" xml:space="preserve">
+    <value>Glisare și fixare</value>
+  </data>
+  <data name="CatFocus" xml:space="preserve">
+    <value>Focalizare</value>
+  </data>
+  <data name="CatFolderBrowsing" xml:space="preserve">
+    <value>Răsfoire foldere</value>
+  </data>
+  <data name="CatItems" xml:space="preserve">
+    <value>Elemente</value>
+  </data>
+  <data name="CatKey" xml:space="preserve">
+    <value>Tastă</value>
+  </data>
+  <data name="CatLayout" xml:space="preserve">
+    <value>Așezare</value>
+  </data>
+  <data name="CatMouse" xml:space="preserve">
+    <value>Mouse</value>
+  </data>
+  <data name="CatPrivate" xml:space="preserve">
+    <value>Privat</value>
+  </data>
+  <data name="CatPropertyChanged" xml:space="preserve">
+    <value>Proprietate modificată</value>
+  </data>
+  <data name="CatWindowStyle" xml:space="preserve">
+    <value>Stil fereastră</value>
+  </data>
+  <data name="CloseCaption" xml:space="preserve">
+    <value>Închidere</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardChecked" xml:space="preserve">
+    <value>Bifat</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardFalse" xml:space="preserve">
+    <value>Fals</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardIndeterminate" xml:space="preserve">
+    <value>Nedeterminat</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardTrue" xml:space="preserve">
+    <value>Adevărat</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardUnchecked" xml:space="preserve">
+    <value>Debifat</value>
+  </data>
+  <data name="DataGridView_AccButtonCellDefaultAction" xml:space="preserve">
+    <value>Apăsare</value>
+  </data>
+  <data name="DataGridView_AccCellDefaultAction" xml:space="preserve">
+    <value>Editare</value>
+  </data>
+  <data name="DataGridView_AccCheckBoxCellDefaultActionCheck" xml:space="preserve">
+    <value>Apăsați pentru a bifa</value>
+  </data>
+  <data name="DataGridView_AccCheckBoxCellDefaultActionUncheck" xml:space="preserve">
+    <value>Apăsați pentru a debifa</value>
+  </data>
+  <data name="DataGridView_AccColumnHeaderCellDefaultAction" xml:space="preserve">
+    <value>Apăsați pentru a sorta coloana</value>
+  </data>
+  <data name="DataGridView_AccColumnHeaderCellSelectDefaultAction" xml:space="preserve">
+    <value>Apăsați pentru a selecta coloana</value>
+  </data>
+  <data name="DataGridView_AccDataGridViewCellName" xml:space="preserve">
+    <value>{0} rândul {1}</value>
+  </data>
+  <data name="DataGridView_AccEditingControlAccName" xml:space="preserve">
+    <value>Control de editare</value>
+  </data>
+  <data name="DataGridView_AccEditingPanelAccName" xml:space="preserve">
+    <value>Panou de editare</value>
+  </data>
+  <data name="DataGridView_AccHorizontalScrollBarAccName" xml:space="preserve">
+    <value>Orizontal</value>
+  </data>
+  <data name="DataGridView_AccLinkCellDefaultAction" xml:space="preserve">
+    <value>Clic</value>
+  </data>
+  <data name="DataGridView_AccNullValue" xml:space="preserve">
+    <value>(null)</value>
+  </data>
+  <data name="DataGridView_AccRowCreateNew" xml:space="preserve">
+    <value>(Creare element nou)</value>
+  </data>
+  <data name="DataGridView_AccRowName" xml:space="preserve">
+    <value>Rândul {0}</value>
+  </data>
+  <data name="DataGridView_AccSelectedCellsName" xml:space="preserve">
+    <value>Celule selectate</value>
+  </data>
+  <data name="DataGridView_AccSelectedRowCellsName" xml:space="preserve">
+    <value>Celulele rândului selectat</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellDefaultAction" xml:space="preserve">
+    <value>Apăsați pentru a selecta tot</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellName" xml:space="preserve">
+    <value>Celula de antet din stânga sus</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellNameRTL" xml:space="preserve">
+    <value>Celula de antet din dreapta sus</value>
+  </data>
+  <data name="DataGridView_AccTopRow" xml:space="preserve">
+    <value>Rândul de sus</value>
+  </data>
+  <data name="DataGridView_AccVerticalScrollBarAccName" xml:space="preserve">
+    <value>Vertical</value>
+  </data>
+  <data name="DataGridView_ErrorMessageCaption" xml:space="preserve">
+    <value>Caseta de dialog implicită de eroare DataGridView</value>
+  </data>
+  <data name="DataGridView_ErrorMessageText_NoException" xml:space="preserve">
+    <value>A apărut o excepție în DataGridView.
+
+Pentru a înlocui această casetă de dialog implicită, tratați evenimentul DataError.</value>
+  </data>
+  <data name="DataGridView_ErrorMessageText_WithException" xml:space="preserve">
+    <value>A apărut următoarea excepție în DataGridView:
+
+{0}
+
+Pentru a înlocui această casetă de dialog implicită, tratați evenimentul DataError.</value>
+  </data>
+  <data name="DataGridView_RowHeaderCellAccDefaultAction" xml:space="preserve">
+    <value>Apăsați pentru a selecta rândul</value>
+  </data>
+  <data name="DefaultDataGridViewButtonCellToolTipText" xml:space="preserve">
+    <value>Buton</value>
+  </data>
+  <data name="DefaultDataGridViewComboBoxCellToolTipText" xml:space="preserve">
+    <value>Casetă combo</value>
+  </data>
+  <data name="DefaultDataGridViewImageCellToolTipText" xml:space="preserve">
+    <value>Imagine</value>
+  </data>
+  <data name="DefaultDataGridViewLinkCellToolTipText" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="DefaultDataGridViewTextBoxCellToolTipText" xml:space="preserve">
+    <value>Editare</value>
+  </data>
+  <data name="ExDlgCancel" xml:space="preserve">
+    <value>Anulare</value>
+  </data>
+  <data name="ExDlgCaption" xml:space="preserve">
+    <value>Microsoft .NET</value>
+  </data>
+  <data name="ExDlgContinue" xml:space="preserve">
+    <value>&amp;Continuare</value>
+  </data>
+  <data name="ExDlgContinueErrorText" xml:space="preserve">
+    <value>A apărut o excepție netratată într-o componentă a aplicației. Dacă faceți clic pe Continuare, aplicația va ignora această eroare și va încerca să continue.
+
+{0}.</value>
+  </data>
+  <data name="ExDlgDetailsText" xml:space="preserve">
+    <value>Text eroare</value>
+  </data>
+  <data name="ExDlgErrorText" xml:space="preserve">
+    <value>A apărut o excepție netratată în aplicație. Dacă faceți clic pe Continuare, aplicația va ignora această eroare și va încerca să continue. Dacă faceți clic pe Ieșire, aplicația se va închide imediat.
+
+{0}.</value>
+  </data>
+  <data name="ExDlgHelp" xml:space="preserve">
+    <value>&amp;Ajutor</value>
+  </data>
+  <data name="ExDlgMsgExceptionSection" xml:space="preserve">
+    <value>Text excepție</value>
+  </data>
+  <data name="ExDlgMsgFooterNonSwitchable" xml:space="preserve">
+    <value>Aplicația nu acceptă depanarea just-in-time (JIT) pentru
+Windows Forms. Contactați autorul aplicației pentru mai multe
+informații.
+</value>
+  </data>
+  <data name="ExDlgMsgHeaderNonSwitchable" xml:space="preserve">
+    <value>Aplicația nu acceptă depanarea just-in-time (JIT).
+Consultați sfârșitul acestui mesaj pentru detalii.
+</value>
+  </data>
+  <data name="ExDlgMsgHeaderSwitchable" xml:space="preserve">
+    <value>Consultați sfârșitul acestui mesaj pentru detalii despre pornirea
+depanării just-in-time (JIT) în locul acestei casete de dialog.
+</value>
+  </data>
+  <data name="ExDlgMsgJITDebuggingSection" xml:space="preserve">
+    <value>Depanare JIT</value>
+  </data>
+  <data name="ExDlgMsgLoadedAssembliesEntry" xml:space="preserve">
+    <value>{0}
+    Versiune ansamblu: {1}
+    Locație: {2}
+</value>
+  </data>
+  <data name="ExDlgMsgLoadedAssembliesSection" xml:space="preserve">
+    <value>Ansambluri încărcate</value>
+  </data>
+  <data name="ExDlgOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="ExDlgQuit" xml:space="preserve">
+    <value>&amp;Ieșire</value>
+  </data>
+  <data name="ExDlgSecurityContinueErrorText" xml:space="preserve">
+    <value>Aplicația a încercat să efectueze o operație care nu este permisă de politica de securitate. Pentru a acorda aplicației permisiunea necesară, contactați administratorul de sistem sau utilizați instrumentul de configurare Microsoft .NET.
+
+Dacă faceți clic pe Continuare, aplicația va ignora această eroare și va încerca să continue.
+
+{1}.</value>
+  </data>
+  <data name="ExDlgSecurityErrorText" xml:space="preserve">
+    <value>Aplicația a încercat să efectueze o operație care nu este permisă de politica de securitate. Pentru a acorda aplicației permisiunea necesară, contactați administratorul de sistem sau utilizați instrumentul de configurare Microsoft .NET.
+
+Dacă faceți clic pe Continuare, aplicația va ignora această eroare și va încerca să continue. Dacă faceți clic pe Ieșire, aplicația se va închide imediat.
+
+{1}.</value>
+  </data>
+  <data name="ExDlgShowDetails" xml:space="preserve">
+    <value>&amp;Detalii</value>
+  </data>
+  <data name="FileDialogCreatePrompt" xml:space="preserve">
+    <value>Fișierul {0} nu există.
+Doriți să îl creați?</value>
+  </data>
+  <data name="FileDialogFileNotFound" xml:space="preserve">
+    <value>Fișierul {0} nu există.
+Verificați dacă ați introdus numele corect al fișierului.</value>
+  </data>
+  <data name="FileDialogInvalidFileName" xml:space="preserve">
+    <value>{0} nu este un nume de fișier valid.</value>
+  </data>
+  <data name="FileDialogOverwritePrompt" xml:space="preserve">
+    <value>Fișierul {0} există deja.
+Doriți să îl înlocuiți?</value>
+  </data>
+  <data name="HelpCaption" xml:space="preserve">
+    <value>Ajutor</value>
+  </data>
+  <data name="MDIChildSystemMenuItemAccessibleName" xml:space="preserve">
+    <value>Sistem</value>
+  </data>
+  <data name="MDIMenuMoreWindows" xml:space="preserve">
+    <value>&amp;Mai multe ferestre...</value>
+  </data>
+  <data name="MonthCalendarBodyAccessibleName" xml:space="preserve">
+    <value>Conținutul calendarului</value>
+  </data>
+  <data name="MonthCalendarNextButtonAccessibleName" xml:space="preserve">
+    <value>Următorul</value>
+  </data>
+  <data name="MonthCalendarPreviousButtonAccessibleName" xml:space="preserve">
+    <value>Anteriorul</value>
+  </data>
+  <data name="MonthCalendarTodayButtonAccessibleName" xml:space="preserve">
+    <value>Astăzi: {0}</value>
+  </data>
+  <data name="OKCaption" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="PBRSErrorInvalidPropertyValue" xml:space="preserve">
+    <value>Valoarea proprietății nu este validă.</value>
+  </data>
+  <data name="PBRSErrorTitle" xml:space="preserve">
+    <value>Fereastra Proprietăți</value>
+  </data>
+  <data name="PBRSFormatExceptionMessage" xml:space="preserve">
+    <value>Opțiunea din lista verticală nu este validă.</value>
+  </data>
+  <data name="PBRSToolTipAlphabetic" xml:space="preserve">
+    <value>Alfabetic</value>
+  </data>
+  <data name="PBRSToolTipCategorized" xml:space="preserve">
+    <value>După categorie</value>
+  </data>
+  <data name="PBRSToolTipEvents" xml:space="preserve">
+    <value>Evenimente</value>
+  </data>
+  <data name="PBRSToolTipProperties" xml:space="preserve">
+    <value>Proprietăți</value>
+  </data>
+  <data name="PBRSToolTipPropertyPages" xml:space="preserve">
+    <value>Pagini de proprietăți</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_Cancel" xml:space="preserve">
+    <value>Anulare</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_Canceling" xml:space="preserve">
+    <value>Se anulează imprimarea...</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_DialogTitlePreview" xml:space="preserve">
+    <value>Se generează examinările</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_DialogTitlePrint" xml:space="preserve">
+    <value>Se imprimă</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_NowPrinting" xml:space="preserve">
+    <value>Pagina {0} din {1}</value>
+  </data>
+  <data name="PrintPreviewDialog_PrintPreview" xml:space="preserve">
+    <value>Examinare înaintea imprimării</value>
+  </data>
+  <data name="PropertyGridDefaultAccessibleName" xml:space="preserve">
+    <value>Fereastra Proprietăți</value>
+  </data>
+  <data name="PropertyGridDefaultAccessibleNameTemplate" xml:space="preserve">
+    <value>Fereastra Proprietăți pentru {0}</value>
+  </data>
+  <data name="PropertyGridDropDownButtonAccessibleName" xml:space="preserve">
+    <value>Răsfoire...</value>
+  </data>
+  <data name="PropertyGridDropDownButtonComboBoxAccessibleName" xml:space="preserve">
+    <value>Deschidere</value>
+  </data>
+  <data name="PropertyGridEntryValuesListDefaultAccessibleName" xml:space="preserve">
+    <value>Valori disponibile</value>
+  </data>
+  <data name="PropertyGridHelpPaneAccessibleNameTemplate" xml:space="preserve">
+    <value>Descriere pentru {0}</value>
+  </data>
+  <data name="PropertyGridHelpPaneTitle" xml:space="preserve">
+    <value>Descriere</value>
+  </data>
+  <data name="PropertyGridResetValue" xml:space="preserve">
+    <value>Resetare proprietate {0}</value>
+  </data>
+  <data name="PropertyGridSetValue" xml:space="preserve">
+    <value>Setare proprietate {0}</value>
+  </data>
+  <data name="PropertyGridTitle" xml:space="preserve">
+    <value>PropertyGrid</value>
+  </data>
+  <data name="toStringAlt" xml:space="preserve">
+    <value>Alt</value>
+  </data>
+  <data name="toStringBack" xml:space="preserve">
+    <value>Înapoi</value>
+  </data>
+  <data name="toStringControl" xml:space="preserve">
+    <value>Ctrl</value>
+  </data>
+  <data name="toStringDefault" xml:space="preserve">
+    <value>(implicit)</value>
+  </data>
+  <data name="toStringDelete" xml:space="preserve">
+    <value>Del</value>
+  </data>
+  <data name="toStringEnd" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="toStringEnter" xml:space="preserve">
+    <value>Enter</value>
+  </data>
+  <data name="toStringHome" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="toStringInsert" xml:space="preserve">
+    <value>Insert</value>
+  </data>
+  <data name="toStringNone" xml:space="preserve">
+    <value>(niciuna)</value>
+  </data>
+  <data name="toStringPageDown" xml:space="preserve">
+    <value>PgDn</value>
+  </data>
+  <data name="toStringPageUp" xml:space="preserve">
+    <value>PgUp</value>
+  </data>
+  <data name="toStringShift" xml:space="preserve">
+    <value>Shift</value>
+  </data>
+</root>

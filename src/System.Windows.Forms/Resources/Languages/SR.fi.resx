@@ -1,0 +1,473 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the texts that a user sees. A missing one falls back to the parent language, then to English. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AccessibleActionCheck" xml:space="preserve">
+    <value>Valitse</value>
+  </data>
+  <data name="AccessibleActionClick" xml:space="preserve">
+    <value>Napsauta</value>
+  </data>
+  <data name="AccessibleActionCollapse" xml:space="preserve">
+    <value>Kutista</value>
+  </data>
+  <data name="AccessibleActionDoubleClick" xml:space="preserve">
+    <value>Kaksoisnapsauta</value>
+  </data>
+  <data name="AccessibleActionExpand" xml:space="preserve">
+    <value>Laajenna</value>
+  </data>
+  <data name="AccessibleActionPress" xml:space="preserve">
+    <value>Paina</value>
+  </data>
+  <data name="AccessibleActionUncheck" xml:space="preserve">
+    <value>Poista valinta</value>
+  </data>
+  <data name="ApplyCaption" xml:space="preserve">
+    <value>&amp;Käytä</value>
+  </data>
+  <data name="BindingNavigatorAddNewItemText" xml:space="preserve">
+    <value>Lisää uusi</value>
+  </data>
+  <data name="BindingNavigatorCountItemFormat" xml:space="preserve">
+    <value>/ {0}</value>
+  </data>
+  <data name="BindingNavigatorCountItemTip" xml:space="preserve">
+    <value>Kohteiden kokonaismäärä</value>
+  </data>
+  <data name="BindingNavigatorDeleteItemText" xml:space="preserve">
+    <value>Poista</value>
+  </data>
+  <data name="BindingNavigatorMoveFirstItemText" xml:space="preserve">
+    <value>Siirry ensimmäiseen</value>
+  </data>
+  <data name="BindingNavigatorMoveLastItemText" xml:space="preserve">
+    <value>Siirry viimeiseen</value>
+  </data>
+  <data name="BindingNavigatorMoveNextItemText" xml:space="preserve">
+    <value>Siirry seuraavaan</value>
+  </data>
+  <data name="BindingNavigatorMovePreviousItemText" xml:space="preserve">
+    <value>Siirry edelliseen</value>
+  </data>
+  <data name="BindingNavigatorPositionAccessibleName" xml:space="preserve">
+    <value>Sijainti</value>
+  </data>
+  <data name="BindingNavigatorPositionItemTip" xml:space="preserve">
+    <value>Nykyinen sijainti</value>
+  </data>
+  <data name="BindingNavigatorToolStripName" xml:space="preserve">
+    <value>Sidonnan siirtymistoiminto</value>
+  </data>
+  <data name="CancelCaption" xml:space="preserve">
+    <value>Peruuta</value>
+  </data>
+  <data name="CatAccessibility" xml:space="preserve">
+    <value>Helppokäyttöisyys</value>
+  </data>
+  <data name="CatAction" xml:space="preserve">
+    <value>Toiminto</value>
+  </data>
+  <data name="CatAppearance" xml:space="preserve">
+    <value>Ulkoasu</value>
+  </data>
+  <data name="CatAsynchronous" xml:space="preserve">
+    <value>Asynkroninen</value>
+  </data>
+  <data name="CatBehavior" xml:space="preserve">
+    <value>Toiminta</value>
+  </data>
+  <data name="CatColors" xml:space="preserve">
+    <value>Värit</value>
+  </data>
+  <data name="CatData" xml:space="preserve">
+    <value>Tiedot</value>
+  </data>
+  <data name="CatDisplay" xml:space="preserve">
+    <value>Näyttö</value>
+  </data>
+  <data name="CatDragDrop" xml:space="preserve">
+    <value>Vedä ja pudota</value>
+  </data>
+  <data name="CatFocus" xml:space="preserve">
+    <value>Kohdistus</value>
+  </data>
+  <data name="CatFolderBrowsing" xml:space="preserve">
+    <value>Kansioiden selaus</value>
+  </data>
+  <data name="CatItems" xml:space="preserve">
+    <value>Kohteet</value>
+  </data>
+  <data name="CatKey" xml:space="preserve">
+    <value>Näppäin</value>
+  </data>
+  <data name="CatLayout" xml:space="preserve">
+    <value>Asettelu</value>
+  </data>
+  <data name="CatMouse" xml:space="preserve">
+    <value>Hiiri</value>
+  </data>
+  <data name="CatPrivate" xml:space="preserve">
+    <value>Yksityinen</value>
+  </data>
+  <data name="CatPropertyChanged" xml:space="preserve">
+    <value>Ominaisuus muuttunut</value>
+  </data>
+  <data name="CatWindowStyle" xml:space="preserve">
+    <value>Ikkunan tyyli</value>
+  </data>
+  <data name="CloseCaption" xml:space="preserve">
+    <value>Sulje</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardChecked" xml:space="preserve">
+    <value>Valittu</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardFalse" xml:space="preserve">
+    <value>Epätosi</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardIndeterminate" xml:space="preserve">
+    <value>Määrittämätön</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardTrue" xml:space="preserve">
+    <value>Tosi</value>
+  </data>
+  <data name="DataGridViewCheckBoxCell_ClipboardUnchecked" xml:space="preserve">
+    <value>Ei valittu</value>
+  </data>
+  <data name="DataGridView_AccButtonCellDefaultAction" xml:space="preserve">
+    <value>Paina</value>
+  </data>
+  <data name="DataGridView_AccCellDefaultAction" xml:space="preserve">
+    <value>Muokkaa</value>
+  </data>
+  <data name="DataGridView_AccCheckBoxCellDefaultActionCheck" xml:space="preserve">
+    <value>Valitse painamalla</value>
+  </data>
+  <data name="DataGridView_AccCheckBoxCellDefaultActionUncheck" xml:space="preserve">
+    <value>Poista valinta painamalla</value>
+  </data>
+  <data name="DataGridView_AccColumnHeaderCellDefaultAction" xml:space="preserve">
+    <value>Lajittele sarake painamalla</value>
+  </data>
+  <data name="DataGridView_AccColumnHeaderCellSelectDefaultAction" xml:space="preserve">
+    <value>Valitse sarake painamalla</value>
+  </data>
+  <data name="DataGridView_AccDataGridViewCellName" xml:space="preserve">
+    <value>{0}, rivi {1}</value>
+  </data>
+  <data name="DataGridView_AccEditingControlAccName" xml:space="preserve">
+    <value>Muokkausohjausobjekti</value>
+  </data>
+  <data name="DataGridView_AccEditingPanelAccName" xml:space="preserve">
+    <value>Muokkauspaneeli</value>
+  </data>
+  <data name="DataGridView_AccHorizontalScrollBarAccName" xml:space="preserve">
+    <value>Vaakasuuntainen</value>
+  </data>
+  <data name="DataGridView_AccLinkCellDefaultAction" xml:space="preserve">
+    <value>Napsauta</value>
+  </data>
+  <data name="DataGridView_AccNullValue" xml:space="preserve">
+    <value>(null)</value>
+  </data>
+  <data name="DataGridView_AccRowCreateNew" xml:space="preserve">
+    <value>(Luo uusi)</value>
+  </data>
+  <data name="DataGridView_AccRowName" xml:space="preserve">
+    <value>Rivi {0}</value>
+  </data>
+  <data name="DataGridView_AccSelectedCellsName" xml:space="preserve">
+    <value>Valitut solut</value>
+  </data>
+  <data name="DataGridView_AccSelectedRowCellsName" xml:space="preserve">
+    <value>Valitun rivin solut</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellDefaultAction" xml:space="preserve">
+    <value>Valitse kaikki painamalla</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellName" xml:space="preserve">
+    <value>Vasen yläotsikkosolu</value>
+  </data>
+  <data name="DataGridView_AccTopLeftColumnHeaderCellNameRTL" xml:space="preserve">
+    <value>Oikea yläotsikkosolu</value>
+  </data>
+  <data name="DataGridView_AccTopRow" xml:space="preserve">
+    <value>Ylin rivi</value>
+  </data>
+  <data name="DataGridView_AccVerticalScrollBarAccName" xml:space="preserve">
+    <value>Pystysuuntainen</value>
+  </data>
+  <data name="DataGridView_ErrorMessageCaption" xml:space="preserve">
+    <value>DataGridView-ohjausobjektin oletusvirheikkuna</value>
+  </data>
+  <data name="DataGridView_ErrorMessageText_NoException" xml:space="preserve">
+    <value>DataGridView-ohjausobjektissa tapahtui poikkeus.
+
+Voit korvata tämän oletusvalintaikkunan käsittelemällä DataError-tapahtuman.</value>
+  </data>
+  <data name="DataGridView_ErrorMessageText_WithException" xml:space="preserve">
+    <value>DataGridView-ohjausobjektissa tapahtui seuraava poikkeus:
+
+{0}
+
+Voit korvata tämän oletusvalintaikkunan käsittelemällä DataError-tapahtuman.</value>
+  </data>
+  <data name="DataGridView_RowHeaderCellAccDefaultAction" xml:space="preserve">
+    <value>Valitse rivi painamalla</value>
+  </data>
+  <data name="DefaultDataGridViewButtonCellToolTipText" xml:space="preserve">
+    <value>Painike</value>
+  </data>
+  <data name="DefaultDataGridViewComboBoxCellToolTipText" xml:space="preserve">
+    <value>Yhdistelmäruutu</value>
+  </data>
+  <data name="DefaultDataGridViewImageCellToolTipText" xml:space="preserve">
+    <value>Kuva</value>
+  </data>
+  <data name="DefaultDataGridViewLinkCellToolTipText" xml:space="preserve">
+    <value>Linkki</value>
+  </data>
+  <data name="DefaultDataGridViewTextBoxCellToolTipText" xml:space="preserve">
+    <value>Muokkaa</value>
+  </data>
+  <data name="ExDlgCancel" xml:space="preserve">
+    <value>Peruuta</value>
+  </data>
+  <data name="ExDlgCaption" xml:space="preserve">
+    <value>Microsoft .NET</value>
+  </data>
+  <data name="ExDlgContinue" xml:space="preserve">
+    <value>&amp;Jatka</value>
+  </data>
+  <data name="ExDlgContinueErrorText" xml:space="preserve">
+    <value>Sovelluksen osassa tapahtui käsittelemätön poikkeus. Jos valitset Jatka, sovellus ohittaa virheen ja yrittää jatkaa.
+
+{0}.</value>
+  </data>
+  <data name="ExDlgDetailsText" xml:space="preserve">
+    <value>Virheteksti</value>
+  </data>
+  <data name="ExDlgErrorText" xml:space="preserve">
+    <value>Sovelluksessa tapahtui käsittelemätön poikkeus. Jos valitset Jatka, sovellus ohittaa virheen ja yrittää jatkaa. Jos valitset Lopeta, sovellus suljetaan heti.
+
+{0}.</value>
+  </data>
+  <data name="ExDlgHelp" xml:space="preserve">
+    <value>&amp;Ohje</value>
+  </data>
+  <data name="ExDlgMsgExceptionSection" xml:space="preserve">
+    <value>Poikkeuksen teksti</value>
+  </data>
+  <data name="ExDlgMsgFooterNonSwitchable" xml:space="preserve">
+    <value>Sovellus ei tue Windows Formsin JIT-virheenkorjausta
+(just-in-time). Pyydä lisätietoja sovelluksen
+tekijältä.
+</value>
+  </data>
+  <data name="ExDlgMsgHeaderNonSwitchable" xml:space="preserve">
+    <value>Sovellus ei tue JIT-virheenkorjausta (just-in-time).
+Lisätietoja on tämän viestin lopussa.
+</value>
+  </data>
+  <data name="ExDlgMsgHeaderSwitchable" xml:space="preserve">
+    <value>Tämän viestin lopussa kerrotaan, miten voit käynnistää
+JIT-virheenkorjauksen (just-in-time) tämän valintaikkunan sijaan.
+</value>
+  </data>
+  <data name="ExDlgMsgJITDebuggingSection" xml:space="preserve">
+    <value>JIT-virheenkorjaus</value>
+  </data>
+  <data name="ExDlgMsgLoadedAssembliesEntry" xml:space="preserve">
+    <value>{0}
+    Kokoonpanon versio: {1}
+    Sijainti: {2}
+</value>
+  </data>
+  <data name="ExDlgMsgLoadedAssembliesSection" xml:space="preserve">
+    <value>Ladatut kokoonpanot</value>
+  </data>
+  <data name="ExDlgOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="ExDlgQuit" xml:space="preserve">
+    <value>&amp;Lopeta</value>
+  </data>
+  <data name="ExDlgSecurityContinueErrorText" xml:space="preserve">
+    <value>Sovellus yritti suorittaa toiminnon, jota suojauskäytäntö ei salli. Jos haluat myöntää sovellukselle tarvittavan oikeuden, ota yhteyttä järjestelmänvalvojaan tai käytä Microsoft .NETin määritystyökalua.
+
+Jos valitset Jatka, sovellus ohittaa virheen ja yrittää jatkaa.
+
+{1}.</value>
+  </data>
+  <data name="ExDlgSecurityErrorText" xml:space="preserve">
+    <value>Sovellus yritti suorittaa toiminnon, jota suojauskäytäntö ei salli. Jos haluat myöntää sovellukselle tarvittavan oikeuden, ota yhteyttä järjestelmänvalvojaan tai käytä Microsoft .NETin määritystyökalua.
+
+Jos valitset Jatka, sovellus ohittaa virheen ja yrittää jatkaa. Jos valitset Lopeta, sovellus suljetaan heti.
+
+{1}.</value>
+  </data>
+  <data name="ExDlgShowDetails" xml:space="preserve">
+    <value>&amp;Tiedot</value>
+  </data>
+  <data name="FileDialogCreatePrompt" xml:space="preserve">
+    <value>Tiedostoa {0} ei ole olemassa.
+Haluatko luoda sen?</value>
+  </data>
+  <data name="FileDialogFileNotFound" xml:space="preserve">
+    <value>Tiedostoa {0} ei ole olemassa.
+Tarkista, että tiedostonimi on oikein.</value>
+  </data>
+  <data name="FileDialogInvalidFileName" xml:space="preserve">
+    <value>{0} ei ole kelvollinen tiedostonimi.</value>
+  </data>
+  <data name="FileDialogOverwritePrompt" xml:space="preserve">
+    <value>Tiedosto {0} on jo olemassa.
+Haluatko korvata sen?</value>
+  </data>
+  <data name="HelpCaption" xml:space="preserve">
+    <value>Ohje</value>
+  </data>
+  <data name="MDIChildSystemMenuItemAccessibleName" xml:space="preserve">
+    <value>Järjestelmä</value>
+  </data>
+  <data name="MDIMenuMoreWindows" xml:space="preserve">
+    <value>&amp;Lisää ikkunoita...</value>
+  </data>
+  <data name="MonthCalendarBodyAccessibleName" xml:space="preserve">
+    <value>Kalenterin sisältö</value>
+  </data>
+  <data name="MonthCalendarNextButtonAccessibleName" xml:space="preserve">
+    <value>Seuraava</value>
+  </data>
+  <data name="MonthCalendarPreviousButtonAccessibleName" xml:space="preserve">
+    <value>Edellinen</value>
+  </data>
+  <data name="MonthCalendarTodayButtonAccessibleName" xml:space="preserve">
+    <value>Tänään: {0}</value>
+  </data>
+  <data name="OKCaption" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="PBRSErrorInvalidPropertyValue" xml:space="preserve">
+    <value>Ominaisuuden arvo ei kelpaa.</value>
+  </data>
+  <data name="PBRSErrorTitle" xml:space="preserve">
+    <value>Ominaisuudet-ikkuna</value>
+  </data>
+  <data name="PBRSFormatExceptionMessage" xml:space="preserve">
+    <value>Avattavan luettelon vaihtoehto ei kelpaa.</value>
+  </data>
+  <data name="PBRSToolTipAlphabetic" xml:space="preserve">
+    <value>Aakkosjärjestys</value>
+  </data>
+  <data name="PBRSToolTipCategorized" xml:space="preserve">
+    <value>Luokittain</value>
+  </data>
+  <data name="PBRSToolTipEvents" xml:space="preserve">
+    <value>Tapahtumat</value>
+  </data>
+  <data name="PBRSToolTipProperties" xml:space="preserve">
+    <value>Ominaisuudet</value>
+  </data>
+  <data name="PBRSToolTipPropertyPages" xml:space="preserve">
+    <value>Ominaisuussivut</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_Cancel" xml:space="preserve">
+    <value>Peruuta</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_Canceling" xml:space="preserve">
+    <value>Peruutetaan tulostusta...</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_DialogTitlePreview" xml:space="preserve">
+    <value>Luodaan esikatseluja</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_DialogTitlePrint" xml:space="preserve">
+    <value>Tulostetaan</value>
+  </data>
+  <data name="PrintControllerWithStatusDialog_NowPrinting" xml:space="preserve">
+    <value>Sivu {0}/{1}</value>
+  </data>
+  <data name="PrintPreviewDialog_PrintPreview" xml:space="preserve">
+    <value>Tulostuksen esikatselu</value>
+  </data>
+  <data name="PropertyGridDefaultAccessibleName" xml:space="preserve">
+    <value>Ominaisuudet-ikkuna</value>
+  </data>
+  <data name="PropertyGridDefaultAccessibleNameTemplate" xml:space="preserve">
+    <value>Ominaisuudet-ikkuna: {0}</value>
+  </data>
+  <data name="PropertyGridDropDownButtonAccessibleName" xml:space="preserve">
+    <value>Selaa...</value>
+  </data>
+  <data name="PropertyGridDropDownButtonComboBoxAccessibleName" xml:space="preserve">
+    <value>Avaa</value>
+  </data>
+  <data name="PropertyGridEntryValuesListDefaultAccessibleName" xml:space="preserve">
+    <value>Käytettävissä olevat arvot</value>
+  </data>
+  <data name="PropertyGridHelpPaneAccessibleNameTemplate" xml:space="preserve">
+    <value>Kuvaus: {0}</value>
+  </data>
+  <data name="PropertyGridHelpPaneTitle" xml:space="preserve">
+    <value>Kuvaus</value>
+  </data>
+  <data name="PropertyGridResetValue" xml:space="preserve">
+    <value>Palauta ominaisuus {0}</value>
+  </data>
+  <data name="PropertyGridSetValue" xml:space="preserve">
+    <value>Aseta ominaisuus {0}</value>
+  </data>
+  <data name="PropertyGridTitle" xml:space="preserve">
+    <value>PropertyGrid</value>
+  </data>
+  <data name="toStringAlt" xml:space="preserve">
+    <value>Alt</value>
+  </data>
+  <data name="toStringBack" xml:space="preserve">
+    <value>Takaisin</value>
+  </data>
+  <data name="toStringControl" xml:space="preserve">
+    <value>Ctrl</value>
+  </data>
+  <data name="toStringDefault" xml:space="preserve">
+    <value>(oletus)</value>
+  </data>
+  <data name="toStringDelete" xml:space="preserve">
+    <value>Del</value>
+  </data>
+  <data name="toStringEnd" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="toStringEnter" xml:space="preserve">
+    <value>Enter</value>
+  </data>
+  <data name="toStringHome" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="toStringInsert" xml:space="preserve">
+    <value>Insert</value>
+  </data>
+  <data name="toStringNone" xml:space="preserve">
+    <value>(ei mitään)</value>
+  </data>
+  <data name="toStringPageDown" xml:space="preserve">
+    <value>PgDn</value>
+  </data>
+  <data name="toStringPageUp" xml:space="preserve">
+    <value>PgUp</value>
+  </data>
+  <data name="toStringShift" xml:space="preserve">
+    <value>Vaihto</value>
+  </data>
+</root>
