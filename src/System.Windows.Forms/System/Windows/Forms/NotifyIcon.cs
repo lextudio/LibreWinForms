@@ -29,7 +29,8 @@ public sealed partial class NotifyIcon : Component
     private static readonly object s_balloonTipClosedEvent = new();
 
     private const int WM_TRAYMOUSEMESSAGE = (int)PInvokeCore.WM_USER + 1024;
-    private static uint WM_TASKBARCREATED { get; } = PInvoke.RegisterWindowMessage("TaskbarCreated");
+    // Only the taskbar of Windows sends this message; elsewhere it is a number that no message has.
+    private static uint WM_TASKBARCREATED { get; } = OperatingSystem.IsWindows() ? PInvoke.RegisterWindowMessage("TaskbarCreated") : int.MaxValue;
 
     private readonly Lock _lock = new();
 
@@ -627,6 +628,12 @@ public sealed partial class NotifyIcon : Component
         {
             // Bail if in design mode...
             if (DesignMode)
+            {
+                return;
+            }
+
+            // Other systems get no icon: the component keeps its properties and shows nothing.
+            if (!OperatingSystem.IsWindows())
             {
                 return;
             }
