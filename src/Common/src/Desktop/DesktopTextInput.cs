@@ -51,6 +51,9 @@ internal sealed class DesktopTextInput : IDisposable
     private CoreTextEditContext? _context;
     private DesktopTextCaret? _sent;
     private bool _attachFailed;
+    // An editor that edits its whole document through the window's context, and how it learns that this is over.
+    private object? _borrower;
+    private Action? _loanEnded;
 
     // The composition, which is the whole of TextCore's document.
     private string _text = string.Empty;
@@ -132,6 +135,9 @@ internal sealed class DesktopTextInput : IDisposable
     /// <summary>Tells the input method what has the keyboard focus and where its caret is.</summary>
     internal void Update()
     {
+        if (_borrower is not null)
+            return;
+
         if (!_client.TryGetCaret(out DesktopTextCaret caret))
         {
             if (_sent is not null)
@@ -174,6 +180,66 @@ internal sealed class DesktopTextInput : IDisposable
         NotifyCaret();
     }
 
+    /// <summary>
+    /// Lends the window's context to an editor that has the keyboard focus and edits its own document through it. Until the
+    /// loan ends this class neither listens to the context nor tells it anything.
+    /// </summary>
+    /// <remarks>
+    /// Only for Wayland: there a second context for the same window gets the same text, and the one that is disabled last
+    /// disables the other as well.
+    /// </remarks>
+    /// <param name="borrower">The editor; the loan of another one ends.</param>
+    /// <param name="loanEnded">Called once, however the loan ends: the editor takes its handlers off there.</param>
+    /// <returns>The attached context, or null where there is none to lend.</returns>
+    internal CoreTextEditContext? Lend(object borrower, Action loanEnded)
+    {
+        if (_window.Native?.Wayland is null || !EnsureContext())
+            return null;
+
+        CoreTextEditContext context = _context!;
+        if (ReferenceEquals(_borrower, borrower))
+            return context;
+
+        EndLoan();
+        if (_sent is not null)
+        {
+            _sent = null;
+            EndComposition(commit: false);
+            context.NotifyFocusLeave();
+        }
+
+        Listen(context, listen: false);
+        _borrower = borrower;
+        _loanEnded = loanEnded;
+        return context;
+    }
+
+    /// <summary>Ends the loan of this editor. Does nothing when the context is lent to another one or to none.</summary>
+    internal void TakeBack(object borrower)
+    {
+        if (ReferenceEquals(_borrower, borrower))
+            EndLoan();
+    }
+
+    private void EndLoan()
+    {
+        if (_borrower is null)
+            return;
+
+        // The editor still listens, so that what it is composing ends there.
+        CoreTextEditContext context = _context!;
+        Action? loanEnded = _loanEnded;
+        _borrower = null;
+        _loanEnded = null;
+        context.NotifyFocusLeave();
+        loanEnded?.Invoke();
+
+        context.IsReadOnly = false;
+        context.IsInputActive = null;
+        ResetText();
+        Listen(context, listen: true);
+    }
+
     /// <summary>The input method works for another window of the program.</summary>
     /// <remarks>
     /// Each window has its own text-input object, and a Wayland compositor sends what the input method composes and
@@ -197,25 +263,7 @@ internal sealed class DesktopTextInput : IDisposable
             return false;
 
         var context = CoreTextServicesManager.GetForCurrentView().CreateEditContext();
-        context.TextRequested += (_, e) => e.Request.Text = _text;
-        context.SelectionRequested += (_, e) =>
-        {
-            e.Request.StartCaretPosition = _caret;
-            e.Request.EndCaretPosition = _caret;
-        };
-        context.CompositionStarted += (_, _) =>
-        {
-            if (IsForAnotherWindow)
-                return;
-            _isComposing = true;
-            _compositionAnchor = _sent;
-            NotifyCaret();
-        };
-        context.CompositionCompleted += (_, _) => EndComposition(commit: true);
-        context.TextUpdating += (_, e) => UpdateText(
-            e.Range.StartCaretPosition, e.Range.EndCaretPosition, e.NewText, e.NewSelection.EndCaretPosition);
-        context.LayoutRequested += (_, e) => OnLayoutRequested(e);
-        context.FocusRemoved += (_, _) => EndComposition(commit: false);
+        Listen(context, listen: true);
 
         Silk.NET.Core.Contexts.INativeWindow? native = _window.Native;
         bool attached = OperatingSystem.IsMacOS()
@@ -234,6 +282,55 @@ internal sealed class DesktopTextInput : IDisposable
         _context = context;
         return true;
     }
+
+    private void Listen(CoreTextEditContext context, bool listen)
+    {
+        if (listen)
+        {
+            context.TextRequested += OnTextRequested;
+            context.SelectionRequested += OnSelectionRequested;
+            context.CompositionStarted += OnCompositionStarted;
+            context.CompositionCompleted += OnCompositionCompleted;
+            context.TextUpdating += OnTextUpdating;
+            context.LayoutRequested += OnLayoutRequested;
+            context.FocusRemoved += OnFocusRemoved;
+        }
+        else
+        {
+            context.TextRequested -= OnTextRequested;
+            context.SelectionRequested -= OnSelectionRequested;
+            context.CompositionStarted -= OnCompositionStarted;
+            context.CompositionCompleted -= OnCompositionCompleted;
+            context.TextUpdating -= OnTextUpdating;
+            context.LayoutRequested -= OnLayoutRequested;
+            context.FocusRemoved -= OnFocusRemoved;
+        }
+    }
+
+    private void OnTextRequested(CoreTextEditContext sender, CoreTextTextRequestedEventArgs e) => e.Request.Text = _text;
+
+    private void OnSelectionRequested(CoreTextEditContext sender, CoreTextSelectionRequestedEventArgs e)
+    {
+        e.Request.StartCaretPosition = _caret;
+        e.Request.EndCaretPosition = _caret;
+    }
+
+    private void OnCompositionStarted(CoreTextEditContext sender, CoreTextCompositionStartedEventArgs e)
+    {
+        if (IsForAnotherWindow)
+            return;
+        _isComposing = true;
+        _compositionAnchor = _sent;
+        NotifyCaret();
+    }
+
+    private void OnCompositionCompleted(CoreTextEditContext sender, CoreTextCompositionCompletedEventArgs e) =>
+        EndComposition(commit: true);
+
+    private void OnTextUpdating(CoreTextEditContext sender, CoreTextTextUpdatingEventArgs e) => UpdateText(
+        e.Range.StartCaretPosition, e.Range.EndCaretPosition, e.NewText, e.NewSelection.EndCaretPosition);
+
+    private void OnFocusRemoved(CoreTextEditContext sender, object e) => EndComposition(commit: false);
 
     internal void UpdateText(int start, int end, string newText, int caret)
     {
@@ -286,7 +383,7 @@ internal sealed class DesktopTextInput : IDisposable
             _client.Commit(text);
     }
 
-    private void OnLayoutRequested(CoreTextLayoutRequestedEventArgs e)
+    private void OnLayoutRequested(CoreTextEditContext sender, CoreTextLayoutRequestedEventArgs e)
     {
         // Screen coordinates of the caret where the composition began: the window knows no layout of the composed text.
         if (Anchor is not { } caret)
@@ -302,6 +399,7 @@ internal sealed class DesktopTextInput : IDisposable
 
     public void Dispose()
     {
+        EndLoan();
         _sent = null;
         _context?.Dispose();
         _context = null;
