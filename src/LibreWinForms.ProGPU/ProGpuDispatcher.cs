@@ -158,7 +158,7 @@ public sealed class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherP
     {
         if (_running && hasWindow && !_quitHandlerAttached && ExitRequested is not null)
         {
-            _quitHandlerAttached = NativeApplicationQuit.TrySetHandler(RequestApplicationExit);
+            _quitHandlerAttached = NativeApplicationQuit.TrySetHandler(RequestApplicationExit, Post);
         }
     }
 
