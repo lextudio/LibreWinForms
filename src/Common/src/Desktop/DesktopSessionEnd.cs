@@ -16,8 +16,10 @@ namespace OpenAvalon.Desktop;
 
 /// <summary>
 /// Lets a Linux desktop ask the program before the user is logged out, through the Inhibit portal, which GNOME
-/// and KDE answer. The windows close with their questions about unsaved work, as at Quit, and the logout is
-/// held while a question is open. Without the portal nothing happens, and the program ends with the session.
+/// and KDE answer. A program that says itself whether the session may end is asked for that and closes when the
+/// session ends; the user can still call the logout off until then. The windows of any other close at once with
+/// their questions about unsaved work, as at Quit. The logout is held while a question is open.
+/// Without the portal nothing happens, and the program ends with the session.
 /// </summary>
 internal static class DesktopSessionEnd
 {
@@ -30,7 +32,13 @@ internal static class DesktopSessionEnd
     private static DBusConnection? s_connection;
     private static int s_started;
 
-    /// <summary>Starts to listen, once. The questions go to the handler of <see cref="NativeApplicationQuit"/>.</summary>
+    /// <summary>
+    /// Asks the program whether the session may end, on any thread. It answers once: true or false, or null when it has
+    /// no opinion, and then its windows are asked. False when there is nobody to ask. Set before <see cref="Start"/>.
+    /// </summary>
+    internal static Func<Action<bool?>, bool>? Handler { get; set; }
+
+    /// <summary>Starts to listen, once. Without a <see cref="Handler"/> the questions go to that of <see cref="NativeApplicationQuit"/>.</summary>
     internal static void Start()
     {
         if (OperatingSystem.IsLinux() && Interlocked.Exchange(ref s_started, 1) == 0)
@@ -68,7 +76,8 @@ internal static class DesktopSessionEnd
                 NativeApplicationQuit.TryRequest,
                 () => InhibitAsync(connection, sender),
                 handle => connection.CallMethodAsync(CreateClose(connection, handle)),
-                () => connection.CallMethodAsync(CreateQueryEndResponse(connection, session)));
+                () => connection.CallMethodAsync(CreateQueryEndResponse(connection, session)),
+                Handler);
             await connection.WatchSignalAsync<uint?>(
                 Destination, DesktopPath, InhibitInterface, "StateChanged",
                 (message, _) =>
@@ -231,20 +240,26 @@ internal static class DesktopSessionEnd
 /// <param name="inhibit">Holds the logout and returns a handle.</param>
 /// <param name="release">Gives a handle back.</param>
 /// <param name="respond">Tells the desktop, which waits one second for it, that the program has the question.</param>
+/// <param name="ask">Asks without closing anything; see <see cref="DesktopSessionEnd.Handler"/>.</param>
 internal sealed class SessionEndQuery(
     Func<Action<ApplicationQuitAnswer>, bool> tryRequest,
     Func<Task<string>> inhibit,
     Func<string, Task> release,
-    Func<Task> respond)
+    Func<Task> respond,
+    Func<Action<bool?>, bool>? ask = null)
 {
     internal const uint Running = 1;
     internal const uint QueryEnd = 2;
+    internal const uint Ending = 3;
 
     // Within the second that the desktop waits. KDE refuses the logout if it is held then.
     private static readonly TimeSpan s_quickAnswer = TimeSpan.FromMilliseconds(600);
 
     // GNOME says when its logout is off; KDE does not.
     private static readonly TimeSpan s_refusalLimit = TimeSpan.FromMinutes(2);
+
+    // The program answered for itself, so its windows are still open when the session ends.
+    private volatile bool _closesAtTheEnd;
 
     private TaskCompletionSource _isRunningAgain = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -258,6 +273,42 @@ internal sealed class SessionEndQuery(
         {
             _ = AskAsync();
         }
+        else if (state == Ending && _closesAtTheEnd)
+        {
+            // Nothing holds the session any more, whatever the answer is.
+            tryRequest(static _ => { });
+        }
+    }
+
+    private Task<ApplicationQuitAnswer> GetAnswer()
+    {
+        TaskCompletionSource<ApplicationQuitAnswer> source = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _closesAtTheEnd = false;
+        if (ask is null || !ask(mayEnd =>
+            {
+                if (mayEnd is { } known)
+                {
+                    _closesAtTheEnd = true;
+                    source.TrySetResult(known ? ApplicationQuitAnswer.Accepted : ApplicationQuitAnswer.Refused);
+                }
+                else
+                {
+                    AskWindows();
+                }
+            }))
+        {
+            AskWindows();
+        }
+
+        return source.Task;
+
+        void AskWindows()
+        {
+            if (!tryRequest(answer => source.TrySetResult(answer)))
+            {
+                source.TrySetResult(ApplicationQuitAnswer.Accepted);
+            }
+        }
     }
 
     internal async Task AskAsync()
@@ -268,15 +319,14 @@ internal sealed class SessionEndQuery(
             string handle = await inhibit().ConfigureAwait(false);
             try
             {
-                TaskCompletionSource<ApplicationQuitAnswer> source = new(TaskCreationOptions.RunContinuationsAsynchronously);
-                Task<ApplicationQuitAnswer> answer = tryRequest(source.SetResult)
-                    ? source.Task
-                    : Task.FromResult(ApplicationQuitAnswer.Accepted);
+                Task<ApplicationQuitAnswer> answer = GetAnswer();
                 await Task.WhenAny(answer, Task.Delay(s_quickAnswer)).ConfigureAwait(false);
                 if (!answer.IsCompleted || answer.Result == ApplicationQuitAnswer.Refused)
                 {
                     await respond().ConfigureAwait(false);
-                    if (await answer.ConfigureAwait(false) == ApplicationQuitAnswer.Refused)
+                    // A logout that is off needs no answer any more.
+                    if (await Task.WhenAny(answer, isRunningAgain).ConfigureAwait(false) == answer
+                        && answer.Result == ApplicationQuitAnswer.Refused)
                     {
                         await Task.WhenAny(isRunningAgain, Task.Delay(s_refusalLimit)).ConfigureAwait(false);
                     }
