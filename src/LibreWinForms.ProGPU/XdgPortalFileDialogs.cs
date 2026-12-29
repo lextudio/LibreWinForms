@@ -250,7 +250,24 @@ public sealed class XdgDesktopPortalLibreFileDialogService : ILibreFileDialogSer
             request.Options.HasFlag(LibreFileDialogOptions.ShowReadOnly),
             request.Options.HasFlag(LibreFileDialogOptions.ReadOnlyChecked));
 
-        XdgFileChooserResult result = _portal.Show(portalRequest);
+        // The portal answers when the user has. Until then the program goes on drawing and answering the desktop, which would
+        // report it as not responding; CommonDialog has disabled its windows.
+        Task<XdgFileChooserResult> showing = Task.Run(() => _portal.Show(portalRequest));
+        _ = showing.ContinueWith(
+            _ => _dispatcher.Post(static () => { }),
+            CancellationToken.None,
+            TaskContinuationOptions.None,
+            TaskScheduler.Default);
+        // A dialog may also come after the application's loop has ended; that one has nothing else to wait for.
+        ProGpuDispatcher? running = _dispatcher is ProGpuDispatcher { IsExitRequested: false } dispatcher ? dispatcher : null;
+        _dispatcher.RunNested(() => !showing.IsCompleted && running is not { IsExitRequested: true }, CancellationToken.None);
+        if (!showing.IsCompleted)
+        {
+            // The desktop closes the dialog with the program's connection.
+            return new(false, request.SelectedPaths.ToArray(), request.FilterIndex, portalRequest.ReadOnlyChecked);
+        }
+
+        XdgFileChooserResult result = showing.GetAwaiter().GetResult();
         if (!Enum.IsDefined(result.Response))
         {
             throw new InvalidOperationException($"The XDG portal returned unknown response code {(uint)result.Response}.");

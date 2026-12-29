@@ -49,6 +49,8 @@ internal sealed class DesktopFilePortal : IDisposable
 {
     private const string Destination = "org.freedesktop.portal.Desktop";
     private static readonly ObjectPath s_desktopPath = new("/org/freedesktop/portal/desktop");
+    // For the calls to the portal, which may have to be started first. The user's answer has no limit.
+    private static readonly TimeSpan s_callLimit = TimeSpan.FromSeconds(25);
     private readonly Lock _gate = new();
     private Task<DBusConnection>? _connectTask;
     private bool _disposed;
@@ -56,6 +58,15 @@ internal sealed class DesktopFilePortal : IDisposable
     /// <exception cref="PlatformNotSupportedException">The session has no portal that can do this.</exception>
     /// <exception cref="OperationCanceledException">The token closed the dialog.</exception>
     public DesktopFilePortalResult Show(DesktopFilePortalRequest request, CancellationToken cancellationToken = default)
+        => ShowAsync(request, cancellationToken).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Shows the dialog without holding the caller's thread. A program that answers no events while its dialog is open is
+    /// reported by GNOME as not responding, with the offer to end it.
+    /// </summary>
+    /// <inheritdoc cref="Show"/>
+    internal async Task<DesktopFilePortalResult> ShowAsync(
+        DesktopFilePortalRequest request, CancellationToken cancellationToken = default)
     {
         if (!OperatingSystem.IsLinux())
         {
@@ -64,7 +75,7 @@ internal sealed class DesktopFilePortal : IDisposable
 
         try
         {
-            return ShowAsync(request, cancellationToken).GetAwaiter().GetResult();
+            return await ShowCoreAsync(request, cancellationToken).ConfigureAwait(false);
         }
         catch (DBusConnectFailedException exception)
         {
@@ -77,6 +88,10 @@ internal sealed class DesktopFilePortal : IDisposable
         catch (DBusErrorReplyException exception) when (IsUnavailable(exception.ErrorName))
         {
             throw new PlatformNotSupportedException("The XDG FileChooser portal is unavailable.", exception);
+        }
+        catch (TimeoutException exception)
+        {
+            throw new PlatformNotSupportedException("The XDG FileChooser portal does not answer.", exception);
         }
     }
 
@@ -119,11 +134,11 @@ internal sealed class DesktopFilePortal : IDisposable
             TaskScheduler.Default);
     }
 
-    private async Task<DesktopFilePortalResult> ShowAsync(DesktopFilePortalRequest request, CancellationToken cancellationToken)
+    private async Task<DesktopFilePortalResult> ShowCoreAsync(DesktopFilePortalRequest request, CancellationToken cancellationToken)
     {
-        DBusConnection connection = await GetConnectionAsync().ConfigureAwait(false);
+        DBusConnection connection = await GetConnectionAsync().WaitAsync(s_callLimit, cancellationToken).ConfigureAwait(false);
         FileChooser chooser = new(connection, Destination, s_desktopPath);
-        uint version = await chooser.GetVersionAsync().ConfigureAwait(false);
+        uint version = await chooser.GetVersionAsync().WaitAsync(s_callLimit, cancellationToken).ConfigureAwait(false);
         if (request.Kind == DesktopFileDialogKind.SelectFolder && version < 3)
         {
             throw new PlatformNotSupportedException(
@@ -139,12 +154,55 @@ internal sealed class DesktopFilePortal : IDisposable
         using IDisposable subscription = await responseRequest.WatchResponseAsync(
             notification => Complete(notification, completion),
             ObserverFlags.EmitAll,
-            emitOnCapturedContext: false).ConfigureAwait(false);
+            emitOnCapturedContext: false).AsTask().WaitAsync(s_callLimit, cancellationToken).ConfigureAwait(false);
+        // Without its portal the dialog is gone, and no answer comes any more.
+        using IDisposable ownerSubscription = await connection.AddMatchAsync(
+            new MatchRule
+            {
+                Type = MessageType.Signal,
+                Sender = "org.freedesktop.DBus",
+                Path = "/org/freedesktop/DBus",
+                Interface = "org.freedesktop.DBus",
+                Member = "NameOwnerChanged",
+                Arg0 = Destination,
+            },
+            static (Message message, object? _) =>
+            {
+                Reader reader = message.GetBodyReader();
+                reader.ReadString();
+                reader.ReadString();
+                return reader.ReadString();
+            },
+            (Notification<string> newOwner) =>
+            {
+                if (newOwner.HasValue && newOwner.Value.Length == 0)
+                {
+                    completion.TrySetResult((DesktopFilePortalResult.Cancelled, []));
+                }
+            },
+            emitOnCapturedContext: false,
+            ObserverFlags.None).AsTask().WaitAsync(s_callLimit, cancellationToken).ConfigureAwait(false);
 
         Dictionary<string, VariantValue> options = BuildOptions(request, token);
-        ObjectPath returnedPath = request.Kind == DesktopFileDialogKind.SaveFile
-            ? await chooser.SaveFileAsync(request.ParentWindow, request.Title, options).ConfigureAwait(false)
-            : await chooser.OpenFileAsync(request.ParentWindow, request.Title, options).ConfigureAwait(false);
+        Task<ObjectPath> call = request.Kind == DesktopFileDialogKind.SaveFile
+            ? chooser.SaveFileAsync(request.ParentWindow, request.Title, options)
+            : chooser.OpenFileAsync(request.ParentWindow, request.Title, options);
+        ObjectPath returnedPath;
+        try
+        {
+            returnedPath = await call.WaitAsync(s_callLimit, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is TimeoutException or OperationCanceledException)
+        {
+            // A dialog that comes after all has nobody to answer to.
+            _ = call.ContinueWith(
+                late => new Request(connection, Destination, late.Result).CloseAsync(),
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnRanToCompletion,
+                TaskScheduler.Default);
+            throw;
+        }
+
         if (!string.Equals(returnedPath.ToString(), expectedPath.ToString(), StringComparison.Ordinal))
         {
             await new Request(connection, Destination, returnedPath).CloseAsync().ConfigureAwait(false);

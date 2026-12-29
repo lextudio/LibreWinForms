@@ -261,6 +261,9 @@ public sealed class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherP
 
     internal void Wake() => _wake.Set();
 
+    /// <summary>The application has ended, or ends: a nested wait without a window of its own has to end too.</summary>
+    internal bool IsExitRequested => _exitRequested;
+
     internal void RetireNativeWindow(IWindow window, Action? releaseRenderingResources = null,
         Func<bool>? canReleaseRenderingResources = null)
     {
