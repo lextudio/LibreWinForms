@@ -4,6 +4,7 @@
 using System.Drawing;
 using System.Runtime.CompilerServices;
 using System.Windows.Forms;
+using LibreWinForms.Platform;
 using LibreWinForms.ProGPU;
 using LibreWinForms.ProGPU.Tests;
 using ProGPU.Backend;
@@ -13,6 +14,56 @@ namespace LibreWinForms.CanonicalLifecycle.Tests;
 
 public partial class CanonicalLifecycleTests
 {
+    // The spans are those that stock EDIT gave, see CanonicalEditWordBoundaryTests and docs/portable-text-word-selection.md.
+    [Fact]
+    public void PortableTextWordSelection_DoubleClickSelectsAWordWithoutAProviderThatKnowsWords()
+    {
+        if (RunDpiCaseInNewProcess(retainedTextLayout: true)) return;
+        RunRetainedEditor((platform, owner, editor, probe) =>
+        {
+            using PasswordWordPointer input = new(platform, owner, editor);
+            foreach ((string text, int hit, int start, int end) in new[]
+            {
+                ("alpha beta gamma", 2, 0, 6), ("alpha beta gamma", 8, 6, 11), ("alpha beta gamma", 13, 11, 16),
+                ("  alpha  beta  ", 0, 2, 9), ("  alpha  beta  ", 1, 0, 2), ("one\t\ttwo \tthree ", 10, 9, 10),
+                ("alpha,beta.gamma! (tail) - end ", 7, 0, 18), ("alpha\r\nbeta\r\n\r\ngamma ", 7, 7, 11)
+            })
+            {
+                editor.Text = text;
+                editor.Select(0, 0);
+                editor.Record();
+                Point point = ObservedWordPoint(probe, hit);
+                input.Click(point, 1);
+                input.Down(point, 2);
+                AssertWordRange(editor, start, end);
+                input.Up(point, 2);
+                AssertWordRange(editor, start, end);
+            }
+
+            editor.Text = "alpha beta gamma";
+            editor.Record();
+            Point word = ObservedWordPoint(probe, 8);
+            input.Click(word, 1);
+            input.Down(word, 2);
+            input.Drag(ObservedWordPoint(probe, 13));
+            AssertWordRange(editor, 6, 16);
+            input.Drag(ObservedWordPoint(probe, 2));
+            AssertWordRange(editor, 0, 11);
+        });
+    }
+
+    [Fact]
+    public void PortableTextWordSelection_LayoutsOfTheRendererKnowTheWordsOfEdit()
+    {
+        using Bitmap bitmap = new(200, 40);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using Font font = new("Inter", 9);
+        using ILibreTextLayout layout = new ProGpuTextRendererService().CreateLayout(graphics, "alpha beta \u4f60\u597d", font,
+            bitmap.Size, LibreTextFormat.NoPrefix | LibreTextFormat.NoPadding);
+        LibreEditWordBoundaries words = Assert.IsAssignableFrom<ILibreEditWordBoundaryLayout>(layout).GetWordBoundaries();
+        Assert.Equal(new[] { 0, 6, 11, 12, 13 }, words.Positions.ToArray());
+    }
+
     [Fact]
     public void PortableTextWordSelection_PasswordCharDoubleDownAndReversedDragSelectAll()
         => CheckPasswordWordDrag(systemPassword: false, readOnly: false);

@@ -365,7 +365,7 @@ public partial class TextBox
             _portablePasswordPointerSelection = state;
             _portablePasswordPointerLayoutVersion = layoutVersion;
         }
-        else if (e.Clicks == 2 && LibrePlatform.Current.TextRenderer is ILibreEditWordBoundaryService)
+        else if (e.Clicks == 2 && LibrePlatform.Current.TextRenderer is ILibreTextSourceGeometryService)
         {
             if (!ApplyPortableWordPointerDown(e, context)) return false;
         }
@@ -463,6 +463,7 @@ public partial class TextBox
         private readonly bool _useSystemPasswordChar;
         private readonly int _deviceDpi;
         private readonly uint _focusVersion;
+        internal string Text => _text;
         internal int TextLength => _text.Length;
         internal uint SelectionVersion { get; }
         internal Rectangle Viewport { get; }

@@ -16,15 +16,15 @@ public partial class TextBox
         if (!context.IsCurrent) return false;
         ILibreTextLayout? layout = GetPortableInputLayout(context);
         if (!state.IsCurrent(this, state.SelectionVersion) || !context.IsCurrent) return false;
-        if (layout is not ILibreEditWordBoundaryLayout words)
-            throw new InvalidOperationException("The text provider declared EDIT word boundaries but returned a layout without that capability.");
+        if (layout is not ILibreTextSourceGeometry rows)
+            throw new InvalidOperationException("The text provider declared source rows but returned a layout without that capability.");
         uint layoutVersion = _portableLayoutVersion;
         bool IsCurrent() => state.IsCurrent(this, state.SelectionVersion)
             && state.SelectionVersion == _portableSelectionVersion
             && ReferenceEquals(layout, _portableTextLayout) && layoutVersion == _portableLayoutVersion;
 
         if (!IsCurrent() || !context.IsCurrent) return false;
-        LibreEditWordBoundaries boundaries = words.GetWordBoundaries();
+        LibreEditWordBoundaries boundaries = GetPortableWordBoundaries(layout, state.Text);
         if (!IsCurrent() || !context.IsCurrent) return false;
         int length = state.TextLength;
         ReadOnlySpan<int> positions = boundaries.Positions.Span;
@@ -35,13 +35,13 @@ public partial class TextBox
             e.Y - state.Viewport.Y + state.Scroll.Y));
         if (!IsCurrent() || !context.IsCurrent) return false;
         ValidatePortableWordHit(hit.TextPosition, length);
-        int row = words.GetCaretRowIndex(hit.TextPosition, hit.IsTrailing);
+        int row = rows.GetCaretRowIndex(hit.TextPosition, hit.IsTrailing);
         if (!IsCurrent() || !context.IsCurrent) return false;
-        int rowCount = words.RowCount;
+        int rowCount = rows.RowCount;
         if (!IsCurrent() || !context.IsCurrent) return false;
         if (rowCount <= 0 || (uint)row >= (uint)rowCount)
             throw new InvalidOperationException("The word-selection hit has no retained source row.");
-        int rowStart = words.GetRowSourceStart(row);
+        int rowStart = rows.GetRowSourceStart(row);
         if (!IsCurrent() || !context.IsCurrent) return false;
         if ((uint)rowStart > (uint)length)
             throw new InvalidOperationException("The word-selection row has an invalid source start.");
@@ -109,6 +109,62 @@ public partial class TextBox
             || !context.IsCurrent) return false;
         word.SelectionVersion = selectedVersion;
         return true;
+    }
+
+    private static LibreEditWordBoundaries GetPortableWordBoundaries(ILibreTextLayout layout, string text)
+    {
+        bool declared = LibrePlatform.Current.TextRenderer is ILibreEditWordBoundaryService;
+        if (layout is ILibreEditWordBoundaryLayout words)
+        {
+            try
+            {
+                return words.GetWordBoundaries();
+            }
+            catch (NotSupportedException) when (!declared)
+            {
+                // The classifier names the characters for which EDIT's words are not known. A double click
+                // still has to select something there.
+            }
+        }
+        else if (declared)
+        {
+            throw new InvalidOperationException("The text provider declared EDIT word boundaries but returned a layout without that capability.");
+        }
+
+        return FindPortableWordBoundaries(text);
+    }
+
+    /// <summary>
+    ///  The words of EDIT for text whose words are separated by spaces: the spaces and tabs behind a word belong
+    ///  to it, a tab behind a space and a line break stand alone.
+    /// </summary>
+    private static LibreEditWordBoundaries FindPortableWordBoundaries(string text)
+    {
+        List<int> positions = [0];
+        for (int i = 1; i < text.Length; i++)
+        {
+            char previous = text[i - 1];
+            char current = text[i];
+            if (current switch
+            {
+                '\r' => previous != '\r',
+                '\n' => false,
+                '\t' => previous is ' ' or '\n',
+                ' ' => previous == '\n',
+                _ => previous is ' ' or '\t' or '\r' or '\n'
+            })
+            {
+                positions.Add(i);
+            }
+        }
+
+        if (text.Length > 0)
+        {
+            positions.Add(text.Length);
+        }
+
+        int leading = text.StartsWith(' ') ? positions[1] : 0;
+        return new(positions.ToArray(), leading);
     }
 
     private static void ValidatePortableWordBoundaries(ReadOnlySpan<int> positions, int leadingContentStart, int length)

@@ -191,24 +191,6 @@ public partial class CanonicalLifecycleTests
         });
 
     [Fact]
-    public void PortableEditWordBoundary_ProviderWithoutCapabilityKeepsCharacterSelection()
-    {
-        if (RunDpiCaseInNewProcess(retainedTextLayout: true)) return;
-        RunRetainedEditor((platform, owner, editor, probe) =>
-        {
-            editor.Text = "alpha beta";
-            editor.Record();
-            using PasswordWordPointer input = new(platform, owner, editor);
-            Point point = TextPointerCaretPoint(probe.Layouts.Last(), 3);
-            input.Click(point, 1);
-            input.Down(point, 2);
-            AssertWordRange(editor, 3, 3);
-            input.Drag(TextPointerCaretPoint(probe.Layouts.Last(), 6));
-            AssertWordRange(editor, 3, 6);
-        });
-    }
-
-    [Fact]
     public void PortableEditWordBoundary_DeclaredButMissingLayoutRejectsBeforeSelection()
         => RunObservedWordEditor((platform, owner, editor, probe) =>
         {
