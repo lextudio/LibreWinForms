@@ -98,6 +98,49 @@ public partial class CanonicalLifecycleTests
         });
     }
 
+    // A program sets the focus in Shown, when the window can still be waiting to become the active one.
+    [Fact]
+    public void FocusSetBeforeTheWindowIsActiveStays()
+    {
+        HeadlessPlatform platform = UseHeadlessPlatform(autoCloseWindows: false);
+        using Form owner = new() { ShowIcon = false };
+        using TextBox first = new();
+        using TextBox second = new() { Top = 40 };
+        owner.Controls.AddRange([first, second]);
+        owner.Show();
+        second.Focus();
+        owner.ActiveControl.Should().BeSameAs(second);
+        platform.SendFormInput(owner, LibreInputEventKind.FocusGained);
+        second.Focused.Should().BeTrue();
+        owner.ActiveControl.Should().BeSameAs(second);
+    }
+
+    // Tab in the open list keeps the choice made there, closes the list and goes to the next control.
+    [Theory]
+    [InlineData(ComboBoxStyle.DropDown)]
+    [InlineData(ComboBoxStyle.DropDownList)]
+    public void TabClosesTheOpenListAndGoesOn(ComboBoxStyle style)
+    {
+        RunDropdownKeyboard((platform, owner, _) =>
+        {
+            using ComboBox combo = new() { DropDownStyle = style };
+            combo.Items.AddRange(["Alpha", "Beta", "Gamma"]);
+            using Button next = new() { Top = 40 };
+            owner.Controls.AddRange([combo, next]);
+            combo.SelectedIndex = 0;
+            combo.Focus();
+            SendDropdownKey(platform, owner, LibreKey.F4);
+            SendDropdownKey(platform, owner, LibreKey.Down);
+            combo.DroppedDown.Should().BeTrue();
+            SendDropdownKey(platform, owner, LibreKey.Tab);
+            combo.DroppedDown.Should().BeFalse();
+            combo.SelectedIndex.Should().Be(1);
+            combo.Text.Should().Be("Beta");
+            next.Focused.Should().BeTrue();
+            owner.ActiveControl.Should().BeSameAs(next);
+        });
+    }
+
     // Tab goes to the next control, Enter and Escape to the buttons of the dialog, unless the control uses them itself.
     [Theory]
     [InlineData("TextBox", true, true, true)]

@@ -1760,7 +1760,7 @@ public partial class ToolStrip : ScrollableControl, IArrangedElement, ISupportTo
         {
             if (_hwndThatLostFocus == IntPtr.Zero)
             {
-                SnapFocus(PInvoke.GetFocus());
+                SnapFocus(GetFocusedWindow());
             }
 
             controlHost.Control.Select();
@@ -4514,6 +4514,13 @@ public partial class ToolStrip : ScrollableControl, IArrangedElement, ISupportTo
         _mouseEnterWhenShown = WindowsFormsUtils.LastCursorPoint;
     }
 
+    private HWND GetFocusedWindow()
+#if LIBREWINFORMS_PORTABLE
+        => FindForm()?.PortableFocusedControl is { IsHandleCreated: true } focused ? (HWND)focused.Handle : default;
+#else
+        => PInvoke.GetFocus();
+#endif
+
     /// <summary> SnapFocus
     ///  When get focus to the toolstrip (and we're not participating in the tab order)
     ///  it's probably cause someone hit the ALT key. We need to remember who that was
@@ -4793,7 +4800,7 @@ public partial class ToolStrip : ScrollableControl, IArrangedElement, ISupportTo
             else
             {
                 // We're setting focus to a child control - remember who gave it to us so we can restore it on ESC.
-                SnapFocus(PInvoke.GetFocus());
+                SnapFocus(GetFocusedWindow());
                 if (!IsDropDown && !TabStop)
                 {
                     Application.ThreadContext.FromCurrent().AddMessageFilter(RestoreFocusFilter);

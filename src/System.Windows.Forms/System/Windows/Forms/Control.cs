@@ -5631,7 +5631,14 @@ public unsafe partial class Control :
         }
 #endif
 
-        if (Focused && ParentInternal is not null)
+#if LIBREWINFORMS_PORTABLE
+        // In Form.Shown the window is not always the active one yet. The place is taken all the same, and the container
+        // has to know it, or the first control gets the focus when the window becomes active.
+        bool hasPlace = Focused || IsHandleCreated && GetPortableFocusRoot()._portableFocusedControl == this;
+#else
+        bool hasPlace = Focused;
+#endif
+        if (hasPlace && ParentInternal is not null)
         {
             IContainerControl? control = ParentInternal.GetContainerControl();
 

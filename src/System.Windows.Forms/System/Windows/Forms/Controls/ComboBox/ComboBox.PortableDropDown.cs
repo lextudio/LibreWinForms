@@ -525,6 +525,17 @@ public partial class ComboBox
         }
 
         /// <summary>
+        ///  Tab closes the list with the choice made in it and goes on from the combo box, not to an item of this drop-down.
+        /// </summary>
+        protected override bool ProcessDialogKey(Keys keyData)
+        {
+            if ((keyData & ~Keys.Shift) != Keys.Tab)
+                return base.ProcessDialogKey(keyData);
+            Close(ToolStripDropDownCloseReason.Keyboard);
+            return _combo.ProcessDialogKey(keyData);
+        }
+
+        /// <summary>
         ///  Enter: the choice was made by the keys before. The native control says CBN_SELENDOK for a drop-down list
         ///  only, not for one with an edit.
         /// </summary>
