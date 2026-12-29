@@ -249,6 +249,31 @@ public partial class CanonicalLifecycleTests
         });
     }
 
+    [Fact]
+    public void ControlWithAnArrowMovesByWordInATextBox()
+    {
+        RunDropdownKeyboard((platform, owner, editor) =>
+        {
+            editor.Text = "one two  three";
+            editor.Select(0, 0);
+            Move(LibreKey.Right, LibreInputModifiers.Control);
+            (editor.SelectionStart, editor.SelectionLength).Should().Be((4, 0));
+            Move(LibreKey.Right, LibreInputModifiers.Control);
+            (editor.SelectionStart, editor.SelectionLength).Should().Be((9, 0));
+            Move(LibreKey.Left, LibreInputModifiers.Control | LibreInputModifiers.Shift);
+            Move(LibreKey.Left, LibreInputModifiers.Control | LibreInputModifiers.Shift);
+            (editor.SelectionStart, editor.SelectionLength).Should().Be((0, 9));
+            Move(LibreKey.Left, LibreInputModifiers.Control);
+            (editor.SelectionStart, editor.SelectionLength).Should().Be((0, 0));
+
+            void Move(LibreKey key, LibreInputModifiers modifiers)
+            {
+                SendMenuKey(platform, owner, key, down: true, modifiers);
+                SendMenuKey(platform, owner, key, down: false, modifiers);
+            }
+        });
+    }
+
     private static void SendMenuKey(HeadlessPlatform platform, Form owner, LibreKey key, bool down,
         LibreInputModifiers? modifiers = null)
         => platform.SendControlInput(owner, new LibreInputEvent(down ? LibreInputEventKind.KeyDown : LibreInputEventKind.KeyUp,

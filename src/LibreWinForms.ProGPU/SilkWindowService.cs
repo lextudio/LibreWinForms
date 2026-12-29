@@ -309,6 +309,7 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
     private NativePointerInput? _nativePointerInput;
     private DesktopCharacterSequence? _characters;
     private GlfwCharacterInput? _characterInput;
+    private GlfwKeyRepeat? _keyRepeat;
     private TextCoreTextInput? _textCoreInput;
     private SilkWindowAccessibility? _accessibility;
     private WindowsChildFocus? _childFocus;
@@ -1107,6 +1108,8 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         _nativePointerInput = null;
         _characterInput?.Dispose();
         _characterInput = null;
+        _keyRepeat?.Dispose();
+        _keyRepeat = null;
         _input?.Dispose();
         _input = null;
         _controller.Dispose();
@@ -1886,6 +1889,9 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
                 _characters, this, Timestamp);
         }
 
+        if (characterWindow != 0 && _input.Keyboards.Count != 0)
+            _keyRepeat = new GlfwKeyRepeat(characterWindow);
+
         if (_popupAdmission is null)
         {
             // Connected before the window maps: sway tells a text-input only about a surface that gains the focus.
@@ -2203,6 +2209,7 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
 
     private void OnKeyDown(IKeyboard keyboard, Key key, int scanCode)
     {
+        _keyRepeat?.Pressed(keyboard, key, scanCode, OnKeyDown);
         LibreKey libreKey = MapKey(DesktopKeyboard.Translate(keyboard, key, scanCode, _window));
         LibreInputModifiers modifiers = ReadModifiers();
         if (_textCoreInput is { ForwardsKeys: true } textCore)

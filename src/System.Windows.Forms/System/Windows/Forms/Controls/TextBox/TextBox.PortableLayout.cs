@@ -302,6 +302,21 @@ public partial class TextBox
         return true;
     }
 
+    private bool TryMovePortableWordCaret(Keys keyData)
+    {
+        Keys key = keyData & Keys.KeyCode;
+        if (key is not (Keys.Left or Keys.Right) || (keyData & Keys.Modifiers & ~Keys.Shift) != Keys.Control)
+            return false;
+        bool backwards = key == Keys.Left;
+        string text = WindowText;
+        // A password is one word: its spaces are not shown.
+        int next = PasswordProtect
+            ? (backwards ? 0 : text.Length)
+            : RichTextBox.FindPortableWord(text, Math.Clamp(PortableSelectionActiveEnd, 0, text.Length), backwards);
+        ApplyPortableLayoutCaret(next, trailing: false, extend: (keyData & Keys.Shift) != Keys.None);
+        return true;
+    }
+
     private bool TryMovePortableRowCaret(Keys keyData)
     {
         Keys key = keyData & Keys.KeyCode;

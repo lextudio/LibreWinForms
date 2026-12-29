@@ -710,7 +710,7 @@ public partial class RichTextBox
             : PortableCharClass.Symbol;
 
     /// <summary>The start of the next word, or of the one before <paramref name="position"/>.</summary>
-    private static int FindPortableWord(string text, int position, bool backwards)
+    internal static int FindPortableWord(string text, int position, bool backwards)
     {
         if (backwards)
         {
