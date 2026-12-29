@@ -430,7 +430,7 @@ public sealed partial class NativeModalWindowLifetimeTests
         Assert.True(source.IndexOf("private void ReleaseRenderingResources()", StringComparison.Ordinal)
             < source.IndexOf("_nativePointerInput?.Dispose()", StringComparison.Ordinal));
         Assert.Contains("bool INativePointerTarget.IsCurrent", source);
-        Assert.Contains("bool INativeCharacterTarget.IsAlive", source);
+        Assert.Contains("bool IDesktopCharacterTarget.IsAlive", source);
         Assert.Contains("private void DeliverInputAfterCharacters", source);
     }
 

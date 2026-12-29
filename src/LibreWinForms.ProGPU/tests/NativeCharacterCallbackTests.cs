@@ -2,7 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using FluentAssertions;
-using LibreWinForms.Platform;
+using OpenAvalon.Desktop;
 using Silk.NET.GLFW;
 using Xunit;
 
@@ -16,15 +16,13 @@ public sealed unsafe class NativeCharacterCallbackTests
         Callbacks callbacks = new();
         List<uint> previous = [];
         callbacks.Plain = (_, scalar) => previous.Add(scalar);
-        NativeCharacterSequence sequence = new();
+        DesktopCharacterSequence sequence = new();
         Target target = new();
         using GlfwCharacterInput input = new(callbacks, 1, sequence, target, () => 42);
         callbacks.Modified!((WindowHandle*)1, 0x1f642, KeyModifiers.Shift);
         callbacks.Plain!((WindowHandle*)1, 0x1f642);
         sequence.Flush();
-        target.Events.Should().ContainSingle().Which.Should().Be(new LibreInputEvent(
-            LibreInputEventKind.TextInput, 42, LibreInputModifiers.Shift,
-            LibreKey.Unknown, "🙂", default, default, LibrePointerButton.None));
+        target.Events.Should().ContainSingle().Which.Should().Be(new DesktopCharacter("🙂", false, DesktopModifiers.Shift, 42));
         previous.Should().Equal(0x1f642u);
     }
 
@@ -32,14 +30,14 @@ public sealed unsafe class NativeCharacterCallbackTests
     public void ModifierOnlyNativeCallbackIsFlushedAsOneSystemCharacter()
     {
         Callbacks callbacks = new();
-        NativeCharacterSequence sequence = new();
+        DesktopCharacterSequence sequence = new();
         Target target = new();
         using GlfwCharacterInput input = new(callbacks, 1, sequence, target, () => 42);
         callbacks.Modified!((WindowHandle*)1, 'f', KeyModifiers.Alt);
         target.Events.Should().BeEmpty();
         sequence.Flush();
         sequence.Flush();
-        target.Events.Should().ContainSingle().Which.Kind.Should().Be(LibreInputEventKind.SystemTextInput);
+        target.Events.Should().ContainSingle().Which.IsAccessKey.Should().BeTrue();
     }
 
     [Fact]
@@ -83,7 +81,7 @@ public sealed unsafe class NativeCharacterCallbackTests
     public void RetiredCallbacksCannotDeliverOrResurrectPendingInput()
     {
         Callbacks callbacks = new();
-        NativeCharacterSequence sequence = new();
+        DesktopCharacterSequence sequence = new();
         Target target = new();
         GlfwCallbacks.CharCallback previous = (_, _) => { };
         callbacks.Plain = previous;
@@ -105,7 +103,7 @@ public sealed unsafe class NativeCharacterCallbackTests
     public void WrongNativeWindowCannotEnterTheCapturedOwnersCharacterSequence()
     {
         Callbacks callbacks = new();
-        NativeCharacterSequence sequence = new();
+        DesktopCharacterSequence sequence = new();
         Target target = new();
         using GlfwCharacterInput input = new(callbacks, 1, sequence, target, () => 42);
         callbacks.Modified!((WindowHandle*)2, 'f', KeyModifiers.Alt);
@@ -132,7 +130,7 @@ public sealed unsafe class NativeCharacterCallbackTests
     public void DisposalRetiresBothSlotsEvenWhenPlainDetachmentThrows()
     {
         Callbacks callbacks = new();
-        NativeCharacterSequence sequence = new();
+        DesktopCharacterSequence sequence = new();
         Target target = new();
         GlfwCharacterInput input = new(callbacks, 1, sequence, target, () => 1);
         GlfwCallbacks.CharCallback retired = callbacks.Plain!;
@@ -146,11 +144,11 @@ public sealed unsafe class NativeCharacterCallbackTests
         target.Events.Should().BeEmpty();
     }
 
-    private sealed class Target : INativeCharacterTarget
+    private sealed class Target : IDesktopCharacterTarget
     {
         public bool IsAlive => true;
-        internal List<LibreInputEvent> Events { get; } = [];
-        public void Input(in LibreInputEvent input) => Events.Add(input);
+        internal List<DesktopCharacter> Events { get; } = [];
+        public void Input(in DesktopCharacter input) => Events.Add(input);
     }
 
     private sealed class Callbacks : IGlfwCharacterCallbacks

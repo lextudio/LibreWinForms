@@ -281,7 +281,7 @@ public sealed class SilkWindowService : ILibreWindowService, ILibreExternalWindo
         => !owner.IsNull && owner.Kind == LibreHandleKind.Window;
 }
 
-internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, ILibreModalWindow, IProGpuLoopParticipant, INativePopupAdmissionHost, INativeCharacterTarget, IProGpuDragInputWindow, INativePointerTarget, IDialogFrameWindow
+internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, ILibreModalWindow, IProGpuLoopParticipant, INativePopupAdmissionHost, IDesktopCharacterTarget, IProGpuDragInputWindow, INativePointerTarget, IDialogFrameWindow
 {
     private readonly SilkWindowService _service;
     private readonly ProGpuDispatcher _dispatcher;
@@ -307,7 +307,7 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
     private readonly ProGpuAdornerStore _adorners;
     private IInputContext? _input;
     private NativePointerInput? _nativePointerInput;
-    private NativeCharacterSequence? _characters;
+    private DesktopCharacterSequence? _characters;
     private GlfwCharacterInput? _characterInput;
     private TextCoreTextInput? _textCoreInput;
     private SilkWindowAccessibility? _accessibility;
@@ -1879,7 +1879,7 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
             EnsureRenderer();
         _input = NativeWindowInput.CreateInput(_window);
         nint characterWindow = _window.Native?.Glfw ?? 0;
-        _characters = NativeCharacterSequence.Current;
+        _characters = DesktopCharacterSequence.Current;
         if (NativePointerInput.RequiresGlfwCharacters(_input, _popupAdmission is not null, characterWindow))
         {
             _characterInput = new GlfwCharacterInput(new GlfwCharacterCallbacks(characterWindow), characterWindow,
@@ -2203,8 +2203,8 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
 
     private void OnKeyDown(IKeyboard keyboard, Key key, int scanCode)
     {
-        LibreKey libreKey = MapKey(DesktopKeyboardLayout.Translate(keyboard, key, scanCode));
-        LibreInputModifiers modifiers = ReadModifiers(keyboard);
+        LibreKey libreKey = MapKey(DesktopKeyboard.Translate(keyboard, key, scanCode, _window));
+        LibreInputModifiers modifiers = ReadModifiers();
         if (_textCoreInput is { ForwardsKeys: true } textCore)
         {
             // X11 only: the input method sees the key first, and a key it takes is not the window's.
@@ -2227,8 +2227,8 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
             _isKeyTakenByTextCore = false;
         }
 
-        EmitInput(LibreInputEventKind.KeyUp, key: MapKey(DesktopKeyboardLayout.Translate(keyboard, key, scanCode)),
-            modifiers: ReadModifiers(keyboard));
+        EmitInput(LibreInputEventKind.KeyUp, key: MapKey(DesktopKeyboard.Translate(keyboard, key, scanCode, _window)),
+            modifiers: ReadModifiers());
     }
 
     private void OnMouseDown(IMouse mouse, MouseButton button)
@@ -2382,43 +2382,29 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
 
     void INativePointerTarget.Input(in LibreInputEvent input) => DeliverInputAfterCharacters(input);
 
-    bool INativeCharacterTarget.IsAlive => !_disposed && _enabled;
+    bool IDesktopCharacterTarget.IsAlive => !_disposed && _enabled;
 
-    void INativeCharacterTarget.Input(in LibreInputEvent input)
+    void IDesktopCharacterTarget.Input(in DesktopCharacter character)
     {
         // The sequence has already retired its pending generation. Do not
         // recursively flush a character produced by a nested application callback.
-        if (_isKeyTakenByTextCore && input.Kind is LibreInputEventKind.TextInput or LibreInputEventKind.SystemTextInput)
+        if (_isKeyTakenByTextCore)
             return;
+        LibreInputEvent input = new(
+            character.IsAccessKey ? LibreInputEventKind.SystemTextInput : LibreInputEventKind.TextInput,
+            character.Timestamp, ToLibreModifiers(character.Modifiers), LibreKey.Unknown, character.Text,
+            default, default, LibrePointerButton.None);
         if (!_disposed && _enabled && !_service.RecordDragInput(this, input))
             _events.Input(input);
     }
 
-    private LibreInputModifiers ReadModifiers()
-    {
-        LibreInputModifiers modifiers = LibreInputModifiers.None;
-        if (_input is null)
-        {
-            return modifiers;
-        }
+    private LibreInputModifiers ReadModifiers() => ToLibreModifiers(DesktopKeyboard.ReadModifiers(_input, _window));
 
-        foreach (IKeyboard keyboard in _input.Keyboards)
-        {
-            modifiers |= ReadModifiers(keyboard);
-        }
-
-        return modifiers;
-    }
-
-    private static LibreInputModifiers ReadModifiers(IKeyboard keyboard)
-    {
-        LibreInputModifiers modifiers = LibreInputModifiers.None;
-        if (keyboard.IsKeyPressed(Key.ShiftLeft) || keyboard.IsKeyPressed(Key.ShiftRight)) modifiers |= LibreInputModifiers.Shift;
-        if (keyboard.IsKeyPressed(Key.ControlLeft) || keyboard.IsKeyPressed(Key.ControlRight)) modifiers |= LibreInputModifiers.Control;
-        if (keyboard.IsKeyPressed(Key.AltLeft) || keyboard.IsKeyPressed(Key.AltRight)) modifiers |= LibreInputModifiers.Alt;
-        if (keyboard.IsKeyPressed(Key.SuperLeft) || keyboard.IsKeyPressed(Key.SuperRight)) modifiers |= LibreInputModifiers.Meta;
-        return modifiers;
-    }
+    private static LibreInputModifiers ToLibreModifiers(DesktopModifiers modifiers) =>
+        ((modifiers & DesktopModifiers.Shift) != 0 ? LibreInputModifiers.Shift : 0) |
+        ((modifiers & DesktopModifiers.Control) != 0 ? LibreInputModifiers.Control : 0) |
+        ((modifiers & DesktopModifiers.Alt) != 0 ? LibreInputModifiers.Alt : 0) |
+        ((modifiers & DesktopModifiers.Super) != 0 ? LibreInputModifiers.Meta : 0);
 
     private static LibreKey MapKey(Key key) => key switch
     {

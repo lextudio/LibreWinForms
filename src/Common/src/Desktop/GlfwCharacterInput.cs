@@ -1,10 +1,12 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
-using LibreWinForms.Platform;
+#pragma warning disable IDE0005 // This file is also compiled by projects without implicit usings.
+using System;
 using Silk.NET.GLFW;
+#pragma warning restore IDE0005
 
-namespace LibreWinForms.ProGPU;
+namespace OpenAvalon.Desktop;
 
 internal interface IGlfwCharacterCallbacks
 {
@@ -25,8 +27,8 @@ internal sealed unsafe class GlfwCharacterInput : IDisposable
 {
     private readonly IGlfwCharacterCallbacks _callbacks;
     private readonly nint _window;
-    private readonly NativeCharacterSequence _sequence;
-    private readonly INativeCharacterTarget _target;
+    private readonly DesktopCharacterSequence _sequence;
+    private readonly IDesktopCharacterTarget _target;
     private readonly Func<long> _timestamp;
     private readonly GlfwCallbacks.CharCallback _plain;
     private readonly GlfwCallbacks.CharModsCallback _modified;
@@ -34,7 +36,7 @@ internal sealed unsafe class GlfwCharacterInput : IDisposable
     private bool _attached;
 
     internal GlfwCharacterInput(IGlfwCharacterCallbacks callbacks, nint window,
-        NativeCharacterSequence sequence, INativeCharacterTarget target, Func<long> timestamp)
+        DesktopCharacterSequence sequence, IDesktopCharacterTarget target, Func<long> timestamp)
     {
         if (window == 0)
             throw new ArgumentException("A live GLFW window is required.", nameof(window));
@@ -82,14 +84,21 @@ internal sealed unsafe class GlfwCharacterInput : IDisposable
             _previousPlain?.Invoke(window, scalar);
     }
 
-    internal static LibreInputModifiers ConvertModifiers(KeyModifiers modifiers)
+    internal static DesktopModifiers ConvertModifiers(KeyModifiers modifiers)
     {
-        LibreInputModifiers result = LibreInputModifiers.None;
-        if ((modifiers & KeyModifiers.Shift) != 0) result |= LibreInputModifiers.Shift;
-        if ((modifiers & KeyModifiers.Control) != 0) result |= LibreInputModifiers.Control;
-        if ((modifiers & KeyModifiers.Alt) != 0) result |= LibreInputModifiers.Alt;
-        if ((modifiers & KeyModifiers.Super) != 0) result |= LibreInputModifiers.Meta;
+        DesktopModifiers result = DesktopModifiers.None;
+        if ((modifiers & KeyModifiers.Shift) != 0) result |= DesktopModifiers.Shift;
+        if ((modifiers & KeyModifiers.Control) != 0) result |= DesktopModifiers.Control;
+        if ((modifiers & KeyModifiers.Alt) != 0) result |= DesktopModifiers.Alt;
+        if ((modifiers & KeyModifiers.Super) != 0) result |= DesktopModifiers.Super;
         return result;
+    }
+
+    /// <summary>For a native window that is gone already: its character slots went with it.</summary>
+    internal void Abandon()
+    {
+        _attached = false;
+        _sequence.Cancel(_target);
     }
 
     public void Dispose()
