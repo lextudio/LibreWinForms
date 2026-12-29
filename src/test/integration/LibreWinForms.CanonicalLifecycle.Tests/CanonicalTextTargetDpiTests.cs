@@ -44,6 +44,19 @@ public partial class CanonicalLifecycleTests
     }
 
     [Fact]
+    public void TextOfCompatibleRenderingIsMeasuredWithTheSystemDpi()
+    {
+        if (RunDpiCaseInNewProcess()) return;
+        HeadlessPlatform platform = UseHeadlessPlatform(autoCloseWindows: false);
+        platform.SetMonitors(SystemDpiMonitor(2, 1));
+        platform.SetInitialPresentationScales(2, 1);
+        Application.SetHighDpiMode(HighDpiMode.SystemAware).Should().BeTrue();
+        using Font font = new(FontFamily.GenericSansSerif, 9f);
+        using Label label = new() { Font = font, Text = "target dpi text", UseCompatibleTextRendering = true, AutoSize = true };
+        label.PreferredSize.Height.Should().BeGreaterThanOrEqualTo((int)font.GetHeight(192f));
+    }
+
+    [Fact]
     public void LogicalTextMetricsStay96DespiteNativePresentationScale()
     {
         if (RunDpiCaseInNewProcess()) return;

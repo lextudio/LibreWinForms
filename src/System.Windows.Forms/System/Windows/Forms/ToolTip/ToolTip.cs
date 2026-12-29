@@ -1449,6 +1449,13 @@ public partial class ToolTip : Component, IExtenderProvider, IHandle<HWND>
             return;
         }
 
+        if (string.IsNullOrEmpty(text))
+        {
+            // Windows shows no tool tip without text; a menu item reached with the keyboard asks for one all the same.
+            HidePortable(window);
+            return;
+        }
+
         if (window is not Control associatedControl)
         {
             throw new PlatformNotSupportedException(
@@ -1470,7 +1477,7 @@ public partial class ToolTip : Component, IExtenderProvider, IHandle<HWND>
             LibrePlatform.Current.Popups.Hide(_portablePopupOwner, _portablePopupId);
         }
 
-        string displayText = text ?? string.Empty;
+        string displayText = text;
         Font font = Control.DefaultFont;
         TextFormatFlags measureFlags = TextFormatFlags.HidePrefix
             | TextFormatFlags.WordBreak
@@ -1553,7 +1560,18 @@ public partial class ToolTip : Component, IExtenderProvider, IHandle<HWND>
         {
             CoordinateMode = root.PortableWindowCoordinateMode
         };
-        using Graphics graphics = LibrePlatform.Current.Popups.CreateGraphics(request);
+        Graphics surface;
+        try
+        {
+            surface = LibrePlatform.Current.Popups.CreateGraphics(request);
+        }
+        catch (PlatformNotSupportedException)
+        {
+            // GLFW's windows on Wayland cannot be owned (see ToolStripDropDownItem): there is no tool tip there.
+            return;
+        }
+
+        using Graphics graphics = surface;
         Rectangle bounds = new(Point.Empty, popupSize);
         if (OwnerDraw && !IsBalloon)
         {

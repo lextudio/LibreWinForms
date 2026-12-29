@@ -217,6 +217,25 @@ public partial class CanonicalLifecycleTests
         opened.Should().Be(1);
     }
 
+    [Fact]
+    public void MenuOfAnItemStaysClosedWhereTheSystemHasNoOwnedWindows()
+    {
+        HeadlessPlatform platform = UseHeadlessPlatform(autoCloseWindows: false);
+        using Form owner = new() { ShowIcon = false };
+        using MenuStrip bar = new();
+        ToolStripMenuItem file = new("File");
+        file.DropDownItems.Add("Open");
+        bar.Items.Add(file);
+        owner.Controls.Add(bar);
+        owner.Show();
+        platform.RejectPopupCreation = true;
+        file.ShowDropDown();
+        file.DropDown.Visible.Should().BeFalse();
+        platform.RejectPopupCreation = false;
+        file.ShowDropDown();
+        file.DropDown.Visible.Should().BeTrue();
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

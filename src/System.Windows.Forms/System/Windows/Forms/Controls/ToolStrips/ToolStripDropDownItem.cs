@@ -724,7 +724,20 @@ public abstract class ToolStripDropDownItem : ToolStripItem
 
             _dropDown.OwnerItem = this;
             _dropDown.Location = DropDownLocation;
+#if LIBREWINFORMS_PORTABLE
+            try
+            {
+                _dropDown.Show();
+            }
+            catch (PlatformNotSupportedException)
+            {
+                // The system has no owned windows (GLFW on Wayland without Xwayland): the menu that the user asked for
+                // stays closed, and the program goes on.
+                return;
+            }
+#else
             _dropDown.Show();
+#endif
             Invalidate();
 
             // Render the current tooltip (if there is one) on top of the dropdown element.

@@ -229,6 +229,26 @@ public partial class CanonicalLifecycleTests
         return bar;
     }
 
+    [Theory]
+    [InlineData(LibreKey.LeftShift, Keys.ShiftKey)]
+    [InlineData(LibreKey.RightShift, Keys.ShiftKey)]
+    [InlineData(LibreKey.LeftControl, Keys.ControlKey)]
+    [InlineData(LibreKey.RightControl, Keys.ControlKey)]
+    [InlineData(LibreKey.LeftAlt, Keys.Menu)]
+    [InlineData(LibreKey.RightAlt, Keys.Menu)]
+    public void ModifierKeysAreReportedWithoutTheirSide(LibreKey key, Keys expected)
+    {
+        RunDropdownKeyboard((platform, owner, editor) =>
+        {
+            List<Keys> keys = [];
+            editor.KeyDown += (_, e) => keys.Add(e.KeyCode);
+            editor.KeyUp += (_, e) => keys.Add(e.KeyCode);
+            SendMenuKey(platform, owner, key, down: true, LibreInputModifiers.None);
+            SendMenuKey(platform, owner, key, down: false, LibreInputModifiers.None);
+            keys.Should().Equal(expected, expected);
+        });
+    }
+
     private static void SendMenuKey(HeadlessPlatform platform, Form owner, LibreKey key, bool down,
         LibreInputModifiers? modifiers = null)
         => platform.SendControlInput(owner, new LibreInputEvent(down ? LibreInputEventKind.KeyDown : LibreInputEventKind.KeyUp,

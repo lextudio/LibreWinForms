@@ -30,6 +30,9 @@ internal ref struct LayoutGraphicsScope
         _surface = new Bitmap(1, 1);
         try
         {
+            // The screen's device context has the DPI of the system, which text in points is measured with.
+            int screenDpi = ScaleHelper.PortableScreenDpi;
+            _surface.SetResolution(screenDpi, screenDpi);
             Graphics = Graphics.FromImage(_surface);
         }
         catch
