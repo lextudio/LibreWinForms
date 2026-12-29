@@ -115,9 +115,8 @@ public partial class ComboBox
         if (_portableSimpleSyncDepth != 0 || _portableSimpleList is not { } list || !ReferenceEquals(sender, list)
             || list.SelectedIndex < 0 || list.SelectedIndex >= Items.Count)
             return;
-        SelectedIndex = list.SelectedIndex;
+        SelectPortableByUser(list.SelectedIndex);
         SyncPortableSimpleSelection();
-        OnSelectionChangeCommittedInternal(EventArgs.Empty);
     }
 
     private void NavigatePortableSimpleList(KeyEventArgs e)

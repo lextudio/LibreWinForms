@@ -1,6 +1,7 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Drawing;
 using System.Windows.Forms;
 using FluentAssertions;
 using LibreWinForms.Platform;
@@ -22,11 +23,14 @@ public partial class CanonicalLifecycleTests
             combo.TextChanged += (_, _) => order.Add($"text:{combo.Text}");
             combo.SelectedIndexChanged += (_, _) => order.Add($"selected:{combo.SelectedIndex}");
             SendDropdownKey(platform, owner, LibreKey.Down);
-            order.Should().Equal("commit:1", "text:Beta", "selected:1");
+            // The text of a drop-down list is the item itself: Microsoft's never raises TextChanged for it.
+            string[] Expected(int index, string text) => style == ComboBoxStyle.DropDownList
+                ? [$"commit:{index}", $"selected:{index}"] : [$"commit:{index}", $"text:{text}", $"selected:{index}"];
+            order.Should().Equal(Expected(1, "Beta"));
             order.Clear();
             SendDropdownKey(platform, owner, LibreKey.Up);
             SendDropdownKey(platform, owner, LibreKey.Up);
-            order.Should().Equal(["commit:0", "text:Alpha", "selected:0"], "the first item has none before it");
+            order.Should().Equal(Expected(0, "Alpha"), "the first item has none before it");
             SendDropdownKey(platform, owner, LibreKey.PageDown);
             combo.SelectedIndex.Should().Be(3);
             SendDropdownKey(platform, owner, LibreKey.PageUp);
@@ -36,6 +40,52 @@ public partial class CanonicalLifecycleTests
             combo.Text.Should().Be("Alpha");
             combo.Focused.Should().BeTrue();
             combo.DroppedDown.Should().BeFalse();
+        });
+    }
+
+    // The expected lines are the log of Microsoft's Windows Forms (.NET 11) for the same steps.
+    [Theory]
+    [InlineData(ComboBoxStyle.DropDown, "click",
+        "commit:1 Alpha open|closed:1 Alpha|text:1 Beta|selected:1 Beta|commit:1 Beta open|closed:1 Beta|selected:1 Beta")]
+    [InlineData(ComboBoxStyle.DropDownList, "click",
+        "commit:1 Beta open|closed:1 Beta|selected:1 Beta|commit:1 Beta open|closed:1 Beta|selected:1 Beta")]
+    [InlineData(ComboBoxStyle.DropDown, "Enter", "text:1 Beta open|selected:1 Beta open|closed:1 Beta")]
+    [InlineData(ComboBoxStyle.DropDownList, "Enter", "selected:1 Beta open|commit:1 Beta open|closed:1 Beta")]
+    [InlineData(ComboBoxStyle.DropDown, "Escape", "text:1 Beta open|selected:1 Beta open|closed:1 Beta")]
+    [InlineData(ComboBoxStyle.DropDownList, "Escape", "selected:1 Beta open|closed:1 Beta")]
+    public void ComboBoxOpenListRaisesTheEventsOfMicrosofts(ComboBoxStyle style, string way, string expected)
+    {
+        RunClosedCombo(style, (platform, owner, combo) =>
+        {
+            List<string> order = [];
+            void Log(string name) => order.Add($"{name}:{combo.SelectedIndex} {combo.Text}{(combo.DroppedDown ? " open" : "")}");
+            combo.SelectionChangeCommitted += (_, _) => Log("commit");
+            combo.TextChanged += (_, _) => Log("text");
+            combo.SelectedIndexChanged += (_, _) => Log("selected");
+            combo.DropDownClosed += (_, _) => Log("closed");
+            if (way == "click")
+            {
+                ClickRow();
+                ClickRow();
+            }
+            else
+            {
+                combo.DroppedDown = true;
+                SendDropdownKey(platform, owner, LibreKey.Down);
+                SendDropdownKey(platform, owner, Enum.Parse<LibreKey>(way));
+            }
+
+            string.Join('|', order).Should().Be(expected);
+
+            void ClickRow()
+            {
+                combo.DroppedDown = true;
+                ToolStripDropDown popup = platform.LastWindowControl.Should().BeAssignableTo<ToolStripDropDown>().Subject;
+                ListBox list = popup.Controls.OfType<ListBox>().Should().ContainSingle().Which;
+                Rectangle row = list.GetItemRectangle(1);
+                Point point = popup.PointToClient(list.PointToScreen(new Point(row.Left + row.Width / 2, row.Top + row.Height / 2)));
+                SendEditableComboPointer(platform, popup, point);
+            }
         });
     }
 

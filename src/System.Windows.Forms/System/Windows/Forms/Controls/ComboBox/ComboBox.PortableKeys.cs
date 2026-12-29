@@ -49,31 +49,56 @@ public partial class ComboBox
 
     /// <summary>
     ///  The user chose another item while the list is closed. The order is the one of the notifications that are listed
-    ///  at WmReflectCommand: CBN_SELENDOK (the text is not changed yet), then CBN_SELCHANGE.
+    ///  at WmReflectCommand: CBN_SELENDOK, then CBN_SELCHANGE.
     /// </summary>
     private void SelectPortableByUser(int index)
     {
         if (index == SelectedIndex)
             return;
 
-        _selectedIndex = index;
+        SetPortableUserIndex(index);
         OnSelectionChangeCommittedInternal(EventArgs.Empty);
+        RaisePortableUserSelection();
+    }
+
+    /// <summary>
+    ///  Takes an index as the native window does before it notifies. The text of a drop-down list is the item, so it is
+    ///  new at once and there is no TextChanged; an edit gets its text with CBN_SELCHANGE.
+    /// </summary>
+    private void SetPortableUserIndex(int index)
+    {
+        _selectedIndex = index;
+        if (DropDownStyle == ComboBoxStyle.DropDownList)
+            WindowText = GetPortableSelectedText();
+    }
+
+    /// <summary>CBN_SELCHANGE: the text of an edit with TextChanged, then SelectedIndexChanged.</summary>
+    private void RaisePortableUserSelection()
+    {
         if (IsDisposed || Disposing || !IsHandleCreated)
             return;
 
-        string text = SelectedIndex < 0 ? string.Empty : GetItemText(Items[SelectedIndex]) ?? string.Empty;
-        bool changed = text != WindowText;
-        WindowText = text;
-        UpdateText();
-        if (changed)
-            OnTextChanged(EventArgs.Empty);
-        if (IsDisposed || Disposing)
-            return;
-        OnSelectedIndexChanged(EventArgs.Empty);
-        if (!IsDisposed && !Disposing && DropDownStyle == ComboBoxStyle.DropDown)
+        if (DropDownStyle != ComboBoxStyle.DropDownList)
+        {
+            string text = GetPortableSelectedText();
+            bool changed = text != WindowText;
+            WindowText = text;
+            UpdateText();
+            SyncPortableEditorText();
+            // Typing replaces the text of the chosen item.
             SelectAll();
+            if (changed)
+                OnTextChanged(EventArgs.Empty);
+            if (IsDisposed || Disposing)
+                return;
+        }
+
+        OnSelectedIndexChanged(EventArgs.Empty);
         Invalidate();
     }
+
+    private string GetPortableSelectedText()
+        => SelectedIndex < 0 ? string.Empty : GetItemText(Items[SelectedIndex]) ?? string.Empty;
 
     private void HandlePortableTypedCharacter(KeyPressEventArgs e)
     {

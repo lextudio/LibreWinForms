@@ -64,7 +64,7 @@ public partial class CanonicalLifecycleTests
     }
 
     [Fact]
-    public void ComboBoxEscapeCancelsSelectionWithoutCommit()
+    public void ComboBoxEscapeKeepsTheSelectionWithoutCommit()
     {
         RunDropdownKeyboard((platform, owner, _) =>
         {
@@ -77,8 +77,8 @@ public partial class CanonicalLifecycleTests
             SendDropdownKey(platform, owner, LibreKey.Down);
             combo.SelectedIndex.Should().Be(1);
             SendDropdownKey(platform, owner, LibreKey.Escape);
-            combo.SelectedIndex.Should().Be(0);
-            combo.Text.Should().Be("Alpha");
+            combo.SelectedIndex.Should().Be(1);
+            combo.Text.Should().Be("Beta");
             combo.DroppedDown.Should().BeFalse();
             combo.Focused.Should().BeTrue();
             commits.Should().Be(0);
@@ -472,7 +472,7 @@ public partial class CanonicalLifecycleTests
         Application.AddMessageFilter(filter);
         try { SendDropdownKey(platform, owner, LibreKey.F8); }
         finally { Application.RemoveMessageFilter(filter); }
-        return recipient.Should().BeOfType<ListBox>().Subject;
+        return recipient.Should().BeAssignableTo<ListBox>().Subject;
     }
 
     private sealed class PaintablePortableComboBox : ComboBox

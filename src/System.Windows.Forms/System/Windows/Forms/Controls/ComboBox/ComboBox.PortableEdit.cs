@@ -199,7 +199,7 @@ public partial class ComboBox
             return;
         OnPreviewKeyDown(e);
         if (IsPortableDropDownInputKey(e.KeyData) || IsPortableClosedListKey(e.KeyData)
-            || (IsPortableDropDownVisible && e.KeyData is Keys.Up or Keys.Down))
+            || (IsPortableDropDownVisible && e.KeyData is Keys.Up or Keys.Down or Keys.PageUp or Keys.PageDown))
             e.IsInputKey = true;
     }
 
@@ -266,17 +266,6 @@ public partial class ComboBox
             editor.MaxLength = MaxLength;
             SyncPortableChildColors(editor);
         }
-    }
-
-    private void RestorePortableEditorText(string text, int start, int length)
-    {
-        TextBox? editor = GetLivePortableEditor();
-        // Bypass only ComboBox.Text's matching-item policy, not Control's
-        // canonical text notifications. The canceled snapshot may have no
-        // selected item even when its edit text equals an item caption.
-        base.Text = text;
-        if (ReferenceEquals(editor, GetLivePortableEditor()) && WindowText == text && !IsDisposed && !Disposing)
-            Select(start, length);
     }
 
     private int GetPortableEditSelectionStart()

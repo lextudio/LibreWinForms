@@ -67,6 +67,81 @@ public partial class CanonicalLifecycleTests
         });
     }
 
+    // The expected lines are the log of Microsoft's Windows Forms (.NET 11) for the same steps.
+    [Theory]
+    [InlineData("mouse: File, Open", "MenuActivate|F opening|F Opening|F opened|F Closing ItemClicked|MenuDeactivate|F closed|F Closed ItemClicked|Click Open")]
+    [InlineData("mouse: File, File", "MenuActivate|F opening|F Opening|F opened|F Closing AppClicked|F closed|F Closed AppClicked|MenuDeactivate")]
+    [InlineData("mouse: File, form", "MenuActivate|F opening|F Opening|F opened|F Closing AppClicked|F closed|F Closed AppClicked|MenuDeactivate")]
+    [InlineData("mouse: File, over Edit, form", "MenuActivate|F opening|F Opening|F opened|F Closing AppFocusChange|F closed|F Closed AppFocusChange"
+        + "|E opening|E Opening|E opened|E Closing AppClicked|E closed|E Closed AppClicked|MenuDeactivate")]
+    [InlineData("keys: Escape Escape", "F opening|F Opening|MenuActivate|F opened|F Closing Keyboard|F closed|F Closed Keyboard|MenuDeactivate")]
+    [InlineData("keys: Right Enter", "F opening|F Opening|MenuActivate|F opened|F Closing Keyboard|F closed|F Closed Keyboard"
+        + "|E opening|E Opening|E opened|E Closing ItemClicked|MenuDeactivate|E closed|E Closed ItemClicked|Click Cut")]
+    public void MenuStripRaisesTheEventsOfMicrosofts(string way, string expected)
+    {
+        RunDropdownKeyboard((platform, owner, editor) =>
+        {
+            editor.Top = 60;
+            using MenuStrip bar = new();
+            List<string> events = [];
+            ToolStripMenuItem Add(string text, string command)
+            {
+                ToolStripMenuItem top = new("&" + text);
+                string name = text[..1];
+                top.DropDownItems.Add(command).Click += (_, _) => events.Add("Click " + command);
+                top.DropDownOpening += (_, _) => events.Add(name + " opening");
+                top.DropDownOpened += (_, _) => events.Add(name + " opened");
+                top.DropDownClosed += (_, _) => events.Add(name + " closed");
+                top.DropDown.Opening += (_, _) => events.Add(name + " Opening");
+                top.DropDown.Closing += (_, e) => events.Add($"{name} Closing {e.CloseReason}");
+                top.DropDown.Closed += (_, e) => events.Add($"{name} Closed {e.CloseReason}");
+                bar.Items.Add(top);
+                return top;
+            }
+
+            ToolStripMenuItem file = Add("File", "Open");
+            ToolStripMenuItem edit = Add("Edit", "Cut");
+            owner.Controls.Add(bar);
+            owner.MainMenuStrip = bar;
+            bar.MenuActivate += (_, _) => events.Add("MenuActivate");
+            bar.MenuDeactivate += (_, _) => events.Add("MenuDeactivate");
+            Point On(ToolStripItem item) => owner.PointToClient(bar.PointToScreen(new Point(item.Bounds.X + 4, item.Bounds.Y + 4)));
+            if (way.StartsWith("keys", StringComparison.Ordinal))
+            {
+                SendNativeCharacter(platform, owner, "f", system: true, LibreInputModifiers.Alt);
+                foreach (string key in way.Split(' ')[1..])
+                    SendDropdownKey(platform, owner, Enum.Parse<LibreKey>(key));
+            }
+            else
+            {
+                SendOutsideMenuPointer(platform, owner, On(file));
+                if (way.EndsWith("Open", StringComparison.Ordinal))
+                {
+                    Rectangle row = file.DropDownItems[0].Bounds;
+                    SendEditableComboPointer(platform, file.DropDown, new Point(row.X + row.Width / 2, row.Y + row.Height / 2));
+                }
+                else if (way.EndsWith("File", StringComparison.Ordinal))
+                {
+                    SendOutsideMenuPointer(platform, owner, On(file));
+                }
+                else
+                {
+                    if (way.Contains("over"))
+                    {
+                        Point next = On(edit);
+                        platform.SendControlInput(owner, new LibreInputEvent(LibreInputEventKind.PointerMove, 3, LibreInputModifiers.None,
+                            LibreKey.Unknown, null, new LibrePoint(next.X, next.Y), default, LibrePointerButton.None));
+                        platform.FireTimers();
+                    }
+
+                    SendOutsideMenuPointer(platform, owner, owner.PointToClient(editor.PointToScreen(new Point(2, 2))));
+                }
+            }
+
+            string.Join('|', events).Should().Be(expected);
+        });
+    }
+
     [Fact]
     public void MenuStripStaysActiveWhileThePointerGoesFromOneOpenMenuToTheNext()
     {

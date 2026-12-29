@@ -36,7 +36,7 @@ public partial class ComboBox
     /// <summary>Whether a list is the open drop-down of a combo box, which <paramref name="commit"/> closes with its selection.</summary>
     internal static bool IsPortableDropDownList(ListBox list, [NotNullWhen(true)] out Action? commit)
     {
-        commit = list.ParentInternal is PortableComboBoxDropDown popup ? popup.Commit : null;
+        commit = list.ParentInternal is PortableComboBoxDropDown popup ? popup.CommitRow : null;
         return commit is not null;
     }
 
@@ -296,12 +296,8 @@ public partial class ComboBox
         private bool _disposingPopup;
         private bool _syncingSelection;
         private bool _listPointerPressed;
-        private int _originalIndex;
-        private string _originalSelectionText = string.Empty;
-        private string _originalEditText = string.Empty;
-        private int _originalEditStart;
-        private int _originalEditLength;
-        internal ListBox List { get; }
+        private string _openedText = string.Empty;
+        internal PortableComboBoxList List { get; }
 
         internal PortableComboBoxDropDown(ComboBox combo)
         {
@@ -309,7 +305,7 @@ public partial class ComboBox
             AutoSize = false;
             Padding = new Padding(1);
             Margin = Padding.Empty;
-            List = combo.DropDownStyle == ComboBoxStyle.DropDown ? new PortableComboBoxEditorList() : new ListBox();
+            List = combo.DropDownStyle == ComboBoxStyle.DropDown ? new PortableComboBoxEditorList() : new PortableComboBoxList();
             List.BorderStyle = BorderStyle.None;
             List.DrawMode = DrawMode.Normal;
             List.SelectionMode = SelectionMode.One;
@@ -331,8 +327,11 @@ public partial class ComboBox
             {
                 bool pressed = _listPointerPressed;
                 _listPointerPressed = false;
+                List.IsPointerSelecting = false;
                 if (pressed && e.Button == MouseButtons.Left && List.IndexFromPoint(e.Location) == List.SelectedIndex && List.SelectedIndex >= 0)
-                    Commit();
+                    CommitRow();
+                else if (e.Button == MouseButtons.Left)
+                    SynchronizeEditorSelection();
             };
         }
 
@@ -384,6 +383,7 @@ public partial class ComboBox
 
         internal bool Prepare()
         {
+            _openedText = _combo.Text;
             _combo._dropDown = true; // Native notification bookkeeping, never the visibility getter.
             _combo.OnDropDown(EventArgs.Empty);
             if (!SourceIsLive)
@@ -412,12 +412,8 @@ public partial class ComboBox
                 List.Items.Add(text);
             }
 
-            _originalIndex = _combo.SelectedIndex;
-            _originalSelectionText = _originalIndex < 0 ? string.Empty : (string)List.Items[_originalIndex];
-            _originalEditText = _combo.WindowText;
-            _originalEditStart = _combo.GetPortableEditSelectionStart();
-            _originalEditLength = _combo.GetPortableEditSelectionLength();
-            List.SelectedIndex = _originalIndex;
+            int selected = _combo.SelectedIndex;
+            List.SelectedIndex = selected;
             int rows = Math.Min(Math.Max(_items.Length, 1), _combo.MaxDropDownItems);
             int height = _combo.DropDownHeight == DefaultDropDownHeight
                 ? checked(List.ItemHeight * rows + Padding.Vertical) : _combo.DropDownHeight;
@@ -425,8 +421,8 @@ public partial class ComboBox
             List.Size = new Size(Math.Max(1, width - Padding.Horizontal), Math.Max(1, height - Padding.Vertical));
             _host.Size = List.Size;
             Size = new Size(width, height);
-            if (_originalIndex >= 0)
-                List.TopIndex = Math.Max(0, _originalIndex - rows + 1);
+            if (selected >= 0)
+                List.TopIndex = Math.Max(0, selected - rows + 1);
             return SourceIsLive;
         }
 
@@ -479,12 +475,15 @@ public partial class ComboBox
 
         private void ListSelectionChanged(object? sender, EventArgs e)
         {
-            if (_syncingSelection || !AdmitSelection())
+            // A pressed row is chosen when the button goes up (CommitRow).
+            if (_syncingSelection || List.IsPointerSelecting || !AdmitSelection())
                 return;
             _syncingSelection = true;
             try
             {
-                _combo.SelectedIndex = List.SelectedIndex;
+                // A key in the open list: the choice is new at once, and SelectionChangeCommitted waits for Enter.
+                _combo.SetPortableUserIndex(List.SelectedIndex);
+                _combo.RaisePortableUserSelection();
                 // A caller may choose another item from SelectedIndexChanged.
                 // Keep that actual source selection, not the pre-callback row.
                 if (SourceIsLive && HasCurrentItems())
@@ -515,7 +514,7 @@ public partial class ComboBox
 
         internal void NavigateFromEditor(KeyEventArgs e)
         {
-            if (e.Modifiers != Keys.None || e.KeyCode is not (Keys.Up or Keys.Down)
+            if (e.Modifiers != Keys.None || e.KeyCode is not (Keys.Up or Keys.Down or Keys.PageUp or Keys.PageDown)
                 || !AdmitSelection())
                 return;
             e.SuppressKeyPress = true;
@@ -525,32 +524,46 @@ public partial class ComboBox
             List.ProcessPortableDefaultKeyMessage(ref message);
         }
 
+        /// <summary>
+        ///  Enter: the choice was made by the keys before. The native control says CBN_SELENDOK for a drop-down list
+        ///  only, not for one with an edit.
+        /// </summary>
         internal void Commit()
         {
             if (!AdmitSelection())
                 return;
-            // Windows selects the text of the chosen item, so that typing replaces it.
-            if (List.SelectedIndex >= 0 && _combo.DropDownStyle == ComboBoxStyle.DropDown)
+            if (_combo.DropDownStyle == ComboBoxStyle.DropDown)
                 _combo.SelectAll();
-            if (List.SelectedIndex >= 0)
+            else if (List.SelectedIndex >= 0)
                 _combo.OnSelectionChangeCommittedInternal(EventArgs.Empty);
-            if (ReferenceEquals(_combo._portableDropDown, this) && !IsDisposed)
-                Close(ToolStripDropDownCloseReason.ItemClicked);
+            CloseFor(ToolStripDropDownCloseReason.ItemClicked);
         }
 
+        /// <summary>
+        ///  A click on a row: SelectionChangeCommitted while the list is open, DropDownClosed, then the new text and
+        ///  SelectedIndexChanged, also for the row that was selected before.
+        /// </summary>
+        internal void CommitRow()
+        {
+            if (List.SelectedIndex < 0 || !AdmitSelection())
+                return;
+            _combo.SetPortableUserIndex(List.SelectedIndex);
+            _combo.OnSelectionChangeCommittedInternal(EventArgs.Empty);
+            CloseFor(ToolStripDropDownCloseReason.ItemClicked);
+            _combo.RaisePortableUserSelection();
+        }
+
+        /// <summary>Escape closes the list; as with the native control the choice made by the keys stays.</summary>
         internal void Cancel()
         {
-            if (!AdmitSelection())
-                return;
-            bool selectionChanged = _combo.SelectedIndex != _originalIndex;
-            _combo.SelectedIndex = _originalIndex;
-            if (SourceIsLive && _combo.DropDownStyle == ComboBoxStyle.DropDown
-                && _combo.SelectedIndex == _originalIndex
-                && HasCurrentItems()
-                && (!selectionChanged || _combo.WindowText == _originalSelectionText))
-                _combo.RestorePortableEditorText(_originalEditText, _originalEditStart, _originalEditLength);
+            if (AdmitSelection())
+                CloseFor(ToolStripDropDownCloseReason.Keyboard);
+        }
+
+        private void CloseFor(ToolStripDropDownCloseReason reason)
+        {
             if (ReferenceEquals(_combo._portableDropDown, this) && !IsDisposed)
-                Close(ToolStripDropDownCloseReason.Keyboard);
+                Close(reason);
         }
 
         protected override void OnClosed(ToolStripDropDownClosedEventArgs e)
@@ -588,6 +601,9 @@ public partial class ComboBox
                 return;
             _closedNotified = true;
             _combo.OnDropDownClosed(EventArgs.Empty);
+            // As at CBN_CLOSEUP in WmReflectCommand.
+            if (_combo is { IsDisposed: false, Disposing: false, IsHandleCreated: true, FormattingEnabled: true } && _combo.Text != _openedText)
+                _combo.OnTextChanged(EventArgs.Empty);
         }
 
         protected override void Dispose(bool disposing)
@@ -624,7 +640,20 @@ public partial class ComboBox
         }
     }
 
-    private sealed class PortableComboBoxEditorList : ListBox
+    private class PortableComboBoxList : ListBox
+    {
+        /// <summary>The primary button is down: the selected row is not chosen yet.</summary>
+        internal bool IsPointerSelecting { get; set; }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            // The list selects the row before it raises MouseDown.
+            IsPointerSelecting |= e.Button == MouseButtons.Left;
+            base.OnMouseDown(e);
+        }
+    }
+
+    private sealed class PortableComboBoxEditorList : PortableComboBoxList
     {
         internal PortableComboBoxEditorList()
         {

@@ -188,7 +188,7 @@ public partial class CanonicalLifecycleTests
             combo.SelectedIndex.Should().Be(1);
             edit.Text.Should().Be("Beta");
             edit.Focused.Should().BeTrue();
-            commits.Should().Be(1);
+            commits.Should().Be(0, "Microsoft's says it for a click and for a drop-down list only");
         });
     }
 
@@ -249,7 +249,7 @@ public partial class CanonicalLifecycleTests
     }
 
     [Fact]
-    public void EditableComboBoxEscapeRestoresUnmatchedTextAndSelectionWithoutCommit()
+    public void EditableComboBoxEscapeKeepsTheChoiceWithoutCommit()
     {
         RunDropdownKeyboard((platform, owner, _) =>
         {
@@ -264,11 +264,9 @@ public partial class CanonicalLifecycleTests
             combo.SelectedIndex.Should().Be(0);
             SendDropdownKey(platform, owner, LibreKey.Escape);
             combo.DroppedDown.Should().BeFalse();
-            combo.SelectedIndex.Should().Be(-1);
-            combo.Text.Should().Be("custom");
-            combo.SelectionStart.Should().Be(1);
-            combo.SelectionLength.Should().Be(3);
-            GetEditableComboTextBox(combo).SelectedText.Should().Be("ust");
+            combo.SelectedIndex.Should().Be(0);
+            combo.Text.Should().Be("Alpha");
+            GetEditableComboTextBox(combo).SelectedText.Should().Be("Alpha");
             commits.Should().Be(0);
         });
     }
