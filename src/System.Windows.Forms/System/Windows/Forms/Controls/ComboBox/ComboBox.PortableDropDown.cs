@@ -70,7 +70,8 @@ public partial class ComboBox
             return;
         if (!Enabled || IsDisposed || Disposing || !IsHandleCreated)
             throw new InvalidOperationException("A portable ComboBox dropdown requires a live, visible, enabled source control.");
-        if (FindForm() is not { Visible: true, IsHandleCreated: true, IsDisposed: false, Disposing: false })
+        // The form, or the root of a tree that a host such as WindowsFormsHost shows.
+        if (GetPortableMenuOwner(this) is not { Visible: true, IsHandleCreated: true, IsDisposed: false, Disposing: false })
             throw new InvalidOperationException("A portable ComboBox dropdown requires a live Form owner.");
 
         PortableComboBoxDropDown popup = new(this);
@@ -283,7 +284,7 @@ public partial class ComboBox
         private nint _sourceOwnerHandle;
         private nint _editorHandle;
         private nint _popupHandle;
-        private Form? _sourceOwner;
+        private Control? _sourceOwner;
         private bool _canceled;
         private bool _opened;
         private bool _retired;
@@ -334,7 +335,7 @@ public partial class ComboBox
         internal void Attach()
         {
             _sourceHandle = _combo.Handle;
-            _sourceOwner = _combo.FindForm();
+            _sourceOwner = GetPortableMenuOwner(_combo);
             _sourceOwnerHandle = _sourceOwner is { IsHandleCreated: true } ? _sourceOwner.Handle : 0;
             for (Control? control = _combo; control is not null; control = control.ParentInternal)
             {
@@ -347,7 +348,7 @@ public partial class ComboBox
 
         private bool SourceIsLive => !_canceled && !_retired && ReferenceEquals(_combo._portableDropDown, this)
             && _combo is { IsDisposed: false, Disposing: false, Visible: true, Enabled: true, IsHandleCreated: true }
-            && _combo.Handle == _sourceHandle && ReferenceEquals(_combo.FindForm(), _sourceOwner)
+            && _combo.Handle == _sourceHandle && ReferenceEquals(GetPortableMenuOwner(_combo), _sourceOwner)
             && _sourceOwner is { IsDisposed: false, Disposing: false, Visible: true, IsHandleCreated: true, IsPortableActivationOwner: true }
             && _sourceOwner.Handle == _sourceOwnerHandle;
 
@@ -524,6 +525,9 @@ public partial class ComboBox
         {
             if (!AdmitSelection())
                 return;
+            // Windows selects the text of the chosen item, so that typing replaces it.
+            if (List.SelectedIndex >= 0 && _combo.DropDownStyle == ComboBoxStyle.DropDown)
+                _combo.SelectAll();
             if (List.SelectedIndex >= 0)
                 _combo.OnSelectionChangeCommittedInternal(EventArgs.Empty);
             if (ReferenceEquals(_combo._portableDropDown, this) && !IsDisposed)

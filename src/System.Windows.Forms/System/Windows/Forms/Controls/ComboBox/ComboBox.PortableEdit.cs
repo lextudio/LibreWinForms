@@ -109,7 +109,7 @@ public partial class ComboBox
         nint handle = IsHandleCreated ? Handle : 0;
         TextBox? editor = GetLivePortableEditor();
         nint editorHandle = editor is { IsHandleCreated: true } ? editor.Handle : 0;
-        Form? owner = FindForm();
+        Control? owner = GetPortableMenuOwner(this);
         nint ownerHandle = owner is { IsHandleCreated: true } ? owner.Handle : 0;
         bool focused = base.FocusInternal();
 
@@ -120,7 +120,7 @@ public partial class ComboBox
         // base focus callbacks may have moved focus or replaced either window.
         if (focused && handle != 0 && editorHandle != 0 && ownerHandle != 0
             && IsHandleCreated && Handle == handle && !IsDisposed && !Disposing
-            && base.Focused && ReferenceEquals(owner, FindForm())
+            && base.Focused && ReferenceEquals(owner, GetPortableMenuOwner(this))
             && owner is { IsHandleCreated: true, IsDisposed: false, Disposing: false, IsPortableActivationOwner: true }
             && owner.Handle == ownerHandle && ReferenceEquals(owner.PortableFocusedControl, this)
             && ReferenceEquals(editor, GetLivePortableEditor())

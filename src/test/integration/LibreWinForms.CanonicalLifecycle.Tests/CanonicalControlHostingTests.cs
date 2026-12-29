@@ -168,6 +168,55 @@ public partial class CanonicalLifecycleTests
             => LibreControlHosting.DispatchInput(root, new(kind, 0, default, default, null, position, default, button));
     }
 
+    [Theory]
+    [InlineData(ComboBoxStyle.DropDown)]
+    [InlineData(ComboBoxStyle.DropDownList)]
+    public void ControlHosting_ShowsTheListOfAComboBoxInAWindowOfTheHost(ComboBoxStyle style)
+    {
+        UseHeadlessPlatform(autoCloseWindows: false);
+        using ContainerControl root = new() { Size = new Size(200, 200) };
+        using ComboBox combo = new() { Bounds = new Rectangle(20, 30, 100, 23), DropDownStyle = style };
+        combo.Items.AddRange(["one", "two"]);
+        root.Controls.Add(combo);
+        root.CreateControl();
+        TestControlHost host = new();
+        LibreControlHosting.SetHost(root, host);
+        LibreControlHosting.DispatchInput(root, new(LibreInputEventKind.FocusGained, 0, default, default, null, default, default, default));
+        combo.Focus();
+        combo.DroppedDown = true;
+        combo.DroppedDown.Should().BeTrue();
+        host.Popups.Should().ContainSingle();
+        Key(LibreKey.Down);
+        Key(LibreKey.Down);
+        Key(LibreKey.Enter);
+        combo.DroppedDown.Should().BeFalse();
+        combo.Text.Should().Be("two");
+        if (style == ComboBoxStyle.DropDown)
+            combo.SelectionLength.Should().Be(3, "typing replaces the chosen item");
+
+        void Key(LibreKey key)
+        {
+            LibreControlHosting.DispatchInput(root, new(LibreInputEventKind.KeyDown, 0, default, key, null, default, default, default));
+            LibreControlHosting.DispatchInput(root, new(LibreInputEventKind.KeyUp, 0, default, key, null, default, default, default));
+        }
+    }
+
+    [Fact]
+    public void ControlHosting_ShowsTheCalendarOfADateTimePickerInAWindowOfTheHost()
+    {
+        UseHeadlessPlatform(autoCloseWindows: false);
+        using ContainerControl root = new() { Size = new Size(300, 200) };
+        using DateTimePicker picker = new() { Bounds = new Rectangle(20, 30, 200, 23) };
+        root.Controls.Add(picker);
+        root.CreateControl();
+        TestControlHost host = new();
+        LibreControlHosting.SetHost(root, host);
+        LibreControlHosting.DispatchInput(root, new(LibreInputEventKind.FocusGained, 0, default, default, null, default, default, default));
+        picker.Focus();
+        LibreControlHosting.DispatchInput(root, new(LibreInputEventKind.KeyDown, 0, default, LibreKey.F4, null, default, default, default));
+        host.Popups.Should().ContainSingle();
+    }
+
     private sealed class TestControlHost : ILibreControlHost
     {
         internal List<Control> Popups { get; } = [];

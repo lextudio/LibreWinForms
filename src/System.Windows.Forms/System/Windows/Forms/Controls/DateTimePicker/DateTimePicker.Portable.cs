@@ -801,7 +801,7 @@ public partial class DateTimePicker : IPortableMessageTarget
     {
         CommitPortableDigits();
         if (ShowUpDown || _portableDropDown is not null || !Enabled || !Visible || !IsHandleCreated
-            || FindForm() is not { Visible: true, IsHandleCreated: true })
+            || GetPortableMenuOwner(this) is not { Visible: true, IsHandleCreated: true })
         {
             return;
         }
