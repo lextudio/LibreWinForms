@@ -3,7 +3,6 @@
 
 #pragma warning disable IDE0005 // This file is also compiled by projects without implicit usings.
 using System;
-using System.IO;
 using System.Runtime.InteropServices;
 using LeXtudio.UI.Text.Core;
 using Silk.NET.Windowing;
@@ -82,39 +81,18 @@ internal sealed class DesktopTextInput : IDisposable
     }
 
     /// <summary>
-    /// On X11 GLFW passes keys to the input method over XIM, which shows no composition in the window and puts the
-    /// candidates anywhere. Where TextCore can reach the input method over IBus instead (IBus itself, or Fcitx 5's
-    /// IBus frontend), GLFW is told to open no XIM before it starts.
+    /// On X11 GLFW would pass keys to the input method over XIM, which shows no composition in the window and puts the
+    /// candidates anywhere, and Xlib waits without a limit, the user interface with it, when the input method ends just
+    /// then. TextCore reaches the input method over IBus (IBus itself, or Fcitx 5's IBus frontend), so GLFW is told to
+    /// open no XIM before it starts. Dead keys and the compose key are Xlib's own and stay.
     /// </summary>
     internal static void PrepareX11BeforeGlfw(bool x11Session)
     {
-        string? display = Environment.GetEnvironmentVariable("DISPLAY");
-        if (!OperatingSystem.IsLinux() || !x11Session || string.IsNullOrEmpty(display) || !HasIBusAddress(display))
+        if (!OperatingSystem.IsLinux() || !x11Session)
             return;
 
         // GLFW reads the variable from the C environment, which Environment.SetEnvironmentVariable does not change.
         _ = setenv("XMODIFIERS", "@im=none", 1);
-    }
-
-    private static bool HasIBusAddress(string display)
-    {
-        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("IBUS_ADDRESS")))
-            return true;
-
-        try
-        {
-            string? config = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
-            if (string.IsNullOrEmpty(config))
-                config = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
-
-            string number = display[(display.IndexOf(':') + 1)..].Split('.')[0];
-            string directory = Path.Combine(config, "ibus", "bus");
-            return Directory.Exists(directory) && Directory.GetFiles(directory, $"*-unix-{number}").Length > 0;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            return false;
-        }
     }
 
     [DllImport("libc", EntryPoint = "setenv")]
