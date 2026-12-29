@@ -873,7 +873,18 @@ public partial class ToolStripMenuItem : ToolStripDropDownItem
                 // opening should happen on mouse down.
                 Debug.Assert(ParentInternal is not null, "Parent is null here, not going to get accurate ID");
                 _openMouseId = (ParentInternal is null) ? (byte)0 : ParentInternal.GetMouseId();
+#if LIBREWINFORMS_PORTABLE
+                // MenuStrip does this for WM_MOUSEACTIVATE, which does not exist here: with the mouse MenuActivate
+                // comes before Opening.
+                MenuStrip? activatedBar = ParentInternal is MenuStrip { ActiveDropDowns.Count: 0 } bar
+                    && ToolStripDropDown.SetPortableKeyboardContinuation(bar) ? bar : null;
+#endif
                 ShowDropDown(/*mousePush =*/true);
+#if LIBREWINFORMS_PORTABLE
+                // Nothing opened (Opening cancelled, no items): the keys belong to the focused control again.
+                if (activatedBar is not null && !DropDown.Visible)
+                    ToolStripDropDown.EndPortableKeyboardContinuation(activatedBar);
+#endif
             }
             else if (!isMouseDown && !showDropDown)
             {

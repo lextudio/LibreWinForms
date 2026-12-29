@@ -203,6 +203,10 @@ public partial class ToolStripDropDown
                         (openingRoot._portableActivationMenus ??= []).Add(this);
                     if (OwnerToolStrip is not null)
                     {
+                        // As ReparentToActiveToolStripWindow: whatever opens the menu (key, mouse, program), the menu
+                        // bar is active before Opened comes. A cancelled Opening does not get here.
+                        if (AutoClose && OwnerToolStrip is MenuStrip)
+                            SetPortableKeyboardContinuation(OwnerToolStrip);
                         OwnerToolStrip.ActiveDropDowns.Add(this);
                         OwnerToolStrip.SnapMouseLocation();
                         if (OwnerToolStrip.Capture)

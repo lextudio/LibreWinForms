@@ -11,6 +11,94 @@ namespace LibreWinForms.CanonicalLifecycle.Tests;
 
 public partial class CanonicalLifecycleTests
 {
+    [Theory]
+    [InlineData("mouse", "MenuActivate,Opening,Opened,Closed,MenuDeactivate")]
+    [InlineData("key", "Opening,MenuActivate,Opened,Closed,MenuDeactivate")]
+    [InlineData("program", "Opening,MenuActivate,Opened,Closed,MenuDeactivate")]
+    public void MenuStripRaisesMenuActivateBeforeItsMenuIsOpenAndMenuDeactivateOnceAtTheEnd(string way, string expected)
+    {
+        RunDropdownKeyboard((platform, owner, editor) =>
+        {
+            editor.Top = 60;
+            using MenuStrip bar = new();
+            ToolStripMenuItem item = new("&Menu");
+            item.DropDownItems.Add("Command");
+            bar.Items.Add(item);
+            owner.Controls.Add(bar);
+            owner.MainMenuStrip = bar;
+            List<string> events = [];
+            bool cancel = false;
+            bar.MenuActivate += (_, _) => events.Add("MenuActivate");
+            bar.MenuDeactivate += (_, _) => events.Add("MenuDeactivate");
+            item.DropDown.Opening += (_, e) => { events.Add("Opening"); e.Cancel = cancel; };
+            item.DropDown.Opened += (_, _) => events.Add("Opened");
+            item.DropDown.Closed += (_, _) => events.Add("Closed");
+            Point onItem = owner.PointToClient(bar.PointToScreen(new Point(item.Bounds.X + 4, item.Bounds.Y + 4)));
+            for (int i = 0; i < 2; i++)
+            {
+                events.Clear();
+                Open();
+                item.DropDown.Visible.Should().BeTrue();
+                if (way == "program")
+                    item.HideDropDown();
+                else
+                    SendOutsideMenuPointer(platform, owner, owner.PointToClient(editor.PointToScreen(new Point(2, 2))));
+                string.Join(",", events).Should().Be(expected);
+            }
+
+            // An opening that the program cancels leaves the keys with the focused control.
+            events.Clear();
+            cancel = true;
+            Open();
+            item.DropDown.Visible.Should().BeFalse();
+            string.Join(",", events).Should().Be(way == "mouse" ? "MenuActivate,Opening,MenuDeactivate" : "Opening");
+            SendDropdownText(platform, owner, "x");
+            editor.Text.Should().Be("x");
+
+            void Open()
+            {
+                if (way == "mouse")
+                    SendOutsideMenuPointer(platform, owner, onItem);
+                else if (way == "key")
+                    SendNativeCharacter(platform, owner, "m", system: true, LibreInputModifiers.Alt);
+                else
+                    item.ShowDropDown();
+            }
+        });
+    }
+
+    [Fact]
+    public void MenuStripStaysActiveWhileThePointerGoesFromOneOpenMenuToTheNext()
+    {
+        RunDropdownKeyboard((platform, owner, editor) =>
+        {
+            using MenuStrip bar = new();
+            ToolStripMenuItem first = new("First");
+            ToolStripMenuItem second = new("Second");
+            first.DropDownItems.Add("First command");
+            second.DropDownItems.Add("Second command");
+            bar.Items.AddRange([first, second]);
+            owner.Controls.Add(bar);
+            owner.MainMenuStrip = bar;
+            List<string> events = [];
+            bar.MenuActivate += (_, _) => events.Add("MenuActivate");
+            bar.MenuDeactivate += (_, _) => events.Add("MenuDeactivate");
+            Point On(ToolStripItem item) => owner.PointToClient(bar.PointToScreen(new Point(item.Bounds.X + 4, item.Bounds.Y + 4)));
+            SendOutsideMenuPointer(platform, owner, On(first));
+            first.DropDown.Visible.Should().BeTrue();
+            Point next = On(second);
+            platform.SendControlInput(owner, new LibreInputEvent(LibreInputEventKind.PointerMove, 3, LibreInputModifiers.None,
+                LibreKey.Unknown, null, new LibrePoint(next.X, next.Y), default, LibrePointerButton.None));
+            platform.FireTimers();
+            first.DropDown.Visible.Should().BeFalse();
+            second.DropDown.Visible.Should().BeTrue();
+            events.Should().Equal("MenuActivate");
+            SendDropdownKey(platform, owner, LibreKey.Escape);
+            SendDropdownKey(platform, owner, LibreKey.Escape);
+            events.Should().Equal("MenuActivate", "MenuDeactivate");
+        });
+    }
+
     [Fact]
     public void MenuStripContinuationEndsOnOutsideEditorPointerWithoutEatingInput()
     {

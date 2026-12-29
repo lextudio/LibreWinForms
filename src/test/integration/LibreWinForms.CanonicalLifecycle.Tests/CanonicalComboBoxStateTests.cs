@@ -50,6 +50,24 @@ public partial class CanonicalLifecycleTests
     [InlineData(ComboBoxStyle.Simple)]
     [InlineData(ComboBoxStyle.DropDown)]
     [InlineData(ComboBoxStyle.DropDownList)]
+    public void PortableComboBoxRaisesTextChangedOnceForAChoice(ComboBoxStyle style)
+    {
+        UseHeadlessPlatform(autoCloseWindows: false);
+        using ComboBox combo = new() { DropDownStyle = style };
+        combo.Items.AddRange(["one", "two"]);
+        combo.CreateControl();
+        List<string> texts = [];
+        combo.TextChanged += (_, _) => texts.Add(combo.Text);
+        combo.SelectedIndex = 1;
+        combo.SelectedIndex = 0;
+        combo.SelectedIndex = -1;
+        texts.Should().Equal("two", "one", "");
+    }
+
+    [Theory]
+    [InlineData(ComboBoxStyle.Simple)]
+    [InlineData(ComboBoxStyle.DropDown)]
+    [InlineData(ComboBoxStyle.DropDownList)]
     public void PortableComboBoxFocusUsesTheCanonicalOwnerFocus(ComboBoxStyle style)
     {
         HeadlessPlatform platform = UseHeadlessPlatform(autoCloseWindows: false);

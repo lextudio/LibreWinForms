@@ -198,7 +198,8 @@ public partial class ComboBox
         if (!ReferenceEquals(sender, GetLivePortableEditor()))
             return;
         OnPreviewKeyDown(e);
-        if (IsPortableDropDownInputKey(e.KeyData) || (IsPortableDropDownVisible && e.KeyData is Keys.Up or Keys.Down))
+        if (IsPortableDropDownInputKey(e.KeyData) || IsPortableClosedListKey(e.KeyData)
+            || (IsPortableDropDownVisible && e.KeyData is Keys.Up or Keys.Down))
             e.IsInputKey = true;
     }
 

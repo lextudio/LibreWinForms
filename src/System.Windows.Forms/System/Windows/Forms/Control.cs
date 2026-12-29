@@ -6854,7 +6854,7 @@ public unsafe partial class Control :
         // Portable windows do not have a native dialog procedure to answer WM_GETDLGCODE.
         // Derived controls can retain their typed IsInputKey overrides; the base control
         // lets preprocessing try dialog-key routing before normal key dispatch.
-        return false;
+        return PortableWantsArrows && (keyData & Keys.KeyCode) is Keys.Left or Keys.Right or Keys.Up or Keys.Down;
 #else
         uint mask = PInvoke.DLGC_WANTALLKEYS;
         switch (keyData & Keys.KeyCode)
@@ -6875,6 +6875,13 @@ public unsafe partial class Control :
 #endif
     }
 
+#if LIBREWINFORMS_PORTABLE
+    /// <summary>
+    ///  Whether the native control answers WM_GETDLGCODE with DLGC_WANTARROWS. The arrows of all others go to the next control.
+    /// </summary>
+    private protected virtual bool PortableWantsArrows => false;
+
+#endif
     /// <summary>
     ///  Determines if <paramref name="charCode"/> is the mnemonic character in <paramref name="text"/>.
     ///  The mnemonic character is the character immediately following the first

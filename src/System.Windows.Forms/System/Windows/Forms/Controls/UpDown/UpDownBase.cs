@@ -985,6 +985,16 @@ public abstract partial class UpDownBase : ContainerControl
     {
     }
 
+#if LIBREWINFORMS_PORTABLE
+    private protected override bool FocusInternal()
+    {
+        // As WM_SETFOCUS below: the text has the focus, also the first time.
+        if (ActiveControl is null && CanFocus && TextBox.CanFocus)
+            TextBox.Focus();
+        return base.FocusInternal();
+    }
+
+#endif
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected override void WndProc(ref Message m)
     {

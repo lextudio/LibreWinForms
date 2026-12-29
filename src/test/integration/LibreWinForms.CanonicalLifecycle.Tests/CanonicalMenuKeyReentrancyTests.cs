@@ -76,7 +76,7 @@ public partial class CanonicalLifecycleTests
             SendDropdownKey(platform, owner, LibreKey.F10);
             open.Should().BeFalse();
             item.DropDown.Visible.Should().BeTrue();
-            activated.Should().Be(0, "the release belongs to the pre-callback menu state");
+            activated.Should().Be(1, "opening the menu activates the bar, the release does not do it again");
             SendDropdownKey(platform, owner, LibreKey.Down);
             command.Selected.Should().BeTrue();
             SendDropdownKey(platform, owner, LibreKey.Enter);

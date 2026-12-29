@@ -1392,6 +1392,10 @@ public abstract partial class TextBoxBase : Control
     /// <summary>
     ///  Overridden to handle TAB key.
     /// </summary>
+#if LIBREWINFORMS_PORTABLE
+    private protected override bool PortableWantsArrows => true;
+
+#endif
     protected override bool IsInputKey(Keys keyData)
     {
         if ((keyData & Keys.Alt) != Keys.Alt)

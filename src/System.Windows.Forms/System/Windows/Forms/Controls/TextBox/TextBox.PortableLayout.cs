@@ -283,6 +283,9 @@ public partial class TextBox
     private bool TryMovePortableLayoutCaret(Keys keyData)
     {
         Keys key = keyData & Keys.KeyCode;
+        // In a single line the native EDIT control takes Up as Left and Down as Right.
+        if (!Multiline)
+            key = key switch { Keys.Up => Keys.Left, Keys.Down => Keys.Right, _ => key };
         if (key is not (Keys.Left or Keys.Right) ||
             (keyData & Keys.Modifiers & ~Keys.Shift) != Keys.None) return false;
         ILibreTextLayout? layout = GetPortableInputLayout();

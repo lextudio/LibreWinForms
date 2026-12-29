@@ -307,6 +307,16 @@ public class UserControl : ContainerControl
         base.OnMouseDown(e);
     }
 
+#if LIBREWINFORMS_PORTABLE
+    private protected override bool FocusInternal()
+    {
+        // As WmSetFocus below: without an active control the first one takes the focus.
+        if (ActiveControl is null && CanFocus)
+            SelectNextControl(null, forward: true, tabStopOnly: true, nested: true, wrap: false);
+        return base.FocusInternal();
+    }
+
+#endif
     private void WmSetFocus(ref Message m)
     {
         if (!HostedInWin32DialogManager)

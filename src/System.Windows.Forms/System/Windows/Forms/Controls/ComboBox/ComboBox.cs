@@ -938,6 +938,12 @@ public partial class ComboBox : ListControl
 
 #if LIBREWINFORMS_PORTABLE
             _selectedIndex = value;
+            if (IsHandleCreated)
+            {
+                // CB_SETCURSEL changes the window's text at once, before anybody asks for it. Without this the Text setter in
+                // UpdateText finds another text and raises TextChanged, and the call below raises it again.
+                WindowText = value == -1 ? string.Empty : GetItemText(Items[value]) ?? string.Empty;
+            }
 #else
             if (IsHandleCreated)
             {
@@ -2254,7 +2260,7 @@ public partial class ComboBox : ListControl
     protected override bool IsInputKey(Keys keyData)
     {
 #if LIBREWINFORMS_PORTABLE
-        if (IsPortableDropDownInputKey(keyData))
+        if (IsPortableDropDownInputKey(keyData) || IsPortableClosedListKey(keyData))
         {
             return true;
         }
@@ -2635,6 +2641,9 @@ public partial class ComboBox : ListControl
     protected override void OnKeyPress(KeyPressEventArgs e)
     {
         base.OnKeyPress(e);
+#if LIBREWINFORMS_PORTABLE
+        HandlePortableTypedCharacter(e);
+#endif
 
         // return when dropped down already fires commit.
         if (!e.Handled && (e.KeyChar == (char)(int)Keys.Return || e.KeyChar == (char)(int)Keys.Escape)

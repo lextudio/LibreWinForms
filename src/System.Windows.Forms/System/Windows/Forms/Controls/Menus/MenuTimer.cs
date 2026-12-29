@@ -125,7 +125,8 @@ internal class MenuTimer
             bool rollup = forceClose || (CurrentItem is not null && CurrentItem != lastSelected && CurrentItem.Selected);
             if (rollup && lastSelected is not null && lastSelected.HasDropDownItems)
             {
-                lastSelected.HideDropDown();
+                // When the pointer goes to another menu of the bar, that one opens after this one is hidden.
+                lastSelected.HideDropDown(endMenuMode: CurrentItem is null);
             }
         }
     }

@@ -987,9 +987,11 @@ public partial class ToolStripDropDown : ToolStrip
     public void Close()
     {
         SetCloseReason(ToolStripDropDownCloseReason.CloseCalled);
+#if LIBREWINFORMS_PORTABLE
+        HidePortableMenu();
+#else
         Visible = false;
         // we were the last one in the chain, roll out of menu mode.
-#if !LIBREWINFORMS_PORTABLE
         if (ToolStripManager.ModalMenuFilter.GetActiveToolStrip() is null)
         {
             ToolStripManager.ModalMenuFilter.ExitMenuMode();
@@ -1010,7 +1012,11 @@ public partial class ToolStripDropDown : ToolStrip
     public void Close(ToolStripDropDownCloseReason reason)
     {
         SetCloseReason(reason);
+#if LIBREWINFORMS_PORTABLE
+        HidePortableMenu();
+#else
         Visible = false;
+#endif
     }
 
     internal Rectangle GetDropDownBounds(Rectangle suggestedBounds)

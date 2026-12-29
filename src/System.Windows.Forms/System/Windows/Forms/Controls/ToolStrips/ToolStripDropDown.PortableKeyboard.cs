@@ -65,6 +65,32 @@ public partial class ToolStripDropDown
         return ReferenceEquals(s_portableKeyboardContinuation, continuation) && continuation.IsLive;
     }
 
+    /// <summary>
+    ///  Ends the menu mode of a bar on which no menu is open.
+    /// </summary>
+    internal static void EndPortableKeyboardContinuation(ToolStrip strip)
+        => EndPortableKeyboardContinuation(s_portableKeyboardContinuation, strip);
+
+    /// <summary>
+    ///  Hides this menu; the last one in the chain ends the menu mode of its bar.
+    /// </summary>
+    internal void HidePortableMenu()
+    {
+        // Closing callbacks may establish a new lease, even for the same strip. Only retire the original identity.
+        PortableKeyboardContinuation? continuation = s_portableKeyboardContinuation;
+        ToolStrip? strip = GetToplevelOwnerToolStrip();
+        Visible = false;
+        EndPortableKeyboardContinuation(continuation, strip);
+    }
+
+    private static void EndPortableKeyboardContinuation(PortableKeyboardContinuation? continuation, ToolStrip? strip)
+    {
+        if (continuation is not null && ReferenceEquals(continuation.Strip, strip)
+            && ReferenceEquals(s_portableKeyboardContinuation, continuation)
+            && GetPortableActiveDropDown() is null)
+            ToolStripManager.ModalMenuFilter.ExitMenuMode();
+    }
+
     internal static void ClearPortableKeyboardContinuation()
     {
         PortableKeyboardContinuation? continuation = s_portableKeyboardContinuation;

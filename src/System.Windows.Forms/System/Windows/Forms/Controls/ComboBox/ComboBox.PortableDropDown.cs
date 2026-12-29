@@ -145,6 +145,10 @@ public partial class ComboBox
             else
                 popup.Cancel();
         }
+        else
+        {
+            HandlePortableClosedListKey(e);
+        }
     }
 
     private void HandlePortableDropDownMouse(MouseEventArgs e)

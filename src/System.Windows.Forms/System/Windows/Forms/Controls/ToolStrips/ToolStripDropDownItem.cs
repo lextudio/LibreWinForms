@@ -285,8 +285,9 @@ public abstract class ToolStripDropDownItem : ToolStripItem
     internal virtual bool OppositeDropDownAlign
         => false;
 
+    // Another item of the bar takes over, the menu mode goes on.
     internal virtual void AutoHide(ToolStripItem otherItemBeingSelected)
-        => HideDropDown();
+        => HideDropDown(endMenuMode: false);
 
     protected override AccessibleObject CreateAccessibilityInstance()
         => new ToolStripDropDownItemAccessibleObject(this);
@@ -413,14 +414,23 @@ public abstract class ToolStripDropDownItem : ToolStripItem
     /// <summary>
     ///  Hides the DropDown, if it is visible.
     /// </summary>
-    public void HideDropDown()
+    public void HideDropDown() => HideDropDown(endMenuMode: true);
+
+    internal void HideDropDown(bool endMenuMode)
     {
         // consider - CloseEventArgs to prevent shutting down.
         OnDropDownHide(EventArgs.Empty);
 
         if (_dropDown is not null && _dropDown.Visible)
         {
+#if LIBREWINFORMS_PORTABLE
+            if (endMenuMode)
+                DropDown.HidePortableMenu();
+            else
+                DropDown.Visible = false;
+#else
             DropDown.Visible = false;
+#endif
 
             AccessibilityNotifyClients(AccessibleEvents.StateChange);
             AccessibilityNotifyClients(AccessibleEvents.NameChange);

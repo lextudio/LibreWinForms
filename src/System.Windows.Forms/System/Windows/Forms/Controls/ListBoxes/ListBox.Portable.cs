@@ -470,13 +470,35 @@ public partial class ListBox
 
     // ---- Keyboard
 
-    protected override bool IsInputKey(Keys keyData)
-        => ((keyData & Keys.Alt) == 0 && ((keyData & Keys.KeyCode) is Keys.Up or Keys.Down
-                || ((_multiColumn || _horizontalScrollbar) && (keyData & Keys.KeyCode) is Keys.Left or Keys.Right)))
-            || base.IsInputKey(keyData);
+    private protected override bool PortableWantsArrows => true;
+
+    private PortableTypeSearch _portableTypeSearch;
+
+    private bool SelectPortableTypedItem(char character)
+    {
+        // Space marks items.
+        if (char.IsControl(character) || !Enabled || Items.Count == 0 || _selectionMode == SelectionMode.None
+            || (character == ' ' && (IsPortableMultipleSelection || this is CheckedListBox)))
+            return false;
+
+        int current = _selectionMode == SelectionMode.One ? SelectedIndex : FocusedIndex;
+        int index = _portableTypeSearch.Find(character, current, FindString);
+        if (index < 0)
+            return true;
+        if (_selectionMode == SelectionMode.One)
+            SelectedIndex = index;
+        else if (_selectionMode == SelectionMode.MultiExtended)
+            SelectPortableByUser(index, toggle: false, extend: false);
+        else
+            MovePortableCaret(index);
+        return true;
+    }
 
     internal override bool ProcessPortableDefaultKeyMessage(ref Message message)
     {
+        if (message.MsgInternal == PInvokeCore.WM_CHAR)
+            return SelectPortableTypedItem((char)(int)message.WParamInternal);
+
         Keys modifiers = ModifierKeys;
         if (message.MsgInternal != PInvokeCore.WM_KEYDOWN || !Enabled || Items.Count == 0
             || (modifiers != Keys.None && (_selectionMode != SelectionMode.MultiExtended || (modifiers & Keys.Alt) != 0)))
@@ -489,6 +511,10 @@ public partial class ListBox
             SetPortableLeft(GetPortableLeft(layout) + (key == Keys.Left ? -1 : 1) * Math.Max(1, FontHeight / 2));
             return true;
         }
+
+        // With one column the native list takes Left as Up and Right as Down.
+        if (!_multiColumn)
+            key = key switch { Keys.Left => Keys.Up, Keys.Right => Keys.Down, _ => key };
 
         int current = _selectionMode == SelectionMode.One ? SelectedIndex : FocusedIndex;
         if (key == Keys.Space && IsPortableMultipleSelection)
