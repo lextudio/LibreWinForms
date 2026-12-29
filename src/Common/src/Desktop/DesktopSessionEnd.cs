@@ -4,6 +4,8 @@
 #pragma warning disable IDE0005 // This file is also compiled by projects without implicit usings.
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using ProGPU.Backend;
@@ -49,6 +51,7 @@ internal static class DesktopSessionEnd
 
             connection = new DBusConnection(address);
             await connection.ConnectAsync().ConfigureAwait(false);
+            await RegisterAsync(connection).ConfigureAwait(false);
             // The state of the session came with the third version.
             if (await connection.CallMethodAsync(
                 CreateGetVersion(connection), static (message, _) => message.GetBodyReader().ReadVariantValue().GetUInt32(), null)
@@ -95,11 +98,80 @@ internal static class DesktopSessionEnd
         }
     }
 
+    /// <summary>
+    /// Names the program to the portal, before anything else is asked of it. GNOME lists only programs with an installed
+    /// .desktop file among those that hold a logout, and the portal knows the file only of a program started from its icon.
+    /// </summary>
+    private static async Task RegisterAsync(DBusConnection connection)
+    {
+        string? name = Environment.GetEnvironmentVariable("PROGPU_WPF_APP_ID");
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            name = Assembly.GetEntryAssembly()?.GetName().Name;
+        }
+
+        // Without a file the name would only replace what the portal found out itself.
+        if (string.IsNullOrEmpty(name) || FindDesktopFileId(name, GetDataFolders()) is not { } id)
+        {
+            return;
+        }
+
+        try
+        {
+            await connection.CallMethodAsync(CreateRegister(connection, id)).ConfigureAwait(false);
+        }
+        catch (DBusErrorReplyException)
+        {
+            // An older portal, or one that knows the program already.
+        }
+    }
+
+    /// <summary>The name of the installed .desktop file of the program, without the ending. Packages write it in lower case.</summary>
+    internal static string? FindDesktopFileId(string name, IEnumerable<string> dataFolders)
+    {
+        foreach (string folder in dataFolders)
+        {
+            foreach (string id in new[] { name, name.ToLowerInvariant() })
+            {
+                if (File.Exists(Path.Combine(folder, "applications", id + ".desktop")))
+                {
+                    return id;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static List<string> GetDataFolders()
+    {
+        string? own = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+        string? shared = Environment.GetEnvironmentVariable("XDG_DATA_DIRS");
+        List<string> folders =
+        [
+            string.IsNullOrEmpty(own)
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share")
+                : own,
+        ];
+        folders.AddRange((string.IsNullOrEmpty(shared) ? "/usr/local/share:/usr/share" : shared)
+            .Split(':', StringSplitOptions.RemoveEmptyEntries));
+        return folders;
+    }
+
     private static async Task<string> InhibitAsync(DBusConnection connection, string sender)
     {
         string token = $"openavalon_{Guid.NewGuid():N}";
         await connection.CallMethodAsync(CreateInhibit(connection, token)).ConfigureAwait(false);
         return $"{DesktopPath}/request/{sender}/{token}";
+    }
+
+    private static MessageBuffer CreateRegister(DBusConnection connection, string id)
+    {
+        using MessageWriter writer = connection.GetMessageWriter();
+        writer.WriteMethodCallHeader(Destination, DesktopPath, "org.freedesktop.host.portal.Registry", "Register", "sa{sv}");
+        writer.WriteString(id);
+        writer.WriteDictionary(new Dictionary<string, VariantValue>());
+        return writer.CreateMessage();
     }
 
     private static MessageBuffer CreateGetVersion(DBusConnection connection)
@@ -130,7 +202,11 @@ internal static class DesktopSessionEnd
         writer.WriteMethodCallHeader(Destination, DesktopPath, InhibitInterface, "Inhibit", "sua{sv}");
         writer.WriteString(string.Empty);
         writer.WriteUInt32(LogoutFlag);
-        writer.WriteDictionary(new Dictionary<string, VariantValue> { ["handle_token"] = token });
+        writer.WriteDictionary(new Dictionary<string, VariantValue>
+        {
+            ["handle_token"] = token,
+            ["reason"] = DesktopTexts.Current.UnsavedChanges,
+        });
         return writer.CreateMessage();
     }
 

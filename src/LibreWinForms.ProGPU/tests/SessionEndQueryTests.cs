@@ -54,4 +54,22 @@ public sealed class SessionEndQueryTests
         await asking.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         Assert.Equal(["inhibit", "respond", "release"], calls);
     }
+
+    [Fact]
+    public void TheDesktopFileOfTheProgramIsFoundInLowerCaseToo()
+    {
+        string folder = Directory.CreateTempSubdirectory("openavalon-desktop-file-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(folder, "applications"));
+            Assert.Null(DesktopSessionEnd.FindDesktopFileId("sample", [folder]));
+
+            File.WriteAllText(Path.Combine(folder, "applications", "sample.desktop"), "[Desktop Entry]");
+            Assert.Equal("sample", DesktopSessionEnd.FindDesktopFileId("Sample", ["/nowhere", folder]), ignoreCase: true);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
 }
