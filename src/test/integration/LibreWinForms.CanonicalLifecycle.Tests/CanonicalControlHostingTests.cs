@@ -49,6 +49,37 @@ public partial class CanonicalLifecycleTests
     }
 
     [Fact]
+    public void ControlHosting_PaintingAPropertyGridWithASelectedRowAsksForNoOtherPainting()
+    {
+        UseHeadlessPlatform(autoCloseWindows: false);
+        using ContainerControl root = new() { Size = new Size(300, 300) };
+        using PropertyGrid grid = new() { Size = new Size(300, 300), SelectedObject = new Point(3, 4) };
+        root.Controls.Add(grid);
+        root.CreateControl();
+        LibreControlHosting.DispatchInput(root, new(LibreInputEventKind.FocusGained, 0, default, default, null, default, default, default));
+        Control view = grid.Controls.Cast<Control>().Single(control => control.GetType().Name == "PropertyGridView");
+        LibrePoint row = new(view.Left + view.Width / 4, view.Top + 30);
+        LibreControlHosting.DispatchInput(root, new(LibreInputEventKind.PointerDown, 0, default, default, null, row, default, LibrePointerButton.Primary));
+        LibreControlHosting.DispatchInput(root, new(LibreInputEventKind.PointerUp, 0, default, default, null, row, default, LibrePointerButton.Primary));
+        view.Controls.Cast<Control>().Any(control => control is TextBox { Visible: true }).Should().BeTrue("the click opens the edit box");
+        using Bitmap surface = new(300, 300);
+        using Graphics graphics = Graphics.FromImage(surface);
+        LibreControlHosting.Paint(root, graphics, new Rectangle(0, 0, 300, 300));
+
+        int calls = 0;
+        LibreControlHosting.SetInvalidated(root, () => calls++);
+        LibreControlHosting.Paint(root, graphics, new Rectangle(0, 0, 300, 300));
+        calls.Should().Be(0);
+
+        // Outside a painting, and for a control that is painted already, the host still hears of it.
+        grid.Invalidate();
+        calls.Should().Be(1);
+        root.Paint += (_, _) => root.Invalidate();
+        LibreControlHosting.Paint(root, graphics, new Rectangle(0, 0, 300, 300));
+        calls.Should().Be(2);
+    }
+
+    [Fact]
     public void ControlHosting_TellsTheHostWhichKeysAControlUsed()
     {
         UseHeadlessPlatform(autoCloseWindows: false);

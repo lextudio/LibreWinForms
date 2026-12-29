@@ -11784,8 +11784,19 @@ public unsafe partial class Control :
 
     internal void SetPortableHostInvalidated(Action? invalidated) => _window.PortableHostInvalidated = invalidated;
 
+    // The control of a hosted tree whose own painting runs now.
+    [ThreadStatic]
+    private static Control? s_portableHostPainting;
+
     private void InvalidatePortable(Rectangle dirtyRectangle)
     {
+        // A hosted tree is always painted whole, and a control before its children. PropertyGridView invalidates its edit
+        // box each time it paints: that box is still to come, and telling the host would make it paint for ever.
+        if (s_portableHostPainting is { } painting && painting != this && painting.Contains(this))
+        {
+            return;
+        }
+
         Control root = this;
         Padding insets = PortableNonClientInsets;
         int offsetX = insets.Left;
@@ -11899,10 +11910,10 @@ public unsafe partial class Control :
     internal void PaintPortableTreeInto(Graphics graphics, Rectangle clip)
     {
         ArgumentNullException.ThrowIfNull(graphics);
-        PaintPortableControlTree(graphics, Point.Empty, clip);
+        PaintPortableControlTree(graphics, Point.Empty, clip, hosted: true);
     }
 
-    private void PaintPortableControlTree(Graphics graphics, Point absoluteLocation, Rectangle surfaceClip)
+    private void PaintPortableControlTree(Graphics graphics, Point absoluteLocation, Rectangle surfaceClip, bool hosted = false)
     {
         if (!Visible || _width <= 0 || _height <= 0)
         {
@@ -11921,9 +11932,18 @@ public unsafe partial class Control :
             absoluteClip.Y - absoluteLocation.Y,
             absoluteClip.Width,
             absoluteClip.Height);
-        using (new PortableWindowPainting(graphics, absoluteLocation, localClip))
+        Control? outerPainting = s_portableHostPainting;
+        s_portableHostPainting = hosted ? this : null;
+        try
         {
-            PaintPortableClientAndFrame(graphics, localClip);
+            using (new PortableWindowPainting(graphics, absoluteLocation, localClip))
+            {
+                PaintPortableClientAndFrame(graphics, localClip);
+            }
+        }
+        finally
+        {
+            s_portableHostPainting = outerPainting;
         }
 
         if (ChildControls is not { } children)
@@ -11943,7 +11963,8 @@ public unsafe partial class Control :
                 new Point(
                     checked(client.X + child._x),
                     checked(client.Y + child._y)),
-                childClip);
+                childClip,
+                hosted);
         }
     }
 
