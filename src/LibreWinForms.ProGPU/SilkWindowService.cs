@@ -1917,6 +1917,7 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         }
         else
         {
+            DesktopButtonTime.Watch(_window);
             foreach (IMouse mouse in _input.Mice)
             {
                 mouse.MouseDown += OnMouseDown;
@@ -2239,15 +2240,19 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
     }
 
     private void OnMouseDown(IMouse mouse, MouseButton button)
-        => EmitPointer(LibreInputEventKind.PointerDown, mouse.Position, button);
+        => EmitPointer(LibreInputEventKind.PointerDown, mouse.Position, button, ButtonTimestamp(button, pressed: true));
 
     private void OnMouseUp(IMouse mouse, MouseButton button)
-        => EmitPointer(LibreInputEventKind.PointerUp, mouse.Position, button);
+        => EmitPointer(LibreInputEventKind.PointerUp, mouse.Position, button, ButtonTimestamp(button, pressed: false));
+
+    // Clicks are counted by it; a window that is busy handles them late.
+    private long ButtonTimestamp(MouseButton button, bool pressed)
+        => unchecked((uint)(DesktopButtonTime.Read(_window, button, pressed) ?? Environment.TickCount)) * TimeSpan.TicksPerMillisecond;
 
     private void OnMouseMove(IMouse mouse, Vector2 position)
     {
         _ = mouse;
-        EmitPointer(LibreInputEventKind.PointerMove, position, MouseButton.Unknown);
+        EmitPointer(LibreInputEventKind.PointerMove, position, MouseButton.Unknown, Timestamp());
     }
 
     private void OnMouseScroll(IMouse mouse, ScrollWheel wheel)
@@ -2304,10 +2309,10 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
             _ => throw new ArgumentOutOfRangeException(nameof(shape), shape, "Unknown cursor shape."),
         };
 
-    private void EmitPointer(LibreInputEventKind kind, Vector2 position, MouseButton button)
+    private void EmitPointer(LibreInputEventKind kind, Vector2 position, MouseButton button, long timestamp)
         => DeliverInput(new LibreInputEvent(
             kind,
-            Timestamp(),
+            timestamp,
             ReadModifiers(),
             LibreKey.Unknown,
             null,

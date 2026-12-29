@@ -40,6 +40,7 @@ public unsafe partial class Control
     private Control? _portableCapturedControl;
     private Control? _portablePressedControl;
     private MouseButtons _portablePressedButton;
+    private PortableClickCounter? _portableClickCounter;
     private PortableNativeClick? _portableNativePress;
     private PortableNativeClick? _portableCompletedNativeClick;
     private uint _portablePointerPressVersion;
@@ -595,7 +596,7 @@ public unsafe partial class Control
 
         try
         {
-            DispatchPortablePointerCore(inputEvent, inputVersion, receivingHandle, gesture);
+            DispatchPortablePointerCore(CountPortableClick(inputEvent), inputVersion, receivingHandle, gesture);
         }
         catch
         {
@@ -608,6 +609,26 @@ public unsafe partial class Control
             if (gesture is { Momentum: true, Ended: true })
                 RetirePortableNativeScroll(gesture);
         }
+    }
+
+    // AppKit counts clicks itself. For all other windows this is the one place that counts, as Windows does for a
+    // window: by the times and places of the presses, not by when they are handled.
+    private LibreInputEvent CountPortableClick(in LibreInputEvent input)
+    {
+        if (input.Kind is not (LibreInputEventKind.PointerDown or LibreInputEventKind.PointerUp) || input.NativePointer.HasValue
+            || input.Button is < LibrePointerButton.Primary or > LibrePointerButton.XButton2)
+        {
+            return input;
+        }
+
+        bool down = input.Kind == LibreInputEventKind.PointerDown;
+        int count = down ? (_portableClickCounter ??= new()).Press(input) : 0;
+        return input with
+        {
+            NativePointer = new(down ? LibreNativePointerKind.Down : LibreNativePointerKind.Up, input.Position.X, input.Position.Y,
+                Math.Max(0, input.Timestamp) / (double)TimeSpan.TicksPerSecond, (int)input.Button - 1, count,
+                (LibreNativePointerModifiers)((int)input.Modifiers & 15)),
+        };
     }
 
     private void DispatchPortablePointerCore(in LibreInputEvent inputEvent, uint inputVersion,
@@ -974,6 +995,28 @@ public unsafe partial class Control
         return input.NativePointer.HasValue && native.Kind == kind && native.ClickCount >= 0
             && input.Button is >= LibrePointerButton.Primary and <= LibrePointerButton.XButton2
             && native.Button == (int)input.Button - 1;
+    }
+
+    private sealed class PortableClickCounter
+    {
+        private LibrePointerButton _button;
+        private LibrePoint _position;
+        private int _time;
+        private int _count;
+
+        internal int Press(in LibreInputEvent input)
+        {
+            // Milliseconds in 32 bits, as the systems count them; they run over.
+            int time = input.Timestamp > 0
+                ? unchecked((int)(input.Timestamp / TimeSpan.TicksPerMillisecond)) : Environment.TickCount;
+            Size reach = SystemInformation.DoubleClickSize;
+            bool again = _count > 0 && _button == input.Button
+                && unchecked((uint)(time - _time)) <= (uint)SystemInformation.DoubleClickTime
+                && Math.Abs(input.Position.X - _position.X) <= reach.Width
+                && Math.Abs(input.Position.Y - _position.Y) <= reach.Height;
+            (_button, _position, _time) = (input.Button, input.Position, time);
+            return _count = again ? _count + 1 : 1;
+        }
     }
 
     private sealed class PortableNativeClick

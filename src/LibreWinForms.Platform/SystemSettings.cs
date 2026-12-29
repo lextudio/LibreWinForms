@@ -392,9 +392,16 @@ public sealed class DefaultLibreSystemSettingsService : ILibreSystemSettingsServ
 
     public int MouseButtons => 3;
 
-    public LibreSize DoubleClickSize => new(4, 4);
+    // SM_CXDOUBLECLK, SM_CYDOUBLECLK
+    public LibreSize DoubleClickSize => OperatingSystem.IsWindows() ? new(GetSystemMetrics(36), GetSystemMetrics(37)) : new(4, 4);
 
-    public int DoubleClickTime => 500;
+    public int DoubleClickTime => OperatingSystem.IsWindows() ? GetDoubleClickTime() : 500;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", ExactSpelling = true)]
+    private static extern int GetSystemMetrics(int index);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", ExactSpelling = true)]
+    private static extern int GetDoubleClickTime();
 
     public bool MouseWheelPresent => true;
 

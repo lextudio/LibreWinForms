@@ -13,9 +13,6 @@ namespace System.Windows.Forms;
 public partial class ListView : IPortableMessageTarget
 {
     private PortableListControl? _portableList;
-    private MouseButtons _portableClickButton;
-    private Point _portableClickPoint;
-    private long _portableClickTime;
     private int _portableWheelRemainder;
 
     /// <summary>
@@ -96,13 +93,7 @@ public partial class ListView : IPortableMessageTarget
 
     internal override void InvokePortableMouseDown(MouseEventArgs e)
     {
-        bool doubleClick = IsPortableDoubleClick(e) || e.Clicks == 2;
-        if (doubleClick)
-        {
-            // The next click starts over.
-            _portableClickButton = MouseButtons.None;
-        }
-
+        bool doubleClick = e.Clicks == 2;
         if (PortableList.FrameMouseDown(e, doubleClick))
         {
             return;
@@ -124,19 +115,6 @@ public partial class ListView : IPortableMessageTarget
 
         // WndProc raises MouseDown and then runs the default processing, which selects the item.
         SendPortableMouseMessage(message, e.Location);
-    }
-
-    // Not every backend counts clicks.
-    private bool IsPortableDoubleClick(MouseEventArgs e)
-    {
-        long now = Environment.TickCount64;
-        Size reach = SystemInformation.DoubleClickSize;
-        bool result = _portableClickButton == e.Button && now - _portableClickTime <= SystemInformation.DoubleClickTime
-            && Math.Abs(e.X - _portableClickPoint.X) <= reach.Width && Math.Abs(e.Y - _portableClickPoint.Y) <= reach.Height;
-        _portableClickButton = e.Button;
-        _portableClickPoint = e.Location;
-        _portableClickTime = now;
-        return result;
     }
 
     internal override void InvokePortableMouseUp(MouseEventArgs e, bool? nativeDoubleClick,

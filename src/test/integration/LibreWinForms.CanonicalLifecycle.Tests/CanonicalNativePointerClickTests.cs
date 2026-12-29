@@ -46,6 +46,47 @@ public partial class CanonicalLifecycleTests
         Assert.Equal(MouseButtons.None, Control.MouseButtons);
     }
 
+    [Fact]
+    public void ClicksWithoutACountOfTheSystemCountByTheTimesOfTheirEvents()
+    {
+        HeadlessPlatform platform = UseHeadlessPlatform(autoCloseWindows: false);
+        using Form form = new() { ShowIcon = false };
+        using NativeClickControl control = new() { Bounds = new(10, 10, 100, 60) };
+        form.Controls.Add(control);
+        form.Show();
+        List<string> events = RecordNativeClicks(control);
+
+        // Milliseconds, as the button events of Windows, X11 and Wayland have them.
+        List<int> Click(uint time, int x = 20, LibrePointerButton button = LibrePointerButton.Primary)
+        {
+            events.Clear();
+            foreach (LibreInputEventKind kind in new[] { LibreInputEventKind.PointerDown, LibreInputEventKind.PointerUp })
+            {
+                platform.SendFormInput(form, new LibreInputEvent(kind, time * TimeSpan.TicksPerMillisecond, LibreInputModifiers.None,
+                    LibreKey.Unknown, null, new(x, 20), default, button));
+            }
+
+            return [.. events.Where(value => value.StartsWith("down:", StringComparison.Ordinal)).Select(value => value[^1] - '0')];
+        }
+
+        Assert.Equal([1], Click(1_000));
+        Assert.Equal(["down:1", "click:1", "mouse-click:1", "up:1"], events);
+        // However long the first click kept the window busy.
+        Thread.Sleep(600);
+        Assert.Equal([2], Click(1_100));
+        Assert.Equal(["down:2", "double:2", "mouse-double:2", "up:1"], events);
+        Assert.Equal([1], Click(1_200));
+        // Two slow clicks that wait together stay two clicks.
+        Assert.Equal([1], Click(10_000));
+        Assert.Equal([1], Click(10_900));
+        // The 32 bits run over; another button; another place.
+        Assert.Equal([1], Click(uint.MaxValue - 40));
+        Assert.Equal([2], Click(60));
+        Assert.Equal([1], Click(20_000));
+        Assert.Equal([1], Click(20_100, button: LibrePointerButton.Secondary));
+        Assert.Equal([1], Click(20_200, x: 80, button: LibrePointerButton.Secondary));
+    }
+
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]

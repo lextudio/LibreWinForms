@@ -6974,6 +6974,12 @@ public partial class CanonicalLifecycleTests
             window!.SendInput(input);
         }
 
+        internal void SendFormInput(Form form, in LibreInputEvent input)
+        {
+            Handles.TryGet(GetWindowHandle(form), out HeadlessWindow? window).Should().BeTrue();
+            window!.SendInput(input);
+        }
+
         internal void SendFormInput(Form form, LibreInputEventKind kind)
         {
             Handles.TryGet(GetWindowHandle(form), out HeadlessWindow? window).Should().BeTrue();
