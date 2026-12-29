@@ -57,6 +57,8 @@ internal sealed class DesktopTextInput : IDisposable
     // The composition, which is the whole of TextCore's document.
     private string _text = string.Empty;
     private int _caret;
+    // The context that handles a key now. What it types can take the focus away, which drops the context.
+    private CoreTextEditContext? _keyContext;
     private bool _isComposing;
     // Where the caret was when the composition began: the input method puts its candidates there.
     private DesktopTextCaret? _compositionAnchor;
@@ -105,9 +107,21 @@ internal sealed class DesktopTextInput : IDisposable
     /// <returns>True when the input method took the key: the window must ignore it and the text it makes.</returns>
     internal bool ProcessKey(int? windowsVirtualKey, bool shift, bool control)
     {
-        if (!ForwardsKeys || _sent is null || windowsVirtualKey is not { } virtualKey)
+        if (!ForwardsKeys || (_sent is null && _borrower is null) || windowsVirtualKey is not { } virtualKey)
             return false;
-        return _context!.ProcessKeyEvent(virtualKey, shift, control);
+
+        CoreTextEditContext context = _context!;
+        _keyContext = context;
+        try
+        {
+            return context.ProcessKeyEvent(virtualKey, shift, control);
+        }
+        finally
+        {
+            _keyContext = null;
+            if (!ReferenceEquals(context, _context))
+                context.Dispose();
+        }
     }
 
     /// <summary>Tells the input method what has the keyboard focus and where its caret is.</summary>
@@ -163,29 +177,39 @@ internal sealed class DesktopTextInput : IDisposable
     /// loan ends this class neither listens to the context nor tells it anything.
     /// </summary>
     /// <remarks>
-    /// Only for Wayland: there a second context for the same window gets the same text, and the one that is disabled last
-    /// disables the other as well.
+    /// For Wayland, where a second context for the same window gets the same text, and the one that is disabled last
+    /// disables the other as well, and for X11, where only this class gets the keys to pass to the input method.
+    /// On X11 each loan has a context of its own: an input method that loses the focus while it composes answers with the
+    /// next key, and would then replace text at a place in the document of another editor.
     /// </remarks>
     /// <param name="borrower">The editor; the loan of another one ends.</param>
     /// <param name="loanEnded">Called once, however the loan ends: the editor takes its handlers off there.</param>
     /// <returns>The attached context, or null where there is none to lend.</returns>
     internal CoreTextEditContext? Lend(object borrower, Action loanEnded)
     {
-        if (_window.Native?.Wayland is null || !EnsureContext())
+        if (_window.Native?.Wayland is null && !_forwardsKeys)
             return null;
-
-        CoreTextEditContext context = _context!;
         if (ReferenceEquals(_borrower, borrower))
-            return context;
+            return _context;
 
         EndLoan();
         if (_sent is not null)
         {
             _sent = null;
             EndComposition(commit: false);
-            context.NotifyFocusLeave();
+            _context?.NotifyFocusLeave();
         }
 
+        if (_forwardsKeys)
+        {
+            DropContext();
+            _attachFailed = false;
+        }
+
+        if (!EnsureContext())
+            return null;
+
+        CoreTextEditContext context = _context!;
         Listen(context, listen: false);
         _borrower = borrower;
         _loanEnded = loanEnded;
@@ -211,6 +235,12 @@ internal sealed class DesktopTextInput : IDisposable
         _loanEnded = null;
         context.NotifyFocusLeave();
         loanEnded?.Invoke();
+
+        if (_forwardsKeys)
+        {
+            DropContext();
+            return;
+        }
 
         context.IsReadOnly = false;
         context.IsInputActive = null;
@@ -379,7 +409,15 @@ internal sealed class DesktopTextInput : IDisposable
     {
         EndLoan();
         _sent = null;
-        _context?.Dispose();
+        DropContext();
+    }
+
+    private void DropContext()
+    {
+        if (!ReferenceEquals(_context, _keyContext))
+            _context?.Dispose();
         _context = null;
+        _text = string.Empty;
+        _caret = 0;
     }
 }
