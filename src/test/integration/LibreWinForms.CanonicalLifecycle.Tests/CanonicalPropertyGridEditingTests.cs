@@ -81,6 +81,13 @@ public partial class CanonicalLifecycleTests
         SendPointer(platform, owner, LibreInputEventKind.PointerUp, value);
         Assert.Equal("TabIndex", grid.SelectedGridItem!.Label);
         Assert.True(edit.Focused);
+        // The view invalidates the edit box while it paints: that must not make the window paint again, without an end.
+        int paints = 0;
+        owner.Paint += (_, _) => paints++;
+        owner.Invalidate(invalidateChildren: true);
+        owner.Update();
+        owner.Update();
+        Assert.Equal(1, paints);
         SendPointer(platform, owner, LibreInputEventKind.PointerMove, new Point(2, 2));
         SendDropdownText(platform, owner, "1");
         Assert.Equal("01", edit.Text); // The click was behind the only character.

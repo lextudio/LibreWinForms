@@ -11788,15 +11788,17 @@ public unsafe partial class Control :
 
     internal void SetPortableHostInvalidated(Action? invalidated) => _window.PortableHostInvalidated = invalidated;
 
-    // The control of a hosted tree whose own painting runs now.
+    // The control whose own painting runs now, and the part of its window that is painted anew. Null: all of it.
     [ThreadStatic]
-    private static Control? s_portableHostPainting;
+    private static (Control Control, Rectangle? Dirty)? s_portablePainting;
 
     private void InvalidatePortable(Rectangle dirtyRectangle)
     {
-        // A hosted tree is always painted whole, and a control before its children. PropertyGridView invalidates its edit
-        // box each time it paints: that box is still to come, and telling the host would make it paint for ever.
-        if (s_portableHostPainting is { } painting && painting != this && painting.Contains(this))
+        // A control is painted before its children. PropertyGridView invalidates its edit box each time it paints: that box
+        // is still to come in the same painting, and asking for another one would make the window paint for ever.
+        (Control Control, Rectangle? Dirty)? painting = s_portablePainting;
+        bool isStillToCome = painting is { } running && running.Control != this && running.Control.Contains(this);
+        if (isStillToCome && painting!.Value.Dirty is null)
         {
             return;
         }
@@ -11811,6 +11813,13 @@ public unsafe partial class Control :
             offsetX = checked(offsetX + root._x + parentInsets.Left);
             offsetY = checked(offsetY + root._y + parentInsets.Top);
             root = parent;
+        }
+
+        // Only what lies in the dirty part gets painted.
+        Rectangle bounds = new(offsetX - insets.Left, offsetY - insets.Top, _width, _height);
+        if (isStillToCome && painting!.Value.Dirty!.Value.IntersectsWith(bounds))
+        {
+            return;
         }
 
         root._window.InvalidatePortable(new LibreRectangle(
@@ -11881,7 +11890,17 @@ public unsafe partial class Control :
         {
             if (layer.Graphics is { } graphics)
             {
-                PaintPortableClientAndFrame(graphics, localClip);
+                LibreRectangle dirty = frame.DirtyRectangle;
+                (Control Control, Rectangle? Dirty)? outerPainting = s_portablePainting;
+                s_portablePainting = (this, new Rectangle(dirty.X, dirty.Y, dirty.Width, dirty.Height));
+                try
+                {
+                    PaintPortableClientAndFrame(graphics, localClip);
+                }
+                finally
+                {
+                    s_portablePainting = outerPainting;
+                }
             }
         }
 
@@ -11936,8 +11955,8 @@ public unsafe partial class Control :
             absoluteClip.Y - absoluteLocation.Y,
             absoluteClip.Width,
             absoluteClip.Height);
-        Control? outerPainting = s_portableHostPainting;
-        s_portableHostPainting = hosted ? this : null;
+        (Control Control, Rectangle? Dirty)? outerPainting = s_portablePainting;
+        s_portablePainting = hosted ? (this, null) : null;
         try
         {
             using (new PortableWindowPainting(graphics, absoluteLocation, localClip))
@@ -11947,7 +11966,7 @@ public unsafe partial class Control :
         }
         finally
         {
-            s_portableHostPainting = outerPainting;
+            s_portablePainting = outerPainting;
         }
 
         if (ChildControls is not { } children)
