@@ -11,6 +11,8 @@ internal interface INativePopupAdmissionHost
 {
     void VerifyAccess();
     bool Visible { get; }
+    /// <summary>Whether the system may decline to show an admitted popup. The program then goes on without it.</summary>
+    bool MayStayHidden => false;
     bool TryResolveOwner(LibreHandle owner, out NativeWindowHandle nativeOwner);
     bool PrepareOwner(NativeWindowHandle owner);
     bool ClearOwner();
@@ -85,7 +87,7 @@ internal sealed class NativePopupAdmission(INativePopupAdmissionHost host)
             if (!host.ShowOwned(nativeOwner, host.ShowWithoutActivation))
                 throw new PlatformNotSupportedException("The native host rejected nonactivating popup display.");
             host.VerifyAccess();
-            if (!host.Visible)
+            if (!host.Visible && !host.MayStayHidden)
                 throw new InvalidOperationException("Native popup display did not make the owned window visible.");
         }
         catch (Exception failure)

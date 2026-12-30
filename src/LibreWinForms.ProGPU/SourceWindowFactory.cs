@@ -3,6 +3,7 @@
 
 using LibreWinForms.Platform;
 using ProGPU.Backend;
+using ProGPU.Wayland;
 using Silk.NET.Windowing;
 
 namespace LibreWinForms.ProGPU;
@@ -11,6 +12,10 @@ internal static class SourceWindowFactory
 {
     internal static bool UsesOwnedCocoaPopup(bool isMacOS, LibreWindowOptions options)
         => isMacOS && options.HasFlag(LibreWindowOptions.Popup);
+
+    /// <summary>A window of the Wayland compositor, or <see langword="null"/> where the process does not use that backend.</summary>
+    internal static WaylandWindow? TryCreateWayland(WindowOptions options, bool popup)
+        => popup ? WaylandWindow.TryCreatePopup(options) : WaylandWindow.TryCreate(options, popupOwner: null);
 
     internal static IWindow Create(bool ownedCocoaPopup, WindowOptions options, Action wakeHost)
     {

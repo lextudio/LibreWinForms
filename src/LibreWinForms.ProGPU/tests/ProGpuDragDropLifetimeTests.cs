@@ -276,10 +276,7 @@ public sealed class ProGpuDragDropLifetimeTests
 
         DropEffects Raise(DropStep step)
         {
-            // Only the package makes them.
-            var e = (DropEventArgs)Activator.CreateInstance(
-                typeof(DropEventArgs), BindingFlags.Instance | BindingFlags.NonPublic, null,
-                [step, new DroppedText(), DropEffects.Copy, 1.0, 2.0], null)!;
+            SystemDrop e = new(step, new DroppedText(), DropEffects.Copy);
             input.ExternalDrop!(Window, new LibrePoint(1, 2), e);
             return e.Effect;
         }
@@ -310,7 +307,7 @@ public sealed class ProGpuDragDropLifetimeTests
         internal int EndCount { get; set; }
         internal bool Outside { get; set; }
         internal Func<ClipboardCopy, DropEffects, Action<DropEffects>, bool>? OnSystem { get; set; }
-        public Action<LibreHandle, LibrePoint, DropEventArgs>? ExternalDrop { get; set; }
+        public Action<LibreHandle, LibrePoint, SystemDrop>? ExternalDrop { get; set; }
 
         public bool IsOutside(LibreHandle sourceWindow, LibrePoint screenPosition) => Outside;
 

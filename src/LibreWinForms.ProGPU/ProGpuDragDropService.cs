@@ -38,7 +38,7 @@ internal interface IProGpuDragInputSource
     bool TryHandToSystem(LibreHandle sourceWindow, ClipboardCopy copy, DropEffects allowed, Action<DropEffects> completed) => false;
 
     /// <summary>Told on the window's thread of what the system drags over a window, and where on the screen.</summary>
-    Action<LibreHandle, LibrePoint, DropEventArgs>? ExternalDrop { set { } }
+    Action<LibreHandle, LibrePoint, SystemDrop>? ExternalDrop { set { } }
 }
 
 /// <summary>
@@ -308,7 +308,7 @@ public sealed class ProGpuDragDropService : ILibreDragDropService
         internal LibreDragDropEffects Effect { get; set; }
     }
 
-    private void ReceiveExternalDrop(LibreHandle window, LibrePoint position, DropEventArgs e)
+    private void ReceiveExternalDrop(LibreHandle window, LibrePoint position, SystemDrop e)
     {
         if (e.Step == DropStep.Enter)
         {

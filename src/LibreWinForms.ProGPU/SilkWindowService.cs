@@ -11,6 +11,7 @@ using LibreWinForms.Platform;
 using OpenAvalon.Desktop;
 using ProGPU.Backend;
 using ProGPU.Scene;
+using ProGPU.Wayland;
 using Silk.NET.Core;
 using Silk.NET.Input;
 using Silk.NET.Maths;
@@ -175,15 +176,18 @@ public sealed class SilkWindowService : ILibreWindowService, ILibreExternalWindo
     bool IProGpuDragInputSource.TryHandToSystem(
         LibreHandle sourceWindow, ClipboardCopy copy, DropEffects allowed, Action<DropEffects> completed)
         => _handles.TryGet(sourceWindow, out SilkLibreWindow? window)
-            && DragDropHost.TryStart(window.SystemWindow, copy, allowed, window.Dispatcher.Post, effect =>
+            && window.TryStartSystemDrag(copy, allowed, effect =>
             {
                 _dragInput.Release(window);
                 completed(effect);
             });
 
-    Action<LibreHandle, LibrePoint, DropEventArgs>? IProGpuDragInputSource.ExternalDrop { set => ExternalDrop = value; }
+    Action<LibreHandle, LibrePoint, SystemDrop>? IProGpuDragInputSource.ExternalDrop { set => ExternalDrop = value; }
 
-    internal Action<LibreHandle, LibrePoint, DropEventArgs>? ExternalDrop { get; private set; }
+    internal Action<LibreHandle, LibrePoint, SystemDrop>? ExternalDrop { get; private set; }
+
+    /// <summary>The last window that got the keyboard while it took input.</summary>
+    internal SilkLibreWindow? LastActive { get; set; }
 
     internal ProGpuDragCancellation? PrepareDragPointerCancellation(SilkLibreWindow window)
         => _dragInput.PreparePointerCancellation(window);
@@ -289,6 +293,8 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
     private readonly ILibreMonitorService _monitors;
     private readonly ILibreWindowEvents _events;
     private readonly IWindow _window;
+    // The same window where it is one of the Wayland compositor and not GLFW's.
+    private readonly WaylandWindow? _wayland;
     private readonly bool _usesOwnedCocoaPopup;
     private readonly NativeModalWindowLifetime _modalLifetime;
     private readonly bool _enableNativeModalSessions;
@@ -396,7 +402,16 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
             WindowBorder = ToSilkWindowBorder(ResolveBorder(options.Options)),
         };
 
-        _window = SourceWindowFactory.Create(_usesOwnedCocoaPopup, silkOptions, dispatcher.Wake);
+        _wayland = SourceWindowFactory.TryCreateWayland(silkOptions, options.Options.HasFlag(LibreWindowOptions.Popup));
+        if (_wayland is not null)
+        {
+            _wayland.FinishDrawing = FinishDrawing;
+            _window = _wayland;
+        }
+        else
+        {
+            _window = SourceWindowFactory.Create(_usesOwnedCocoaPopup, silkOptions, dispatcher.Wake);
+        }
         _modalLifetime = new(_window, _usesOwnedCocoaPopup, dispatcher.Wake);
         _controller = new SilkWindowController(_window);
         _controller.SetIsPopup(options.Options.HasFlag(LibreWindowOptions.Popup));
@@ -418,7 +433,12 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         try
         {
             _window.Initialize();
-            if (OperatingSystem.IsLinux() && _window.Native?.Wayland is { } wayland)
+            if (_wayland is not null)
+            {
+                ClipboardHost.UseWayland(new WaylandClipboard());
+                _wayland.DragDropReceived += OnWaylandDrop;
+            }
+            else if (OperatingSystem.IsLinux() && _window.Native?.Wayland is { } wayland)
             {
                 // GLFW itself exchanges text only.
                 ClipboardHost.UseWaylandDisplay(wayland.Display);
@@ -428,7 +448,8 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
                 ClipboardHost.UseX11Windows();
             }
 
-            _drops = DragDropHost.Attach(SystemWindow, dispatcher.Post, OnSystemDrop, _window.Native?.X11?.Display ?? 0);
+            if (_wayland is null)
+                _drops = DragDropHost.Attach(SystemWindow, dispatcher.Post, OnSystemDrop, _window.Native?.X11?.Display ?? 0);
 
             ApplyControllerBorder(_usesOwnedCocoaPopup ? LibreWindowBorder.Hidden : ResolveBorder(options.Options));
             if (_usesOwnedCocoaPopup)
@@ -438,11 +459,12 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
             _controller.SetCanClose(_canClose);
             _controller.SetCanMinimize(_canMinimize);
             _controller.SetCanMaximize(_canMaximize);
+            ApplyWaylandFrame();
             ApplyNativeOption(() => _controller.SetOpacity(_opacity), "opacity");
             _controller.SetShowInTaskbar(_showInTaskbar);
 #pragma warning disable SYSLIB5002 // Application.SetColorMode switches the system colors; the title bar goes with them.
             if (!_usesOwnedCocoaPopup && System.Drawing.SystemColors.UseAlternativeColorSet)
-                _controller.SetTheme(NativeWindowTheme.Dark);
+                ApplyTheme(dark: true);
 #pragma warning restore SYSLIB5002
             _reportedDpiScale = DpiScale;
             _reportedFramebufferScale = FramebufferScale;
@@ -478,7 +500,7 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
     public void UseDialogFrame(bool dark, (System.Drawing.Color Back, System.Drawing.Color Text)? titleBar)
     {
         VerifyAccess();
-        _controller.SetTheme(dark ? NativeWindowTheme.Dark : NativeWindowTheme.Light);
+        ApplyTheme(dark, titleBar);
         if (OperatingSystem.IsWindows() && _window.Native?.Win32 is { } win32)
         {
             const int ExtendedStyle = -20;
@@ -505,6 +527,17 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
             SetWindowPos(win32.Hwnd, 0, 0, 0, 0, 0, 0x37);
         }
     }
+
+    private void ApplyTheme(bool dark, (System.Drawing.Color Back, System.Drawing.Color Text)? titleBar = null)
+    {
+        _controller.SetTheme(dark ? NativeWindowTheme.Dark : NativeWindowTheme.Light);
+        // The title bar that is drawn here where the compositor draws none.
+        _wayland?.SetTitleBarColors(titleBar is { } colors
+            ? new((uint)colors.Back.ToArgb(), (uint)colors.Text.ToArgb())
+            : dark ? new(0xff303030, 0xffffffff) : default);
+    }
+
+    private void ApplyWaylandFrame() => _wayland?.SetFrameOptions(canResizeBorderless: false, _canMinimize, _canMaximize);
 
     private bool _cloaked;
     private int _cloakedRetries;
@@ -582,14 +615,34 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         _ => 0,
     };
 
+    /// <summary>Hands a drag to the system. What it says at the end may come before this returns.</summary>
+    internal bool TryStartSystemDrag(ClipboardCopy copy, DropEffects allowed, Action<DropEffects> completed)
+        => _wayland is not null
+            ? _wayland.TryStartDrag(copy, (int)allowed, effect => completed((DropEffects)effect))
+            : DragDropHost.TryStart(SystemWindow, copy, allowed, _dispatcher.Post, completed);
+
+    private void OnWaylandDrop(WaylandDropEventArgs e)
+    {
+        SystemDrop drop = new(e.Step, e.Data, e.Allowed);
+        OnSystemDrop(drop, e.X, e.Y);
+        e.Effect = drop.Effect;
+    }
+
     private void OnSystemDrop(DropEventArgs e)
+    {
+        SystemDrop drop = new(e.Step, e.Data, e.Allowed);
+        OnSystemDrop(drop, e.X, e.Y);
+        e.Effect = drop.Effect;
+    }
+
+    private void OnSystemDrop(SystemDrop e, double x, double y)
     {
         if (_disposed || !_enabled)
         {
             return;
         }
 
-        LibrePoint inWindow = ToManagedPoint(new Vector2((float)e.X, (float)e.Y));
+        LibrePoint inWindow = ToManagedPoint(new Vector2((float)x, (float)y));
         LibreRectangle bounds = Bounds;
         _service.ExternalDrop?.Invoke(Handle, new LibrePoint(bounds.X + inWindow.X, bounds.Y + inWindow.Y), e);
     }
@@ -673,7 +726,10 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
                 }
             }
 
-            _controller.SetParent(nativeOwner);
+            if (_wayland is not null)
+                _wayland.SetOwner(_wayland.Connection.FindWindow(nativeOwner.Handle));
+            else
+                _controller.SetParent(nativeOwner);
             _owner = value;
         }
     }
@@ -791,6 +847,7 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
 
             _canMinimize = value;
             _controller.SetCanMinimize(value);
+            ApplyWaylandFrame();
         }
     }
 
@@ -807,6 +864,7 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
 
             _canMaximize = value;
             _controller.SetCanMaximize(value);
+            ApplyWaylandFrame();
         }
     }
 
@@ -870,6 +928,10 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
             return;
         }
 
+        // The compositor opens each popup above those before it, and nothing changes that order.
+        if (_popupAdmission is not null && _wayland is not null)
+            return;
+
         bool accepted = _controller.SetZOrder(order);
         if (_popupAdmission is not null && !accepted)
             throw new PlatformNotSupportedException("The native host rejected popup ordering.");
@@ -910,9 +972,9 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         _maximumSize = maximum;
     }
 
-    public double FramebufferScale => DisplayScaleResolver.ResolveWindowFramebufferScale(_window);
+    public double FramebufferScale => _wayland?.Scale ?? DisplayScaleResolver.ResolveWindowFramebufferScale(_window);
 
-    public double DpiScale => DisplayScaleResolver.ResolveWindowDisplayScale(_window, ResolveMonitorDpiScale());
+    public double DpiScale => _wayland?.Scale ?? DisplayScaleResolver.ResolveWindowDisplayScale(_window, ResolveMonitorDpiScale());
 
     public void SetIcons(IReadOnlyList<LibreWindowIcon> icons)
     {
@@ -947,6 +1009,9 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         if (_popupAdmission is not null)
         {
             _popupAdmission.Show();
+            // As below: what a surface showed is gone once it was hidden.
+            if (_wayland is not null)
+                RequestPaint(dirtyRectangle: null);
         }
         else
         {
@@ -1001,6 +1066,9 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
 
     void INativePopupAdmissionHost.VerifyAccess() => VerifyAccess();
 
+    // A compositor may close a popup at once, or not answer at all.
+    bool INativePopupAdmissionHost.MayStayHidden => _wayland is not null;
+
     bool INativePopupAdmissionHost.TryResolveOwner(LibreHandle owner, out NativeWindowHandle nativeOwner)
     {
         if (_handles.TryGet(owner, out SilkLibreWindow? silkOwner))
@@ -1028,12 +1096,23 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
     }
 
     bool INativePopupAdmissionHost.PrepareOwner(NativeWindowHandle owner)
-        => NativePopupWindow.TryPrepareOwner(owner, _window);
+        => _wayland is not null ? BindWaylandOwner(owner) : NativePopupWindow.TryPrepareOwner(owner, _window);
 
-    bool INativePopupAdmissionHost.ClearOwner() => _controller.SetParent(NativeWindowHandle.Empty);
+    private bool BindWaylandOwner(NativeWindowHandle owner)
+        => _wayland!.Connection.FindWindow(owner.Handle) is { } parent && _wayland.SetPopupParent(parent);
+
+    bool INativePopupAdmissionHost.ClearOwner()
+        => _wayland is not null ? _wayland.SetPopupParent(null) : _controller.SetParent(NativeWindowHandle.Empty);
 
     bool INativePopupAdmissionHost.ShowOwned(NativeWindowHandle owner, Action showWithoutActivation)
-        => NativePopupWindow.TryShowOwned(owner, _window, showWithoutActivation);
+    {
+        if (_wayland is null)
+            return NativePopupWindow.TryShowOwned(owner, _window, showWithoutActivation);
+        if (!BindWaylandOwner(owner))
+            return false;
+        showWithoutActivation();
+        return true;
+    }
 
     void INativePopupAdmissionHost.ShowWithoutActivation()
     {
@@ -1041,7 +1120,13 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         EnsureRenderer();
         RequireOwnedModalInput();
         // The actual provider owns nonactivation and callback-safe native identity.
-        // An owned panel must never enter the GLFW visibility path.
+        // An owned panel must never enter the GLFW visibility path. A Wayland popup never takes the focus.
+        if (_wayland is not null)
+        {
+            _wayland.IsVisible = true;
+            return;
+        }
+
         NativePopupWindow.ShowWithoutActivation(_window);
     }
 
@@ -1080,10 +1165,12 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         // surface, character callback or logical handle behind, even if another
         // cleanup operation or a user callback fails.
         Release(() => _service.Unregister(this));
+        if (ReferenceEquals(_service.LastActive, this)) _service.LastActive = null;
         Release(() => _dispatcher.Unregister(this));
         Release(() => { _textCoreInput?.Dispose(); _textCoreInput = null; });
         Release(() => { _childFocus?.Dispose(); _childFocus = null; });
         Release(() => { _drops?.Dispose(); _drops = null; });
+        if (_wayland is not null) _wayland.DragDropReceived -= OnWaylandDrop;
         // AppKit keeps the elements of the view: they must not ask a window that is gone.
         Release(() => { _accessibility?.Dispose(); _accessibility = null; });
         // Hide without destroying a surface that failed GPU cleanup may still own.
@@ -1677,7 +1764,11 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
     {
         _window.Load += OnLoad;
         _window.Render += OnRender;
-        _window.Resize += _ => NotifyBoundsChanged();
+        _window.Resize += _ =>
+        {
+            PlaceFilledWindow();
+            NotifyBoundsChanged();
+        };
         _window.FramebufferResize += _ => OnPresentationGeometryChanged();
         _window.Move += _ =>
         {
@@ -1709,11 +1800,48 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
             }
         }
 
+        // Windows does not activate a disabled window. The window managers of Linux do, after a click on the owner of a dialog:
+        // the dialog takes the keyboard back.
+        if (focused && OperatingSystem.IsLinux())
+        {
+            if (_enabled)
+                _service.LastActive = this;
+            else if (_service.LastActive is { _disposed: false, _enabled: true, Visible: true } dialog)
+                dialog._window.Focus();
+        }
+
         EmitInput(focused ? LibreInputEventKind.FocusGained : LibreInputEventKind.FocusLost);
+    }
+
+    private Vector2D<int>? _placeBeforeFilling;
+
+    /// <summary>
+    /// A Wayland window does not learn where it is, but one that fills its screen ends where the screen does. With that place
+    /// the menus know how much room there is for them.
+    /// </summary>
+    private void PlaceFilledWindow()
+    {
+        if (_wayland is null || _initializing)
+            return;
+        if (_window.WindowState is not (WindowState.Maximized or WindowState.Fullscreen))
+        {
+            if (_placeBeforeFilling is { } place && _window.WindowState == WindowState.Normal)
+            {
+                _placeBeforeFilling = null;
+                _window.Position = place;
+            }
+
+            return;
+        }
+
+        _placeBeforeFilling ??= _window.Position;
+        LibreRectangle screen = _monitors.GetNearest(new(_window.Position.X, _window.Position.Y, _window.Size.X, _window.Size.Y)).Bounds;
+        _window.Position = new(screen.Right - _window.Size.X, screen.Bottom - _window.Size.Y);
     }
 
     private void OnStateChanged(WindowState state)
     {
+        PlaceFilledWindow();
         if (!_initializing)
         {
             _events.StateChanged(FromSilkWindowState(state));
@@ -1843,6 +1971,7 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
             _coordinateMode,
             _reportedDpiScale,
             _reportedFramebufferScale);
+        _wayland?.SetContentSizeLimits(new(nativeMinimum.Width, nativeMinimum.Height), new(nativeMaximum.Width, nativeMaximum.Height));
         ApplyNativeOption(() => _controller.SetSizeConstraints(
             new NativeWindowSize(nativeMinimum.Width, nativeMinimum.Height),
             new NativeWindowSize(
@@ -1880,10 +2009,13 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         // setup, so normal display can acquire the owner's device-domain cache.
         if (_popupAdmission is null)
             EnsureRenderer();
-        _input = NativeWindowInput.CreateInput(_window);
+        if (_wayland is not null)
+            _input = _wayland.Connection.Input.CreateContext(_wayland);
+        else
+            _input = NativeWindowInput.CreateInput(_window);
         nint characterWindow = _window.Native?.Glfw ?? 0;
         _characters = DesktopCharacterSequence.Current;
-        if (NativePointerInput.RequiresGlfwCharacters(_input, _popupAdmission is not null, characterWindow))
+        if (_wayland is null && NativePointerInput.RequiresGlfwCharacters(_input, _popupAdmission is not null, characterWindow))
         {
             _characterInput = new GlfwCharacterInput(new GlfwCharacterCallbacks(characterWindow), characterWindow,
                 _characters, this, Timestamp);
@@ -1909,6 +2041,8 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         {
             keyboard.KeyDown += OnKeyDown;
             keyboard.KeyUp += OnKeyUp;
+            if (_wayland is not null)
+                keyboard.KeyChar += OnKeyChar;
         }
 
         if (_input is INativePointerInputContext nativePointer)
@@ -2016,7 +2150,17 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
             return;
         }
 
-        NativeWindowInput.SetInputTransparent(_window, true);
+        if (_wayland is not null)
+            _wayland.IsInputTransparent = true;
+        else
+            NativeWindowInput.SetInputTransparent(_window, true);
+    }
+
+    // The compositor may hold the last frame of a window until the graphics card is done with it.
+    private void FinishDrawing()
+    {
+        if (_wgpuContext is { IsDeviceLost: false } context)
+            context.WaitIdle();
     }
 
     private void OnRender(double delta)
@@ -2170,6 +2314,7 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
                 framebufferHeight,
                 dpiScale,
                 targetView);
+            _wayland?.OnPresenting();
             context.Api.SurfacePresent(context.Surface);
             presented = true;
         }
@@ -2224,6 +2369,18 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         }
 
         EmitInput(LibreInputEventKind.KeyDown, key: libreKey, modifiers: modifiers);
+        // GLFW reports the character of Alt with a letter itself.
+        if (_wayland is not null && !_disposed && DesktopKeyboard.GetAccessKey(
+            DesktopKeyboard.Translate(keyboard, key, scanCode, _window), DesktopKeyboard.ReadModifiers(_input, _window)) is char access)
+        {
+            EmitInput(LibreInputEventKind.SystemTextInput, text: access.ToString(), modifiers: modifiers);
+        }
+    }
+
+    private void OnKeyChar(IKeyboard keyboard, char character)
+    {
+        _ = keyboard;
+        EmitInput(LibreInputEventKind.TextInput, text: character.ToString(), modifiers: ReadModifiers());
     }
 
     private void OnKeyUp(IKeyboard keyboard, Key key, int scanCode)
@@ -2240,14 +2397,18 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
     }
 
     private void OnMouseDown(IMouse mouse, MouseButton button)
-        => EmitPointer(LibreInputEventKind.PointerDown, mouse.Position, button, ButtonTimestamp(button, pressed: true));
+        => EmitPointer(LibreInputEventKind.PointerDown, mouse.Position, button, ButtonTimestamp(mouse, button, pressed: true));
 
     private void OnMouseUp(IMouse mouse, MouseButton button)
-        => EmitPointer(LibreInputEventKind.PointerUp, mouse.Position, button, ButtonTimestamp(button, pressed: false));
+    {
+        long time = ButtonTimestamp(mouse, button, pressed: false);
+        WindowsMouseCapture.Release(mouse);
+        EmitPointer(LibreInputEventKind.PointerUp, mouse.Position, button, time);
+    }
 
     // Clicks are counted by it; a window that is busy handles them late.
-    private long ButtonTimestamp(MouseButton button, bool pressed)
-        => unchecked((uint)(DesktopButtonTime.Read(_window, button, pressed) ?? Environment.TickCount)) * TimeSpan.TicksPerMillisecond;
+    private long ButtonTimestamp(IMouse mouse, MouseButton button, bool pressed)
+        => unchecked((uint)((mouse is ITimedMouse timed ? timed.ButtonTime : DesktopButtonTime.Read(_window, button, pressed)) ?? Environment.TickCount)) * TimeSpan.TicksPerMillisecond;
 
     private void OnMouseMove(IMouse mouse, Vector2 position)
     {

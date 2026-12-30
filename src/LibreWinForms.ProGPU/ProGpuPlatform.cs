@@ -63,8 +63,8 @@ public static class ProGpuPlatform
         ArgumentNullException.ThrowIfNull(desktopCapture);
         ArgumentNullException.ThrowIfNull(nativeFonts);
         ArgumentNullException.ThrowIfNull(nativeGraphics);
-        // Before anything starts GLFW, which reads XMODIFIERS once. In a Wayland session its windows go to Xwayland: on
-        // Wayland itself GLFW gives a popup no owner, so no menu or drop-down list could open.
+        // Before anything starts GLFW, which reads XMODIFIERS once. A Wayland session gets the windows of ProGPU.Wayland. Where
+        // they cannot be used, GLFW's go to Xwayland: on Wayland itself GLFW gives a popup no owner, so no menu would open.
         global::OpenAvalon.Desktop.DesktopGlfwPlatform.ConfigureBeforeFirstGlfwUse(x11Session: true);
         ProGpuDispatcher dispatcher = new();
         ManagedLibreHandleRegistry handles = new();

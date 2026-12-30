@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using LibreWinForms.Platform;
+using ProGPU.Wayland;
 using NativeDesktopScreenInfo = global::ProGPU.Backend.NativeDesktopScreenInfo;
 using Silk.NET.GLFW;
 using Silk.NET.Maths;
@@ -11,7 +12,7 @@ namespace LibreWinForms.ProGPU;
 
 /// <summary>
 ///  Monitor inventory for the portable WinForms screen APIs: from Silk.NET, or from the platform itself where
-///  <see cref="global::ProGPU.Backend.NativeDesktopScreen"/> has the answer (macOS).
+///  <see cref="global::ProGPU.Backend.NativeDesktopScreen"/> has the answer (macOS), or from the Wayland compositor.
 /// </summary>
 public sealed class SilkMonitorService : ILibreMonitorService
 {
@@ -21,7 +22,7 @@ public sealed class SilkMonitorService : ILibreMonitorService
     private readonly Func<IMonitor, Rectangle<int>?>? _getWorkArea;
     private readonly Func<IMonitor, double?>? _getNativeCoordinateScale;
     private readonly Func<IMonitor, Rectangle<int>?>? _getBounds;
-    private readonly Func<IReadOnlyList<NativeDesktopScreenInfo>>? _getNativeScreens;
+    private readonly Func<IReadOnlyList<NativeDesktopScreenInfo>?>? _getNativeScreens;
 
     public SilkMonitorService()
         : this(
@@ -41,7 +42,7 @@ public sealed class SilkMonitorService : ILibreMonitorService
             TryGetGlfwMonitorWorkArea,
             TryGetGlfwNativeCoordinateScale,
             TryGetGlfwMonitorBounds,
-            OperatingSystem.IsMacOS() ? GetAppKitScreens : null)
+            OperatingSystem.IsMacOS() ? GetAppKitScreens : OperatingSystem.IsLinux() ? GetWaylandScreens : null)
     {
     }
 
@@ -72,7 +73,7 @@ public sealed class SilkMonitorService : ILibreMonitorService
         Func<IMonitor, Rectangle<int>?>? getWorkArea,
         Func<IMonitor, double?>? getNativeCoordinateScale,
         Func<IMonitor, Rectangle<int>?>? getBounds,
-        Func<IReadOnlyList<NativeDesktopScreenInfo>>? getNativeScreens)
+        Func<IReadOnlyList<NativeDesktopScreenInfo>?>? getNativeScreens)
     {
         _getNativeScreens = getNativeScreens;
         _getMonitors = getMonitors ?? throw new ArgumentNullException(nameof(getMonitors));
@@ -87,9 +88,8 @@ public sealed class SilkMonitorService : ILibreMonitorService
     {
         // Where the platform answers itself, GLFW is not asked: on macOS it leaves out displays that are asleep,
         // which behind a locked screen is all of them.
-        if (_getNativeScreens is not null)
+        if (_getNativeScreens?.Invoke() is { } screens)
         {
-            IReadOnlyList<NativeDesktopScreenInfo> screens = _getNativeScreens();
             return screens.Count != 0
                 ? [.. screens.Select(ToMonitorInfo)]
                 : throw new PlatformNotSupportedException("The platform returned an empty screen inventory.");
@@ -160,6 +160,21 @@ public sealed class SilkMonitorService : ILibreMonitorService
         => global::ProGPU.Backend.NativeDesktopScreen.TryGetScreens(
             global::ProGPU.Backend.NativeWindowKind.Cocoa,
             out IReadOnlyList<NativeDesktopScreenInfo> screens) ? screens : [];
+
+    // Null where the windows are GLFW's, which knows its own screens then.
+    private static IReadOnlyList<NativeDesktopScreenInfo>? GetWaylandScreens()
+        => WaylandPlatform.IsUsed() && WaylandConnection.TryGetForCurrentThread() is { } connection
+            ? [.. connection.GetMonitors().Select(static (monitor, index) => new NativeDesktopScreenInfo(
+                (uint)index,
+                monitor.Name,
+                new(monitor.X, monitor.Y),
+                new(monitor.Width, monitor.Height),
+                // The compositor does not tell what its panels leave free.
+                new(monitor.X, monitor.Y),
+                new(monitor.Width, monitor.Height),
+                monitor.Scale,
+                monitor.IsPrimary))]
+            : null;
 
     private static LibreMonitor ToMonitorInfo(NativeDesktopScreenInfo screen) => new(
         $"display:{screen.Id}",

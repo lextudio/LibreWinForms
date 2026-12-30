@@ -4,6 +4,7 @@
 #pragma warning disable IDE0005 // This file is also compiled by projects without implicit usings.
 using System;
 using ProGPU.Backend;
+using ProGPU.Wayland;
 using Silk.NET.GLFW;
 #pragma warning restore IDE0005
 
@@ -17,13 +18,13 @@ internal enum LinuxGlfwPlatformPreference
 }
 
 /// <summary>
-/// Chooses the window system of GLFW on Linux. Windows Presentation Foundation and Windows Forms share it, also in one
+/// Chooses the window system of GLFW on Linux, for the windows that ProGPU.Wayland does not show. Windows Presentation Foundation and Windows Forms share it, also in one
 /// process, where the first of them decides.
 /// </summary>
 internal static class DesktopGlfwPlatform
 {
     /// <summary>"x11", "wayland" or "wayland-glfw"; the last two leave GLFW on Wayland.</summary>
-    internal const string LinuxWindowingEnvironmentVariable = "PROGPU_WPF_LINUX_WINDOWING";
+    internal const string LinuxWindowingEnvironmentVariable = WaylandPlatform.WindowingVariable;
     private const int GlfwPlatformHint = 0x00050003;
     private const int GlfwPlatformWayland = 0x00060003;
     private const int GlfwPlatformX11 = 0x00060004;
@@ -71,10 +72,6 @@ internal static class DesktopGlfwPlatform
         }
     }
 
-    internal static bool IsWaylandSession(string? sessionType, string? waylandDisplay) =>
-        string.Equals(sessionType, "wayland", StringComparison.OrdinalIgnoreCase)
-        || !string.IsNullOrWhiteSpace(waylandDisplay);
-
     /// <summary>What GLFW uses. Only a Wayland session needs a choice; in an X11 session GLFW finds X11 itself.</summary>
     internal static LinuxGlfwPlatformPreference ResolvePreference(
         string? sessionType,
@@ -93,7 +90,7 @@ internal static class DesktopGlfwPlatform
             return LinuxGlfwPlatformPreference.Wayland;
         }
 
-        if (IsWaylandSession(sessionType, waylandDisplay) && !string.IsNullOrWhiteSpace(x11Display))
+        if (WaylandPlatform.IsSession(sessionType, waylandDisplay) && !string.IsNullOrWhiteSpace(x11Display))
         {
             // GLFW cannot position Wayland toplevels, gives popups no owner there and does not expose the
             // xdg_toplevel + input serial needed by xdg_toplevel.move. Prefer
