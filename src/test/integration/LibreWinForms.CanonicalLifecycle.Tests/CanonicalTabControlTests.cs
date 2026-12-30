@@ -44,6 +44,21 @@ public partial class CanonicalLifecycleTests
             }
         }
 
+        // As comctl32 has it: 2 pixels around the row of headers, and the page 4 pixels from the other edges.
+        Rectangle first = tabs.GetTabRect(0);
+        Rectangle page = tabs.DisplayRectangle;
+        (int edge, int gap) = alignment switch
+        {
+            TabAlignment.Top => (first.Top, page.Top - first.Bottom),
+            TabAlignment.Bottom => (200 - first.Bottom, first.Top - page.Bottom),
+            TabAlignment.Left => (first.Left, page.Left - first.Right),
+            _ => (300 - first.Right, first.Left - page.Right),
+        };
+        Assert.Equal((2, 2), (edge, gap));
+        int text = TextRenderer.MeasureText("0", tabs.Font, new Size(int.MaxValue, int.MaxValue),
+            TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Height;
+        Assert.Equal(text + 5, alignment is TabAlignment.Left or TabAlignment.Right ? first.Width : first.Height);
+
         int selecting = 0;
         tabs.Selecting += (_, e) => e.Cancel = ++selecting == 2;
         Click(2);

@@ -26,11 +26,19 @@ public partial class TabControl
 
     private bool IsPortableVertical => Alignment is TabAlignment.Left or TabAlignment.Right;
 
-    /// <summary>The strip's thickness across <see cref="Alignment"/>: the item height.</summary>
-    private int GetPortableTabStripThickness()
+    // A header lies this far from the edge of the control and from the page; the selected one grows over it.
+    private int PortableTabEdge => Appearance == TabAppearance.Normal ? 2 : 0;
+
+    /// <summary>The headers' size across <see cref="Alignment"/>, for Segoe UI 9 (15 pixels high) 20 as with comctl32.</summary>
+    private int GetPortableTabHeight()
         => ShouldSerializeItemSize() && _itemSize.Height > 0
             ? _itemSize.Height
-            : FontHeight + (2 * _padding.Y);
+            : Appearance == TabAppearance.Normal
+                ? TextRenderer.MeasureText("0", Font, TextRenderer.MaxSize, TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Height + (2 * _padding.Y) - 1
+                : FontHeight + (2 * _padding.Y);
+
+    /// <summary>The strip's thickness across <see cref="Alignment"/>, up to the edge of the page.</summary>
+    private int GetPortableTabStripThickness() => PortableTabEdge + GetPortableTabHeight();
 
     private int GetPortableTabLength(int index)
     {
@@ -61,7 +69,8 @@ public partial class TabControl
     /// <summary>The header rectangle of tab <paramref name="index"/> (TCM_GETITEMRECT).</summary>
     private RECT GetPortableTabRect(int index)
     {
-        int thickness = GetPortableTabStripThickness();
+        int edge = PortableTabEdge;
+        int thickness = GetPortableTabHeight();
         int offset = PortableFirstTabOffset;
         for (int i = 0; i < index; i++)
         {
@@ -72,10 +81,10 @@ public partial class TabControl
         Size size = ClientSize;
         Rectangle bounds = Alignment switch
         {
-            TabAlignment.Bottom => new Rectangle(offset, size.Height - thickness, length, thickness),
-            TabAlignment.Left => new Rectangle(0, offset, thickness, length),
-            TabAlignment.Right => new Rectangle(size.Width - thickness, offset, thickness, length),
-            _ => new Rectangle(offset, 0, length, thickness),
+            TabAlignment.Bottom => new Rectangle(offset, size.Height - edge - thickness, length, thickness),
+            TabAlignment.Left => new Rectangle(edge, offset, thickness, length),
+            TabAlignment.Right => new Rectangle(size.Width - edge - thickness, offset, thickness, length),
+            _ => new Rectangle(offset, edge, length, thickness),
         };
 
         return bounds;
@@ -84,7 +93,7 @@ public partial class TabControl
     /// <summary>The page area (TCM_ADJUSTRECT with fLarger = FALSE), in client coordinates.</summary>
     private Rectangle GetPortableDisplayRectangle()
     {
-        int strip = TabCount > 0 ? GetPortableTabStripThickness() + 1 : PortablePageInset;
+        int strip = TabCount > 0 ? GetPortableTabStripThickness() + Math.Max(1, PortableTabEdge) : PortablePageInset;
         Size size = ClientSize;
         int acrossStrip = IsPortableVertical ? size.Width : size.Height;
         int alongStrip = IsPortableVertical ? size.Height : size.Width;
@@ -204,8 +213,8 @@ public partial class TabControl
                 graphics.RotateTransform(Alignment == TabAlignment.Left ? -90 : 90);
             }
 
-            // A header that is not selected begins two pixels lower.
-            float shift = isSelected || Appearance != TabAppearance.Normal ? 0 : Alignment == TabAlignment.Bottom ? -1 : 1;
+            // The selected header begins two pixels nearer to the edge.
+            float shift = !isSelected || Appearance != TabAppearance.Normal ? 0 : Alignment == TabAlignment.Bottom ? 1 : -1;
             RectangleF content = new(-length / 2f, (-thickness / 2f) + shift, length, thickness);
             if (_imageList is not null && page.ImageIndexer.ActualIndex is >= 0 and int image && image < _imageList.Images.Count)
             {
@@ -260,13 +269,13 @@ public partial class TabControl
         Size size = ClientSize;
         Rectangle top = Alignment switch
         {
-            TabAlignment.Bottom => new(bounds.X, 0, bounds.Width, bounds.Height),
-            TabAlignment.Left or TabAlignment.Right => new(bounds.Y, 0, bounds.Height, bounds.Width),
+            TabAlignment.Bottom => new(bounds.X, PortableTabEdge, bounds.Width, bounds.Height),
+            TabAlignment.Left or TabAlignment.Right => new(bounds.Y, PortableTabEdge, bounds.Height, bounds.Width),
             _ => bounds,
         };
         top = isSelected
             ? Rectangle.FromLTRB(Math.Max(0, top.Left - 2), 0, top.Right + 2, top.Bottom + 1)
-            : Rectangle.FromLTRB(top.Left, 2, top.Right, top.Bottom);
+            : top;
 
         GraphicsState state = graphics.Save();
         try
