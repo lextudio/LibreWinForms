@@ -5623,6 +5623,10 @@ public unsafe partial class Control :
                 container.FocusActiveControlInternal();
             else
                 root.SetPortableFocus(this);
+
+            // SetFocus on Windows takes the keyboard from the framework around the tree too.
+            if (root is { _portableWindowFocused: false, PortableHost: { } host })
+                host.RequestFocus();
         }
 #else
         if (CanFocus)

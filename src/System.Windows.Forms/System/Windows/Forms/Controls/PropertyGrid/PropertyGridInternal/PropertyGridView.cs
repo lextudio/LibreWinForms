@@ -3541,7 +3541,7 @@ internal sealed partial class PropertyGridView :
 #if LIBREWINFORMS_PORTABLE
             if (EditTextBox.Visible)
             {
-                EditTextBox.Select(EditTextBox.GetCharIndexFromPosition(editPoint), 0);
+                EditTextBox.SelectPortableCaretAt(editPoint);
             }
 #else
             PInvokeCore.SendMessage(EditTextBox, PInvokeCore.WM_LBUTTONDOWN, 0, PARAM.FromPoint(editPoint));

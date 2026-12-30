@@ -271,6 +271,17 @@ public partial class TextBox
         return GetPortableTextLayout(graphics, text, flags, pointerContext);
     }
 
+    /// <summary>Puts the caret where a click at <paramref name="point"/> does, also after the last character.</summary>
+    internal void SelectPortableCaretAt(Point point)
+    {
+        if (GetPortableInputLayout() is not { } layout)
+            return;
+        Rectangle viewport = PortableTextViewport;
+        LibreTextHit hit = HitTestPortableTextLayout(layout, new PointF(point.X - viewport.X + _portableTextScroll.X,
+            point.Y - viewport.Y + _portableTextScroll.Y));
+        ApplyPortableLayoutCaret(hit.TextPosition, hit.IsTrailing, extend: false);
+    }
+
     private void ApplyPortableLayoutCaret(int position, bool trailing, bool extend, bool vertical = false)
     {
         if (!vertical) _portablePreferredCaretX = null;

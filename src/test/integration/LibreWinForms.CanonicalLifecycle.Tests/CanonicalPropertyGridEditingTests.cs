@@ -81,6 +81,9 @@ public partial class CanonicalLifecycleTests
         SendPointer(platform, owner, LibreInputEventKind.PointerUp, value);
         Assert.Equal("TabIndex", grid.SelectedGridItem!.Label);
         Assert.True(edit.Focused);
+        SendPointer(platform, owner, LibreInputEventKind.PointerMove, new Point(2, 2));
+        SendDropdownText(platform, owner, "1");
+        Assert.Equal("01", edit.Text); // The click was behind the only character.
         edit.Text = "7";
         SendDropdownKey(platform, owner, LibreKey.Enter);
         Assert.Equal(7, target.TabIndex);

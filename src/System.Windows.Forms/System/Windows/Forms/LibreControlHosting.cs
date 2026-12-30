@@ -22,6 +22,14 @@ public interface ILibreControlHost
     /// The window must not take the keyboard focus.
     /// </summary>
     ILibreWindow CreatePopup(Control popup, in LibreWindowCreateOptions options, ILibreWindowEvents events);
+
+    /// <summary>
+    /// A control of the tree asked for the keyboard while the tree does not have it. The host takes the focus and sends
+    /// <see cref="LibreInputEventKind.FocusGained"/> as it does after a click.
+    /// </summary>
+    void RequestFocus()
+    {
+    }
 }
 
 /// <summary>

@@ -248,8 +248,47 @@ public partial class CanonicalLifecycleTests
         host.Popups.Should().ContainSingle();
     }
 
+    [Fact]
+    public void ControlHosting_AsksTheHostForTheKeyboardWhenAControlTakesTheFocusFromCode()
+    {
+        UseHeadlessPlatform(autoCloseWindows: false);
+        using ContainerControl root = new() { Size = new Size(300, 300) };
+        using PropertyGrid grid = new() { Bounds = new Rectangle(0, 0, 300, 250), SelectedObject = new Button { Text = "b" } };
+        using TextBox text = new() { Bounds = new Rectangle(0, 260, 100, 20) };
+        root.Controls.AddRange(grid, text);
+        root.CreateControl();
+        TestControlHost host = new();
+        LibreControlHosting.SetHost(root, host);
+        host.FocusRequested = () => LibreControlHosting.DispatchInput(root, new(LibreInputEventKind.FocusGained, 0, default, default, null, default, default, default));
+
+        text.Focus().Should().BeTrue();
+        host.FocusRequests.Should().Be(1);
+        text.Focus().Should().BeTrue();
+        host.FocusRequests.Should().Be(1, "the tree has the keyboard already");
+
+        Control view = grid.Controls.Cast<Control>().First(c => c.GetType().Name == "PropertyGridView");
+        view.Focus(); // A grid that never had the keyboard does not take it for a selection.
+        LibreControlHosting.DispatchInput(root, new(LibreInputEventKind.FocusLost, 0, default, default, null, default, default, default));
+        GridItem item = grid.SelectedGridItem!;
+        while (item.Parent is not null)
+            item = item.Parent;
+        item.GridItems.Cast<GridItem>().SelectMany(c => c.GridItems.Cast<GridItem>()).First(i => i.Label == "Text").Select().Should().BeTrue();
+        host.FocusRequests.Should().Be(2);
+        view.Controls.OfType<TextBox>().Single().Visible.Should().BeTrue("the edit box is there, as with Microsoft's");
+    }
+
     private sealed class TestControlHost : ILibreControlHost
     {
+        internal Action? FocusRequested { get; set; }
+
+        internal int FocusRequests { get; private set; }
+
+        public void RequestFocus()
+        {
+            FocusRequests++;
+            FocusRequested?.Invoke();
+        }
+
         internal List<Control> Popups { get; } = [];
 
         public LibrePoint ScreenOrigin => new(1000, 500);
