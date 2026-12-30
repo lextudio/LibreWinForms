@@ -114,6 +114,14 @@ public partial class TextBox : IPortableScrollView
         }
     }
 
+    // As EM_SETSEL in the native control: only ScrollToCaret shows a caret that the program has moved.
+    private protected override void SelectFromProgram(int start, int length, int textLength)
+    {
+        bool ensureCaretVisible = _portableEnsureCaretVisible || !Multiline;
+        base.SelectFromProgram(start, length, textLength);
+        _portableEnsureCaretVisible = ensureCaretVisible;
+    }
+
     private protected override void RevealPortableText(bool atCaret)
     {
         if (!Multiline)

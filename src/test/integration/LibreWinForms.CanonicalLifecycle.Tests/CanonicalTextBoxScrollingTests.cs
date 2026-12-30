@@ -79,6 +79,15 @@ public partial class CanonicalLifecycleTests
         PaintPortableFrames(platform, form);
         Top().Should().BeGreaterThan(end + 40);
 
+        // A selection set by the program leaves the text where it is.
+        int before = Top();
+        log.SelectionStart = 0;
+        PaintPortableFrames(platform, form);
+        Top().Should().Be(before);
+        log.ScrollToCaret();
+        PaintPortableFrames(platform, form);
+        Top().Should().Be(top);
+
         int Top() => log.GetPositionFromCharIndex(0).Y;
     }
 }

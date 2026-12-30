@@ -91,6 +91,23 @@ public partial class CanonicalLifecycleTests
         }
     }
 
+    // Microsoft's widths with Segoe UI 9 are 48 for no text, "i" and "Page", and the text and twice the padding above that.
+    [Fact]
+    public void TabHeadersAreAsWideAsTheirTextButNotNarrowerThanSixCharacters()
+    {
+        _ = UseHeadlessPlatform(autoCloseWindows: false);
+        using Form owner = new() { ShowIcon = false };
+        using TabControl tabs = new() { Bounds = new Rectangle(0, 0, 280, 200) };
+        tabs.TabPages.AddRange([new TabPage(""), new TabPage("i"), new TabPage("A longer header")]);
+        owner.Controls.Add(tabs);
+        owner.Show();
+        Assert.Equal(tabs.GetTabRect(0).Width, tabs.GetTabRect(1).Width);
+        Assert.InRange(tabs.GetTabRect(0).Width, 12 + (6 * 4), 12 + (6 * 9));
+        int text = TextRenderer.MeasureText("A longer header", tabs.Font, new Size(int.MaxValue, int.MaxValue),
+            TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width;
+        Assert.Equal(text + 12, tabs.GetTabRect(2).Width);
+    }
+
     [Fact]
     public void VisualStyleGlyphsHaveTheSizeOfTheirWindow()
     {

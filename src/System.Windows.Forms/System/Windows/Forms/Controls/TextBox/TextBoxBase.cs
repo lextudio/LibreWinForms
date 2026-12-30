@@ -1160,8 +1160,8 @@ public abstract partial class TextBoxBase : Control
                 {
                     base.WindowText = value;
 #if LIBREWINFORMS_PORTABLE
-                    // As WM_SETTEXT in the native edit control: the caret stands before a new text.
-                    if (IsHandleCreated && this is not RichTextBox)
+                    // As WM_SETTEXT in the native edit control: the caret stands before a new text. A mask restores its own selection.
+                    if (IsHandleCreated && this is not (RichTextBox or MaskedTextBox))
                     {
                         _selectionStart = 0;
                         _selectionLength = 0;
@@ -1883,8 +1883,12 @@ public abstract partial class TextBoxBase : Control
             start = textLen;
         }
 
-        SelectInternal(start, length, textLen);
+        SelectFromProgram(start, length, textLen);
     }
+
+    /// <summary>The selection a program sets, which is not the user moving the caret.</summary>
+    private protected virtual void SelectFromProgram(int start, int length, int textLength)
+        => SelectInternal(start, length, textLength);
 
     /// <summary>
     ///  Performs the actual select without doing arg checking.
@@ -1941,7 +1945,7 @@ public abstract partial class TextBoxBase : Control
     public void SelectAll()
     {
         int textLength = TextLength;
-        SelectInternal(0, textLength, textLength);
+        SelectFromProgram(0, textLength, textLength);
     }
 
     /// <summary>

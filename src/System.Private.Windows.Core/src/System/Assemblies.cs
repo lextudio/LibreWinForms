@@ -22,8 +22,13 @@ internal static class Assemblies
     /// <summary>
     ///  The full name of the System.Drawing.Design assembly on .NET Framework 4.x.
     /// </summary>
+#if LIBREWINFORMS_PORTABLE
+    // The packages have no facade of the old name; the editors themselves are in this assembly, as on Windows.
+    public const string SystemDrawingDesign = "System.Windows.Forms.Design";
+#else
     public const string SystemDrawingDesign =
         "System.Drawing.Design, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a";
+#endif
 
     /// <summary>
     ///  The full name of the System.Windows.Forms assembly on .NET Framework 4.x.

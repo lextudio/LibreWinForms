@@ -40,6 +40,26 @@ public partial class TabControl
     /// <summary>The strip's thickness across <see cref="Alignment"/>, up to the edge of the page.</summary>
     private int GetPortableTabStripThickness() => PortableTabEdge + GetPortableTabHeight();
 
+    // The least header of comctl32 is six average characters wide, besides the padding.
+    private const string PortableTabSample = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    private (Font? Font, int Width) _portableLeastTabText;
+
+    private int GetPortableLeastTabTextWidth()
+    {
+        if (!ReferenceEquals(_portableLeastTabText.Font, Font))
+        {
+            double average = MeasurePortableTabText(PortableTabSample) / (double)PortableTabSample.Length;
+            _portableLeastTabText = (Font, 6 * (int)Math.Round(average));
+        }
+
+        return _portableLeastTabText.Width;
+    }
+
+    private int MeasurePortableTabText(string? text) => string.IsNullOrEmpty(text)
+        ? 0
+        : TextRenderer.MeasureText(text, Font, TextRenderer.MaxSize, TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width;
+
     private int GetPortableTabLength(int index)
     {
         if (SizeMode == TabSizeMode.Fixed && ShouldSerializeItemSize() && _itemSize.Width > 0)
@@ -48,13 +68,13 @@ public partial class TabControl
         }
 
         TabPage page = _tabPages[index];
-        int length = TextRenderer.MeasureText(page.Text ?? string.Empty, Font).Width + (2 * _padding.X);
+        int length = MeasurePortableTabText(page.Text) + (2 * _padding.X);
         if (_imageList is not null && page.ImageIndexer.ActualIndex >= 0)
         {
             length += _imageList.ImageSize.Width + _padding.X;
         }
 
-        return Math.Max(length, 2 * _padding.X);
+        return Math.Max(length, GetPortableLeastTabTextWidth() + (2 * _padding.X));
     }
 
     /// <summary>comctl32 selects the first item inserted into an empty, created control.</summary>
@@ -223,6 +243,12 @@ public partial class TabControl
                 graphics.DrawImage(picture, content.X + _padding.X, content.Y + ((thickness - size.Height) / 2), size.Width, size.Height);
                 float used = _padding.X + size.Width;
                 content = new(content.X + used, content.Y, Math.Max(0, content.Width - used), content.Height);
+            }
+
+            // The text begins after the padding, also in a header wider than it; one of a fixed size has it in the middle.
+            if (SizeMode != TabSizeMode.Fixed)
+            {
+                content.Width = Math.Min(content.Width, MeasurePortableTabText(page.Text) + (2 * _padding.X));
             }
 
             using StringFormat format = new(StringFormatFlags.NoWrap)

@@ -110,4 +110,31 @@ public partial class CanonicalLifecycleTests
 
         TControl Get<TControl>(string name) => (TControl)type.GetProperty(name, BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance)!.GetValue(view)!;
     }
+
+    [Fact]
+    public void SelectingAnItemOfAPropertyGridFromCodeOpensItsEditBox()
+    {
+        HeadlessPlatform platform = UseHeadlessPlatform(autoCloseWindows: false);
+        using Form owner = new() { ShowIcon = false, ClientSize = new Size(400, 480) };
+        using Button target = new() { Text = "before" };
+        using PropertyGrid grid = new() { Bounds = new(0, 40, 400, 440), SelectedObject = target };
+        using Button other = new() { Bounds = new(0, 0, 100, 30) };
+        owner.Controls.AddRange([other, grid]);
+        owner.Show();
+        platform.SendFormInput(owner, LibreInputEventKind.FocusGained);
+        grid.Focus();
+        other.Focus();
+        Assert.True(other.Focused);
+        GridItem root = grid.SelectedGridItem!;
+        while (root.Parent is not null)
+            root = root.Parent;
+
+        Assert.True(root.GridItems.Cast<GridItem>().SelectMany(c => c.GridItems.Cast<GridItem>()).First(i => i.Label == "Text").Select());
+
+        Control view = grid.Controls.Cast<Control>().First(c => c.GetType().Name == "PropertyGridView");
+        TextBox edit = view.Controls.OfType<TextBox>().Single();
+        Assert.True(edit.Visible);
+        Assert.Equal("before", edit.Text);
+        Assert.False(other.Focused);
+    }
 }
