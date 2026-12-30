@@ -393,6 +393,10 @@ public partial class ComboBox
 
             _combo.ValidatePortableDropDownStyle();
             _combo.EnsurePortableEditor();
+            _combo.SelectPortableTypedItem();
+            // Finding the text formats the items, which is a public callback.
+            if (!SourceIsLive)
+                return false;
             _editorHandle = _combo.GetLivePortableEditor() is { } editor ? editor.Handle : 0;
             _entries = [.. _combo.Items.InnerList];
             _items = [.. _entries.Select(entry => entry.Item)];
@@ -518,6 +522,12 @@ public partial class ComboBox
                 || !AdmitSelection())
                 return;
             e.SuppressKeyPress = true;
+            if (List.SelectedIndex < 0 && _combo.FindPortableTypedItem() is >= 0 and int found)
+            {
+                List.SelectedIndex = found;
+                return;
+            }
+
             Message message = Message.Create(List.Handle, (int)PInvokeCore.WM_KEYDOWN, (nint)(int)e.KeyCode, 0);
             // Reuse only the canonical list default operation. Caller filters,
             // preprocessing and ComboBox.KeyDown have already run exactly once.

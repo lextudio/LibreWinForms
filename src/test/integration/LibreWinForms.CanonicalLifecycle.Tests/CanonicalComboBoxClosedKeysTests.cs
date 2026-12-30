@@ -89,6 +89,61 @@ public partial class CanonicalLifecycleTests
         });
     }
 
+    [Theory]
+    // Measured with Microsoft's Windows Forms.
+    [InlineData("g", LibreKey.F4, "", 2, "Gamma")]
+    [InlineData("x", LibreKey.F4, "", -1, "x")]
+    [InlineData("g", LibreKey.Down, "commit:2 g|text:2 Gamma|selected:2 Gamma", 2, "Gamma")]
+    [InlineData("x", LibreKey.Down, "commit:0 x|text:0 Alpha|selected:0 Alpha", 0, "Alpha")]
+    public void ComboBoxTypedTextIsLookedForInTheList(string typed, LibreKey key, string expected, int index, string text)
+    {
+        RunDropdownKeyboard((platform, owner, _) =>
+        {
+            using ComboBox combo = AddEditableCombo(owner);
+            combo.FormattingEnabled = true;
+            combo.SelectedIndex = 1;
+            combo.SelectAll();
+            SendDropdownText(platform, owner, typed);
+            combo.SelectedIndex.Should().Be(-1);
+            List<string> events = [];
+            combo.SelectionChangeCommitted += (_, _) => events.Add($"commit:{combo.SelectedIndex} {combo.Text}");
+            combo.TextChanged += (_, _) => events.Add($"text:{combo.SelectedIndex} {combo.Text}");
+            combo.SelectedIndexChanged += (_, _) => events.Add($"selected:{combo.SelectedIndex} {combo.Text}");
+
+            SendDropdownKey(platform, owner, key);
+
+            string.Join("|", events).Should().Be(expected);
+            combo.SelectedIndex.Should().Be(index);
+            combo.Text.Should().Be(text);
+            GetEditableComboTextBox(combo).Text.Should().Be(text);
+            combo.SelectionLength.Should().Be(index < 0 ? 0 : text.Length);
+        });
+    }
+
+    [Fact]
+    public void TheMouseInTheEditOfAComboBoxIsAlsoTheMouseOfTheComboBox()
+    {
+        RunDropdownKeyboard((platform, owner, _) =>
+        {
+            using ComboBox combo = AddEditableCombo(owner);
+            TextBox edit = GetEditableComboTextBox(combo);
+            Point inCombo = new(edit.Left + 5, edit.Top + 4);
+            List<string> events = [];
+            combo.MouseDown += (_, e) => events.Add($"down {e.Clicks} {e.Location == inCombo}");
+            combo.Click += (_, _) => events.Add("click");
+            combo.MouseClick += (_, e) => events.Add($"mouseclick {e.Clicks}");
+            combo.MouseUp += (_, e) => events.Add($"up {e.Clicks}");
+            combo.DoubleClick += (_, _) => events.Add("double");
+            Point point = owner.PointToClient(combo.PointToScreen(inCombo));
+
+            SendEditableComboPointer(platform, owner, point);
+            SendEditableComboPointer(platform, owner, point);
+
+            string[] one = ["down 1 True", "click", "mouseclick 1", "up 1"];
+            events.Should().Equal([.. one, .. one]);
+        });
+    }
+
     [Fact]
     public void ArrowsStayInTheTextOfAnEditableComboBox()
     {

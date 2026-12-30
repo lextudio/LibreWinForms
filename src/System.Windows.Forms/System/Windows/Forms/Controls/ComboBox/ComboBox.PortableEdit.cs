@@ -49,6 +49,10 @@ public partial class ComboBox
         editor.KeyDown += PortableEditorKeyDown;
         editor.KeyPress += PortableEditorKeyPress;
         editor.KeyUp += PortableEditorKeyUp;
+        editor.MouseDown += PortableEditorMouseDown;
+        editor.MouseMove += PortableEditorMouseMove;
+        editor.MouseUp += PortableEditorMouseUp;
+        editor.MouseLeave += PortableEditorMouseLeave;
         editor.PortableHostedFocusLifetimeChanged += PortableEditorLifetimeChanged;
         try
         {
@@ -88,6 +92,10 @@ public partial class ComboBox
             editor.KeyDown -= PortableEditorKeyDown;
             editor.KeyPress -= PortableEditorKeyPress;
             editor.KeyUp -= PortableEditorKeyUp;
+            editor.MouseDown -= PortableEditorMouseDown;
+            editor.MouseMove -= PortableEditorMouseMove;
+            editor.MouseUp -= PortableEditorMouseUp;
+            editor.MouseLeave -= PortableEditorMouseLeave;
             editor.PortableHostedFocusLifetimeChanged -= PortableEditorLifetimeChanged;
             editor.Dispose();
         }
@@ -227,6 +235,54 @@ public partial class ComboBox
             OnKeyUp(e);
     }
 
+    // The mouse in the edit belongs to the combo box as well, as in ChildWndProc: every press counts as one click, and
+    // the primary button also clicks when it goes up over the combo box.
+    private void PortableEditorMouseDown(object? sender, MouseEventArgs e)
+    {
+        if (ReferenceEquals(sender, GetLivePortableEditor()))
+        {
+            _mousePressed = true;
+            OnMouseDown(MapPortableEditorMouse(e, clicks: 1));
+        }
+    }
+
+    private void PortableEditorMouseMove(object? sender, MouseEventArgs e)
+    {
+        if (!ReferenceEquals(sender, GetLivePortableEditor()))
+            return;
+        OnMouseEnterInternal(EventArgs.Empty);
+        OnMouseMove(MapPortableEditorMouse(e, clicks: 0));
+    }
+
+    private void PortableEditorMouseUp(object? sender, MouseEventArgs e)
+    {
+        if (!ReferenceEquals(sender, GetLivePortableEditor()))
+            return;
+        bool pressed = _mousePressed;
+        _mousePressed = false;
+        MouseEventArgs mapped = MapPortableEditorMouse(e, clicks: 1);
+        if (pressed && e.Button == MouseButtons.Left && !ValidationCancelled && ClientRectangle.Contains(mapped.Location))
+        {
+            OnClick(mapped);
+            OnMouseClick(mapped);
+        }
+
+        if (!IsDisposed && !Disposing)
+            OnMouseUp(mapped);
+    }
+
+    private void PortableEditorMouseLeave(object? sender, EventArgs e)
+    {
+        if (ReferenceEquals(sender, GetLivePortableEditor()))
+            OnMouseLeaveInternal(e);
+    }
+
+    private MouseEventArgs MapPortableEditorMouse(MouseEventArgs e, int clicks)
+    {
+        Point editor = _portableEditor!.Location;
+        return new MouseEventArgs(e.Button, clicks, e.X + editor.X, e.Y + editor.Y, 0);
+    }
+
     private void PortableEditorTextChanged(object? sender, EventArgs e)
     {
         if (_portableEditorSyncDepth != 0 || sender is not TextBox editor || !ReferenceEquals(editor, GetLivePortableEditor()))
@@ -235,18 +291,19 @@ public partial class ComboBox
         if (text == WindowText)
             return;
 
-        // The native EDIT path updates its text/current choice before emitting
-        // CBN_EDITUPDATE then CBN_EDITCHANGE. It does not run Text's matching-item
+        // The native EDIT path updates its text before CBN_EDITUPDATE, gives the
+        // choice up after it, and emits CBN_EDITCHANGE. It does not run Text's matching-item
         // setter or manufacture SelectionChangeCommitted/SelectedIndexChanged.
         uint version = ++_portableEditorTextVersion;
-        _selectedIndex = -1;
         WindowText = text;
+        OnTextUpdate(EventArgs.Empty);
+        if (version != _portableEditorTextVersion || !ReferenceEquals(editor, GetLivePortableEditor())
+            || IsDisposed || Disposing)
+            return;
+        _selectedIndex = -1;
         _portableDropDown?.SynchronizeEditorSelection();
         SyncPortableSimpleSelection();
-        OnTextUpdate(EventArgs.Empty);
-        if (version == _portableEditorTextVersion && ReferenceEquals(editor, GetLivePortableEditor())
-            && !IsDisposed && !Disposing)
-            OnTextChanged(EventArgs.Empty);
+        OnTextChanged(EventArgs.Empty);
     }
 
     private void SyncPortableEditorText()

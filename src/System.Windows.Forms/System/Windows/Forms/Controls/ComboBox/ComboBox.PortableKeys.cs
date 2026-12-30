@@ -42,9 +42,26 @@ public partial class ComboBox
         if (Items.Count == 0)
             return;
         int current = SelectedIndex;
-        // Without a choice Up, Down and a page take the first item.
-        int next = current < 0 && Math.Abs(distance) < Items.Count ? 0 : Math.Clamp(current + distance, 0, Items.Count - 1);
+        // Without a choice Up, Down and a page take the item that the typed text begins, else the first one.
+        int next = current < 0 && Math.Abs(distance) < Items.Count ? Math.Max(0, FindPortableTypedItem()) : Math.Clamp(current + distance, 0, Items.Count - 1);
         SelectPortableByUser(next);
+    }
+
+    /// <summary>The first item that begins with the text of the edit, or -1.</summary>
+    private int FindPortableTypedItem()
+        => DropDownStyle == ComboBoxStyle.DropDownList || WindowText.Length == 0 ? -1 : FindString(WindowText);
+
+    /// <summary>
+    ///  The native list looks for the typed text when it opens, and takes the item without a notification.
+    /// </summary>
+    private void SelectPortableTypedItem()
+    {
+        if (DropDownStyle != ComboBoxStyle.DropDown || SelectedIndex >= 0 || FindPortableTypedItem() is not (>= 0 and int found))
+            return;
+        _selectedIndex = found;
+        WindowText = GetPortableSelectedText();
+        SyncPortableEditorText();
+        SelectAll();
     }
 
     /// <summary>

@@ -46,15 +46,16 @@ public partial class CanonicalLifecycleTests
         {
             using ComboBox combo = AddEditableCombo(owner);
             TextBox edit = GetEditableComboTextBox(combo);
+            combo.FormattingEnabled = true; // As the designer sets it.
             combo.SelectAll();
             if (open) combo.DroppedDown = true;
             List<string> order = [];
-            combo.TextUpdate += (_, _) => order.Add($"update:{combo.Text}");
-            combo.TextChanged += (_, _) => order.Add($"changed:{combo.Text}");
+            combo.TextUpdate += (_, _) => order.Add($"update:{combo.SelectedIndex} {combo.Text}");
+            combo.TextChanged += (_, _) => order.Add($"changed:{combo.SelectedIndex} {combo.Text}");
             combo.SelectedIndexChanged += (_, _) => order.Add("selected");
             combo.SelectionChangeCommitted += (_, _) => order.Add("commit");
             SendDropdownText(platform, owner, "x");
-            order.Should().Equal("update:x", "changed:x");
+            order.Should().Equal("update:0 x", "changed:-1 x");
             combo.Text.Should().Be("x");
             edit.Text.Should().Be("x");
             combo.SelectedIndex.Should().Be(-1);
