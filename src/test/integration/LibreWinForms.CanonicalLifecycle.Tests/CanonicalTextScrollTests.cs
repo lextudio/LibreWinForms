@@ -148,7 +148,7 @@ public partial class CanonicalLifecycleTests
     }
 
     [Fact]
-    public void PortableScrollToCaretUnfocusedControlKeepsItsViewport()
+    public void PortableScrollToCaretScrollsWithoutTheFocus()
     {
         if (RunDpiCaseInNewProcess(retainedTextLayout: true)) return;
         RunRetainedEditor((_, owner, editor, probe) =>
@@ -164,9 +164,12 @@ public partial class CanonicalLifecycleTests
             other.Focus().Should().BeTrue();
             editor.Focused.Should().BeFalse();
             editor.Select(editor.TextLength, 0);
-            editor.ScrollToCaret();
             editor.Record();
             layout.LastOrigin.Should().Be(new PointF(1, 1));
+            // Measured with Microsoft's TextBox on Windows 11: EM_SCROLLCARET does not ask for the focus.
+            editor.ScrollToCaret();
+            editor.Record();
+            layout.LastOrigin.X.Should().BeLessThan(-100);
         });
     }
 

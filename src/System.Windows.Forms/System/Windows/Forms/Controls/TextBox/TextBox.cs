@@ -604,7 +604,10 @@ public partial class TextBox : TextBoxBase
 #endif
         base.OnGotFocus(e);
 #if LIBREWINFORMS_PORTABLE
+        // The focus alone does not scroll a text back to its caret.
+        bool ensureCaretVisible = _portableEnsureCaretVisible || !Multiline;
         ResetPortableCaretBlink();
+        _portableEnsureCaretVisible = ensureCaretVisible;
         Invalidate();
 #endif
         if (!_selectionSet)

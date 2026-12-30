@@ -36,6 +36,9 @@ public abstract partial class TextBoxBase
     private protected virtual void ScrollPortableTextCaretIntoView()
         => throw new PlatformNotSupportedException("This text control does not provide retained caret scrolling.");
 
+    /// <summary>Scrolls to the caret with the next frame, or to the start of a text that replaces the old one.</summary>
+    private protected virtual void RevealPortableText(bool atCaret) { }
+
     private protected int PortableSelectionActiveEnd
         => Math.Clamp(_selectionStart + _selectionLength, 0, TextLength);
 
@@ -228,6 +231,7 @@ public abstract partial class TextBoxBase
         _portableUndoEdit = undo;
         _portableUndoCanCoalesce = undo is not null && kind != PortableEditKind.Replacement;
         Modified = modified;
+        if (IsHandleCreated) RevealPortableText(atCaret: true);
         OnTextChanged(EventArgs.Empty);
         Invalidate();
     }

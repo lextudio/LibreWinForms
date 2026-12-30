@@ -109,6 +109,19 @@ public partial class CanonicalLifecycleTests
 
         platform.SendInput(LibreInputEventKind.TextInput, text: "你好");
         editor.Text.Should().Be("你好");
+
+        // The final text takes the place of what is selected, and stays to be seen.
+        target.Text = "type here";
+        target.SelectAll();
+        PaintPortableFrames(platform, form);
+        textInput.SetComposition("ni", 2);
+        PaintPortableFrames(platform, form);
+        textInput.SetComposition(string.Empty, -1);
+        platform.SendInput(LibreInputEventKind.TextInput, text: "你");
+        PaintPortableFrames(platform, form);
+        editor.Text.Should().Be("你");
+        textInput.TryGetTextInput(out input).Should().BeTrue();
+        input.CaretX.Should().BeInRange(origin.X + 2, origin.X + 30);
     }
 
     [Fact]

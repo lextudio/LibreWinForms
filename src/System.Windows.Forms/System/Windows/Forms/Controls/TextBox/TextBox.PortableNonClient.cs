@@ -15,8 +15,6 @@ public partial class TextBox
     internal override Padding PortableNonClientInsets => BorderStyle == BorderStyle.FixedSingle
         ? Padding.Empty : PortableWindowAdornments;
 
-    private Rectangle PortableTextViewport => PortableEditFrame.GetTextViewport(PortableClientRectangle, BorderStyle);
-
     internal override void PaintPortableNonClient(PaintEventArgs e)
         => PortableEditFrame.PaintNonClient(e.Graphics, Size, BorderStyle);
 

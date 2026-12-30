@@ -153,6 +153,7 @@ public partial class TextBox
         }
 
         if (placeholder) _portableTextScroll = PointF.Empty;
+        else UpdatePortableScroll(layout);
         Rectangle viewport = PortableTextViewport;
         var origin = new PointF(viewport.X - _portableTextScroll.X, viewport.Y - _portableTextScroll.Y);
         ReadOnlyMemory<RectangleF> selected = !placeholder && (Focused || !HideSelection)
@@ -334,7 +335,7 @@ public partial class TextBox
     private bool TryMovePortableRowCaret(Keys keyData)
     {
         Keys key = keyData & Keys.KeyCode;
-        if (!Multiline || key is not (Keys.Up or Keys.Down or Keys.Home or Keys.End) ||
+        if (!Multiline || key is not (Keys.Up or Keys.Down or Keys.Home or Keys.End or Keys.PageUp or Keys.PageDown) ||
             (keyData & Keys.Modifiers & ~Keys.Shift) != Keys.None ||
             LibrePlatform.Current.TextRenderer is not ILibreTextRowNavigationService)
             return false;
@@ -342,13 +343,22 @@ public partial class TextBox
         if (layout is null) return false;
         if (layout is not ILibreTextRowNavigation rows)
             throw new InvalidOperationException("The text provider declared row navigation but returned a layout without that capability.");
-        bool vertical = key is Keys.Up or Keys.Down;
+        bool page = key is Keys.PageUp or Keys.PageDown;
+        bool vertical = page || key is Keys.Up or Keys.Down;
         LibreTextCaret next;
         if (vertical)
         {
             _portablePreferredCaretX ??= layout.GetCaret(PortableSelectionActiveEnd, _portableCaretTrailing).Position.X;
-            next = rows.MoveCaretVertically(PortableSelectionActiveEnd, _portableCaretTrailing,
-                key == Keys.Up ? -1 : 1, _portablePreferredCaretX.Value);
+            int direction = key is Keys.Up or Keys.PageUp ? -1 : 1;
+            next = rows.MoveCaretVertically(PortableSelectionActiveEnd, _portableCaretTrailing, direction, _portablePreferredCaretX.Value);
+            if (page)
+            {
+                // One line of the page before stays to be seen, and the caret keeps its place in the window.
+                int lines = Math.Max(1, (int)(PortableTextViewport.Height / Math.Max(1f, next.Height)) - 1);
+                for (int i = 1; i < lines; i++)
+                    next = rows.MoveCaretVertically(next.TextPosition, next.IsTrailing, direction, _portablePreferredCaretX.Value);
+                SetPortableScroll(_portableTextScroll with { Y = _portableTextScroll.Y + direction * lines * next.Height });
+            }
         }
         else next = rows.GetRowBoundary(PortableSelectionActiveEnd, _portableCaretTrailing, key == Keys.End);
         ApplyPortableLayoutCaret(next.TextPosition, next.IsTrailing, (keyData & Keys.Shift) != Keys.None, vertical);
@@ -357,6 +367,8 @@ public partial class TextBox
 
     internal override bool ProcessPortableMouseDownDefault(MouseEventArgs e, in PortablePointerDispatchContext context)
     {
+        ReleasePortableScrollBar();
+        if (PressPortableScrollBar(e)) return context.IsCurrent;
         if (e.Button != MouseButtons.Left) return true;
         if (!context.IsCurrent) return false;
         if (!Focused && !Focus()) return context.IsCurrent;
@@ -396,6 +408,16 @@ public partial class TextBox
 
     internal override bool ProcessPortableMouseMoveDefault(MouseEventArgs e, in PortablePointerDispatchContext context)
     {
+        if ((e.Button & MouseButtons.Left) == 0)
+        {
+            ReleasePortableScrollBar();
+        }
+        else if (_portablePressedBar != PortableBar.None)
+        {
+            DragPortableThumb(e.Location);
+            return false;
+        }
+
         if (_portablePointerSelecting && !_portableTextPointerPress.IsCurrentPress)
         {
             RetirePortablePointerSelection();
@@ -428,7 +450,10 @@ public partial class TextBox
         // Release the old drag lease before public up/click callbacks can start
         // another press. Control's normal release need not raise CaptureChanged.
         RetirePortablePointerSelection();
-        base.InvokePortableMouseUp(e, nativeDoubleClick, nativeClickEligible, isCurrentRelease);
+        bool onBar = _portablePressedBar != PortableBar.None;
+        ReleasePortableScrollBar();
+        if (!onBar)
+            base.InvokePortableMouseUp(e, nativeDoubleClick, nativeClickEligible, isCurrentRelease);
     }
 
     private void RetirePortablePointerSelection()

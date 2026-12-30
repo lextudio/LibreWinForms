@@ -9,7 +9,7 @@ using LibreWinForms.Platform;
 
 namespace System.Windows.Forms;
 
-public partial class RichTextBox
+public partial class RichTextBox : IPortableScrollView
 {
     private enum PortablePointerMode { None, Select, SelectWords, VerticalBar, HorizontalBar }
 
@@ -272,50 +272,14 @@ public partial class RichTextBox
         SizeF range = GetPortableScrollRange();
         bool consumes = (scroll.Y != 0 && range.Height > 0) || (scroll.X != 0 && range.Width > 0);
         return consumes || (scroll.X == 0 && scroll.Y == 0 && range != SizeF.Empty)
-            ? new PortableRichScrollFrame(this, _portableScroll, range, PortableLineHeight)
+            ? new PortableViewScrollFrame(this, _portableScroll, range, PortableLineHeight)
             : null;
     }
 
-    private sealed class PortableRichScrollFrame(RichTextBox owner, PointF position, SizeF range, float lineHeight) : PortableScrollFrame
+    PointF? IPortableScrollView.PortableScrollPosition
     {
-        private readonly WeakReference<RichTextBox> _owner = new(owner);
-
-        internal PointF Position { get; } = position;
-
-        internal override bool Matches(PortableScrollFrame previous)
-            => previous is PortableRichScrollFrame frame && Position == frame.Position
-                && frame._owner.TryGetTarget(out RichTextBox? other) && _owner.TryGetTarget(out RichTextBox? owner)
-                && ReferenceEquals(owner, other);
-
-        internal override PortableScrollPlan Plan(in LibreNativeScrollMetadata scroll, double x, double y)
-        {
-            // The position is fractional, so no part of a movement has to be carried over.
-            double unit = scroll.Unit == LibreNativeScrollUnit.Points ? scroll.PointScale : lineHeight;
-            double left = Position.X - scroll.X * unit, top = Position.Y - scroll.Y * unit;
-            if (!double.IsFinite(left) || !double.IsFinite(top))
-            {
-                throw new ArgumentException("The scroll distance is out of range.", nameof(scroll));
-            }
-
-            PointF next = new((float)Math.Clamp(left, 0, range.Width), (float)Math.Clamp(top, 0, range.Height));
-            _ = _owner.TryGetTarget(out RichTextBox? owner);
-            return new PortableRichScrollPlan(Position, new PortableRichScrollFrame(owner!, next, range, lineHeight));
-        }
-    }
-
-    private sealed class PortableRichScrollPlan(PointF before, PortableRichScrollFrame frame) : PortableScrollPlan(frame, 0, 0)
-    {
-        internal override bool Apply(Control consumer, in PortablePointerDispatchContext dispatch)
-        {
-            RichTextBox owner = (RichTextBox)consumer;
-            if (!dispatch.IsCurrent || owner._portableDocument is null || owner._portableScroll != before)
-            {
-                return false;
-            }
-
-            owner.SetPortableScroll(frame.Position);
-            return dispatch.IsCurrent;
-        }
+        get => _portableDocument is null ? null : _portableScroll;
+        set => SetPortableScroll(value.GetValueOrDefault());
     }
 }
 #endif

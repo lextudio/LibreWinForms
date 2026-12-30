@@ -35,6 +35,7 @@ public partial class TextBox
             }
         }
 
+        PaintPortableScrollBars(e.Graphics);
         base.OnPaint(e);
     }
 

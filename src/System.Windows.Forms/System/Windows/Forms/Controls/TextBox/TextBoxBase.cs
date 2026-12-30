@@ -1112,6 +1112,9 @@ public abstract partial class TextBoxBase : Control
         {
             if (value != base.Text)
             {
+#if LIBREWINFORMS_PORTABLE
+                RevealPortableText(atCaret: false);
+#endif
                 base.Text = value;
 #if LIBREWINFORMS_PORTABLE
                 Modified = false;
@@ -1156,6 +1159,14 @@ public abstract partial class TextBoxBase : Control
                 try
                 {
                     base.WindowText = value;
+#if LIBREWINFORMS_PORTABLE
+                    // As WM_SETTEXT in the native edit control: the caret stands before a new text.
+                    if (IsHandleCreated && this is not RichTextBox)
+                    {
+                        _selectionStart = 0;
+                        _selectionLength = 0;
+                    }
+#endif
                 }
                 finally
                 {
@@ -2260,6 +2271,10 @@ public abstract partial class TextBoxBase : Control
                 if (Focused && IsHandleCreated && !IsDisposed)
                 {
                     ScrollPortableTextCaretIntoView();
+                }
+                else
+                {
+                    RevealPortableText(atCaret: true);
                 }
 
                 m.Result = 0;
