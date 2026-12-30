@@ -38,10 +38,23 @@ public unsafe partial class Control
             // not the Form that lends them keyboard focus. Do not create one.
             SourceWindow = GetPortableTopLevelControl()._window.PortableWindow?.Handle ?? default
         };
+        ReleasePortableCaptureForDrag();
         LibreDragDropEffects result = LibrePlatform.Current.DragDrop.DoDragDrop(request, session);
         // The release that ended the drag went to the drag alone.
         s_portableMouseButtons = MouseButtons.None;
         return ToDragDropEffects(result) & allowedEffects & PortableValidDragDropEffects;
+    }
+
+    // OLE takes the mouse for the drag, so the pressed control loses it for good: it never sees the release.
+    private void ReleasePortableCaptureForDrag()
+    {
+        Control root = GetPortableTopLevelControl();
+        if (root._portableCapturedControl is not { } captured)
+            return;
+
+        root._portableCapturedControl = null;
+        root._portablePointerCaptureVersion++;
+        captured.OnMouseCaptureChanged(EventArgs.Empty);
     }
 
     private static LibreDragDropEffects ToLibreDragDropEffects(DragDropEffects effects)

@@ -41,6 +41,39 @@ public partial class CanonicalLifecycleTests
     }
 
     [Fact]
+    public void PortableDragTakesTheMouseFromThePressedControl()
+    {
+        HeadlessPlatform platform = UseHeadlessPlatform(autoCloseWindows: false);
+        using Form owner = new() { ShowIcon = false, ClientSize = new(200, 100) };
+        using Panel source = new() { Bounds = new(0, 0, 80, 40) };
+        using Panel other = new() { Bounds = new(100, 0, 80, 40) };
+        owner.Controls.AddRange([source, other]);
+        owner.Show();
+        List<string> events = [];
+        source.MouseCaptureChanged += (_, _) => events.Add("capture lost");
+        source.MouseDown += (_, _) =>
+        {
+            events.Add("source");
+            source.DoDragDrop("data", DragDropEffects.Copy);
+        };
+        other.MouseDown += (_, _) => events.Add("other");
+        platform.DragDropHandler = (_, _) =>
+        {
+            Assert.False(source.Capture);
+            events.Add("drag");
+            return LibreDragDropEffects.Copy;
+        };
+
+        // The release of the first press goes to the drag.
+        platform.SendFormInput(owner, new LibreInputEvent(LibreInputEventKind.PointerDown, 1, LibreInputModifiers.None,
+            LibreKey.Unknown, null, new(10, 10), default, LibrePointerButton.Primary));
+        platform.SendFormInput(owner, new LibreInputEvent(LibreInputEventKind.PointerDown, 1, LibreInputModifiers.None,
+            LibreKey.Unknown, null, new(110, 10), default, LibrePointerButton.Primary));
+
+        Assert.Equal(["source", "capture lost", "drag", "other"], events);
+    }
+
+    [Fact]
     public void PortableDragWithoutNativeWindowDoesNotCreateOrInferOne()
     {
         HeadlessPlatform platform = UseHeadlessPlatform(autoCloseWindows: false);
