@@ -31,6 +31,27 @@ public partial class Control
         }
     }
 
+    // DefWindowProc sends WM_CONTEXTMENU for Shift+F10 when it goes down and for the menu key when it is released.
+    private bool TryOpenPortableContextMenu(Control target, uint messageId, Keys key, uint inputVersion, uint focusVersion)
+    {
+        bool opens = key == Keys.F10
+            ? messageId == PInvokeCore.WM_KEYDOWN && (_portableMenuKeyModifiers & LibreInputModifiers.Shift) != 0
+            : key == Keys.Apps && messageId == PInvokeCore.WM_KEYUP;
+        if (!opens || inputVersion != _portableMenuInputVersion || focusVersion != _portableWindowFocusVersion
+            || IsDisposed || Disposing || !IsHandleCreated
+            || target.IsDisposed || target.Disposing || !target.IsHandleCreated
+            || !ReferenceEquals(_portableFocusedControl ?? this, target)
+            || ToolStripDropDown.GetPortableKeyboardTarget(this) is not null)
+        {
+            return false;
+        }
+
+        // -1 instead of a place says that it came from the keyboard.
+        Message context = Message.Create(target.Handle, (int)PInvokeCore.WM_CONTEXTMENU, target.Handle, -1);
+        target.WndProc(ref context);
+        return true;
+    }
+
     private bool IsPortableBareMenuKey(Keys key)
         => key == Keys.F10 ? _portableMenuKeyModifiers == LibreInputModifiers.None
             : (key is Keys.LMenu or Keys.RMenu or Keys.Menu)

@@ -452,6 +452,7 @@ public unsafe partial class Control
                 menuRelease?.Process();
         }
 
+        handled = handled || TryOpenPortableContextMenu(target, messageId, keyCode, inputVersion, focusVersion);
         return handled || target.IsDisposed || IsPortableNavigationKey(keyCode) && target.IsInputKey(keyCode | ModifierKeys);
     }
 
