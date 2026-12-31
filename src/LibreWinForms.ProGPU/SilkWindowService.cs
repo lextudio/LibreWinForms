@@ -2101,6 +2101,7 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
             }
 
             WgpuContext context = CreateRenderContext(_service.Dx12CompilerOptions, ownerContext);
+            context.IsPacedByOwner = WaylandPlatform.PacesFrames(_wayland);
             _unpublishedContext = context;
             if (ownerContext is not null)
             {
