@@ -323,7 +323,133 @@ public sealed class Region : MarshalByRefObject, IDisposable
         RegionExpression finite = ReplaceInfinite(
             _expression,
             CreateRectangleExpression(universe));
-        return Lower(finite);
+        return TryLowerRectangles(finite) ?? Lower(finite);
+    }
+
+    private const int MaximumLoweredRectangles = 4096;
+
+    /// <summary>
+    /// A region made of rectangles as one path that is filled by its winding, or null for anything else. Nested Boolean
+    /// operations over many rectangles, such as the lines of a selection inside another clip, lose parts of them when
+    /// they are drawn.
+    /// </summary>
+    private static PathGeometry? TryLowerRectangles(RegionExpression expression)
+    {
+        if (expression.Kind != RegionExpressionKind.Boolean)
+        {
+            return null;
+        }
+
+        var rectangles = new List<(Vector2 Min, Vector2 Max)>();
+        if (!TryCollectRectangles(expression, rectangles))
+        {
+            return null;
+        }
+
+        var result = new PathGeometry { FillRule = FillRule.Nonzero };
+        foreach ((Vector2 min, Vector2 max) in rectangles)
+        {
+            // All of them wind the same way.
+            var figure = new PathFigure(min, isClosed: true);
+            figure.Segments.Add(new LineSegment(new Vector2(max.X, min.Y)));
+            figure.Segments.Add(new LineSegment(max));
+            figure.Segments.Add(new LineSegment(new Vector2(min.X, max.Y)));
+            figure.Segments.Add(new LineSegment(min));
+            result.Figures.Add(figure);
+        }
+        return result;
+    }
+
+    /// <summary>Adds rectangles, which may overlap, whose union is the expression.</summary>
+    private static bool TryCollectRectangles(RegionExpression expression, List<(Vector2 Min, Vector2 Max)> result)
+    {
+        if (expression.Kind == RegionExpressionKind.Empty)
+        {
+            return true;
+        }
+        if (expression.Kind != RegionExpressionKind.Boolean)
+        {
+            if (!TryGetExactRectangle(expression, out Vector2 min, out Vector2 max))
+            {
+                return false;
+            }
+            result.Add((min, max));
+            return true;
+        }
+        if (expression.Operation == PathBooleanOperation.Union)
+        {
+            return TryCollectRectangles(expression.Left!, result) && TryCollectRectangles(expression.Right!, result);
+        }
+
+        var left = new List<(Vector2 Min, Vector2 Max)>();
+        var right = new List<(Vector2 Min, Vector2 Max)>();
+        if (!TryCollectRectangles(expression.Left!, left) || !TryCollectRectangles(expression.Right!, right) ||
+            (long)left.Count * right.Count > MaximumLoweredRectangles)
+        {
+            return false;
+        }
+        switch (expression.Operation)
+        {
+            case PathBooleanOperation.Intersect:
+                foreach ((Vector2 leftMin, Vector2 leftMax) in left)
+                {
+                    foreach ((Vector2 rightMin, Vector2 rightMax) in right)
+                    {
+                        AddRectangle(result, Vector2.Max(leftMin, rightMin), Vector2.Min(leftMax, rightMax));
+                    }
+                }
+                return true;
+            case PathBooleanOperation.Difference:
+                return TrySubtract(left, right, result);
+            case PathBooleanOperation.ReverseDifference:
+                return TrySubtract(right, left, result);
+            case PathBooleanOperation.ExclusiveOr:
+                return TrySubtract(left, right, result) && TrySubtract(right, left, result);
+            default:
+                return false;
+        }
+    }
+
+    private static bool TrySubtract(
+        List<(Vector2 Min, Vector2 Max)> from,
+        List<(Vector2 Min, Vector2 Max)> what,
+        List<(Vector2 Min, Vector2 Max)> result)
+    {
+        List<(Vector2 Min, Vector2 Max)> rest = from;
+        foreach ((Vector2 min, Vector2 max) in what)
+        {
+            var next = new List<(Vector2 Min, Vector2 Max)>(rest.Count);
+            foreach ((Vector2 Min, Vector2 Max) part in rest)
+            {
+                Vector2 low = Vector2.Max(part.Min, min);
+                Vector2 high = Vector2.Min(part.Max, max);
+                if (low.X >= high.X || low.Y >= high.Y)
+                {
+                    next.Add(part);
+                    continue;
+                }
+                // Above, below, and what is left and right of the hole between them.
+                AddRectangle(next, part.Min, new Vector2(part.Max.X, low.Y));
+                AddRectangle(next, new Vector2(part.Min.X, high.Y), part.Max);
+                AddRectangle(next, new Vector2(part.Min.X, low.Y), new Vector2(low.X, high.Y));
+                AddRectangle(next, new Vector2(high.X, low.Y), new Vector2(part.Max.X, high.Y));
+            }
+            rest = next;
+            if (rest.Count > MaximumLoweredRectangles)
+            {
+                return false;
+            }
+        }
+        result.AddRange(rest);
+        return true;
+    }
+
+    private static void AddRectangle(List<(Vector2 Min, Vector2 Max)> list, Vector2 min, Vector2 max)
+    {
+        if (min.X < max.X && min.Y < max.Y)
+        {
+            list.Add((min, max));
+        }
     }
 
     public void Dispose()
