@@ -14,7 +14,7 @@ internal interface IProGpuLoopParticipant
     void Pump();
 }
 
-public sealed class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherProvider, ILibreExitRequestSource, IDisposable
+public sealed class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherProvider, ILibreExitRequestSource, ILibreSessionEndSource, IDisposable
 {
     private readonly int _threadId = Environment.CurrentManagedThreadId;
     private readonly ProGpuDispatcher _provider;
@@ -150,6 +150,9 @@ public sealed class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherP
     /// <inheritdoc/>
     public Func<bool>? ExitRequested { get; set; }
 
+    /// <inheritdoc/>
+    public Func<bool, bool>? SessionEndRequested { get; set; }
+
     /// <summary>
     /// Only while this dispatcher runs the application: hosted inside WPF, the quit request is WPF's.
     /// Waits for the first window because creating it is what starts AppKit.
@@ -159,6 +162,12 @@ public sealed class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherP
         if (_running && hasWindow && !_quitHandlerAttached && ExitRequested is not null)
         {
             _quitHandlerAttached = NativeApplicationQuit.TrySetHandler(RequestApplicationExit, Post);
+            if (SessionEndRequested is not null)
+            {
+                OpenAvalon.Desktop.DesktopSessionEnd.Handler = AskSessionEnd;
+                OpenAvalon.Desktop.DesktopSessionEnd.Ending = () => Post(() => SessionEndRequested?.Invoke(true));
+            }
+
             OpenAvalon.Desktop.DesktopSessionEnd.Start();
         }
     }
@@ -169,7 +178,34 @@ public sealed class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherP
         {
             _quitHandlerAttached = false;
             NativeApplicationQuit.TrySetHandler(null);
+            if (SessionEndRequested is not null)
+            {
+                OpenAvalon.Desktop.DesktopSessionEnd.Handler = null;
+                OpenAvalon.Desktop.DesktopSessionEnd.Ending = null;
+            }
         }
+    }
+
+    private bool AskSessionEnd(Action<bool?> complete)
+    {
+        if (_disposed)
+        {
+            return false;
+        }
+
+        Post(() =>
+        {
+            bool mayEnd = false;
+            try
+            {
+                mayEnd = SessionEndRequested?.Invoke(false) ?? true;
+            }
+            finally
+            {
+                complete(mayEnd);
+            }
+        });
+        return true;
     }
 
     internal bool RequestApplicationExit(Action<bool> complete)

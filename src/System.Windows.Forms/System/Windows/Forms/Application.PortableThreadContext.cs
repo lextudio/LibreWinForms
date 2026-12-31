@@ -39,6 +39,27 @@ public sealed partial class Application
             return !e.Cancel;
         }
 
+        // As WM_QUERYENDSESSION and WM_ENDSESSION: every window is asked first, and closes only when the session ends.
+        private static bool OnSessionEnd(bool ending)
+        {
+            foreach (Form form in OpenForms.Cast<Form>().ToArray())
+            {
+                if (form is { IsHandleCreated: true, IsDisposed: false, TopLevel: true, Owner: null }
+                    && !(form.InvokeRequired ? form.Invoke(() => form.SendPortableSessionEnd(ending)) : form.SendPortableSessionEnd(ending))
+                    && !ending)
+                {
+                    return false;
+                }
+            }
+
+            if (ending)
+            {
+                ExitThread();
+            }
+
+            return true;
+        }
+
         protected override bool? GetMessageLoopInternal(bool mustBeActive, int loopCount)
             => loopCount > 0 ? true : null;
 
@@ -52,6 +73,11 @@ public sealed partial class Application
                     if (dispatcher is ILibreExitRequestSource exitSource)
                     {
                         exitSource.ExitRequested = TryExit;
+                    }
+
+                    if (dispatcher is ILibreSessionEndSource sessionEndSource)
+                    {
+                        sessionEndSource.SessionEndRequested = OnSessionEnd;
                     }
 
                     dispatcher.Run(CancellationToken.None);

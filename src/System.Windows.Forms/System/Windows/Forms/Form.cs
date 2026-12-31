@@ -7337,6 +7337,23 @@ public partial class Form : ContainerControl
         }
     }
 
+#if LIBREWINFORMS_PORTABLE
+    /// <summary>Asks whether the session may end, or tells that it ends, as the messages of Windows do. False when refused.</summary>
+    internal bool SendPortableSessionEnd(bool ending)
+    {
+        Message message = Message.Create(Handle, (int)(ending ? PInvokeCore.WM_ENDSESSION : PInvokeCore.WM_QUERYENDSESSION), ending ? 1 : 0, 0);
+        message.Result = 1;
+        WndProc(ref message);
+        if (!ending)
+        {
+            // The session may go on, and a later close has a reason of its own.
+            CloseReason = CloseReason.None;
+        }
+
+        return message.Result != 0;
+    }
+#endif
+
     /// <summary>
     ///  WM_CLOSE, WM_QUERYENDSESSION, and WM_ENDSESSION handler
     /// </summary>

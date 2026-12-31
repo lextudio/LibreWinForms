@@ -1212,6 +1212,7 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         _paintRoot.ClearChildren();
 
         ReleaseUnpublishedRenderer();
+        _keptFrame.Dispose();
         // A failed compositor still owns its device. Retain that exact context
         // rather than destroying a dependency of failed cleanup.
         _compositor?.Dispose();
@@ -2112,6 +2113,7 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
                 context.Initialize(_window);
             }
 
+            KeptWindowFrame.Prepare(context);
             Compositor compositor = new(context, context.SwapChainFormat,
                 CompositorOptions.Default with { EnableGpuHitTesting = false, PrimarySampleCount = 1 });
             _unpublishedCompositor = compositor;
@@ -2252,6 +2254,8 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
     private bool OwnsRenderResources(WgpuContext context, Compositor compositor)
         => !_disposed && ReferenceEquals(_wgpuContext, context) && ReferenceEquals(_compositor, compositor);
 
+    private readonly KeptWindowFrame _keptFrame = new();
+
     private unsafe void PresentFrame(
         WgpuContext context,
         Compositor compositor,
@@ -2306,14 +2310,15 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
                 Aspect = TextureAspect.All,
             };
             targetView = context.Api.TextureCreateView(surfaceTexture.Texture, &viewDescriptor);
-            compositor.RenderScene(
-                _paintRoot,
-                checked((uint)surfaceBounds.Width),
-                checked((uint)surfaceBounds.Height),
-                framebufferWidth,
-                framebufferHeight,
-                dpiScale,
-                targetView);
+            _keptFrame.Render(context, compositor, framebufferWidth, framebufferHeight, surfaceTexture.Texture, targetView,
+                target => compositor.RenderScene(
+                    _paintRoot,
+                    checked((uint)surfaceBounds.Width),
+                    checked((uint)surfaceBounds.Height),
+                    framebufferWidth,
+                    framebufferHeight,
+                    dpiScale,
+                    (TextureView*)target));
             _wayland?.OnPresenting();
             context.Api.SurfacePresent(context.Surface);
             presented = true;

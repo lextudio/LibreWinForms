@@ -14,7 +14,7 @@ public static class ProGpuPlatform
     /// <summary>Creates the normal source backend with explicit native-dialog admission.</summary>
     public static LibrePlatformServices CreateServices(bool enableNativeModalSessions)
         => CreateServices(
-            UnsupportedLibreDesktopCaptureService.Instance,
+            WindowsDesktopCaptureService.CreateDefault(),
             UnsupportedLibreNativeFontInteropService.Instance,
             UnsupportedLibreNativeGraphicsInteropService.Instance,
             enableNativeModalSessions);
@@ -22,14 +22,14 @@ public static class ProGpuPlatform
     /// <summary>Creates the backend with an explicit immutable DX12 compiler policy.</summary>
     public static LibrePlatformServices CreateServices(bool enableNativeModalSessions, WgpuDx12CompilerOptions? dx12CompilerOptions)
         => CreateServices(
-            UnsupportedLibreDesktopCaptureService.Instance,
+            WindowsDesktopCaptureService.CreateDefault(),
             UnsupportedLibreNativeFontInteropService.Instance,
             UnsupportedLibreNativeGraphicsInteropService.Instance,
             enableNativeModalSessions, dx12CompilerOptions);
 
     public static LibrePlatformServices CreateServices()
         => CreateServices(
-            UnsupportedLibreDesktopCaptureService.Instance,
+            WindowsDesktopCaptureService.CreateDefault(),
             UnsupportedLibreNativeFontInteropService.Instance,
             UnsupportedLibreNativeGraphicsInteropService.Instance);
 

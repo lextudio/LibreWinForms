@@ -38,6 +38,9 @@ internal static class DesktopSessionEnd
     /// </summary>
     internal static Func<Action<bool?>, bool>? Handler { get; set; }
 
+    /// <summary>What a program that answered for itself does when the session ends. Without it its windows close as at Quit.</summary>
+    internal static Action? Ending { get; set; }
+
     /// <summary>Starts to listen, once. Without a <see cref="Handler"/> the questions go to that of <see cref="NativeApplicationQuit"/>.</summary>
     internal static void Start()
     {
@@ -77,7 +80,8 @@ internal static class DesktopSessionEnd
                 () => InhibitAsync(connection, sender),
                 handle => connection.CallMethodAsync(CreateClose(connection, handle)),
                 () => connection.CallMethodAsync(CreateQueryEndResponse(connection, session)),
-                Handler);
+                answered => Handler?.Invoke(answered) ?? false,
+                () => Ending);
             await connection.WatchSignalAsync<uint?>(
                 Destination, DesktopPath, InhibitInterface, "StateChanged",
                 (message, _) =>
@@ -246,7 +250,8 @@ internal sealed class SessionEndQuery(
     Func<Task<string>> inhibit,
     Func<string, Task> release,
     Func<Task> respond,
-    Func<Action<bool?>, bool>? ask = null)
+    Func<Action<bool?>, bool>? ask = null,
+    Func<Action?>? getEnding = null)
 {
     internal const uint Running = 1;
     internal const uint QueryEnd = 2;
@@ -276,7 +281,14 @@ internal sealed class SessionEndQuery(
         else if (state == Ending && _closesAtTheEnd)
         {
             // Nothing holds the session any more, whatever the answer is.
-            tryRequest(static _ => { });
+            if (getEnding?.Invoke() is { } ending)
+            {
+                ending();
+            }
+            else
+            {
+                tryRequest(static _ => { });
+            }
         }
     }
 

@@ -45,7 +45,23 @@ public sealed class ProGpuDesktopCaptureTests
         using Graphics graphics = Graphics.FromImage(bitmap);
 
         Action capture = () => graphics.CopyFromScreen(0, 0, 0, 0, bitmap.Size);
-        capture.Should().Throw<PlatformNotSupportedException>();
+        if (OperatingSystem.IsWindows())
+        {
+            capture.Should().NotThrow();
+            bitmap.GetPixel(0, 0).A.Should().Be(255);
+        }
+        else
+        {
+            capture.Should().Throw<PlatformNotSupportedException>();
+        }
+    }
+
+    [Fact]
+    public void DesktopPixelsOfGdiBecomeOpaqueRgba()
+    {
+        byte[] result = new byte[8];
+        WindowsDesktopCaptureService.CopyBgrToRgba([1, 2, 3, 0, 4, 5, 6, 9], result);
+        result.Should().Equal(3, 2, 1, 255, 6, 5, 4, 255);
     }
 
     private sealed class TestCaptureService : ILibreDesktopCaptureService, IDisposable

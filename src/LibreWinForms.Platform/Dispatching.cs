@@ -33,6 +33,14 @@ public interface ILibreExitRequestSource
     Func<bool>? ExitRequested { get; set; }
 }
 
+/// <summary>A dispatcher whose desktop asks before it ends the session (Linux).</summary>
+public interface ILibreSessionEndSource
+{
+    /// <summary>Runs on the dispatcher thread: with false to ask whether the session may end, which closes nothing, and with
+    /// true when it ends. Returns false when a window refused.</summary>
+    Func<bool, bool>? SessionEndRequested { get; set; }
+}
+
 /// <summary>
 /// Resolves the dispatcher scope owned by the calling UI thread. Backends that support only one UI
 /// thread can reject additional scopes explicitly; capable backends return an independent loop.
