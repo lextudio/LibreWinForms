@@ -12,15 +12,21 @@ namespace LibreWinForms.ProGPU;
 internal interface IProGpuLoopParticipant
 {
     void Pump();
+
+    /// <summary>How many milliseconds the participant can do without a turn if nothing wakes the loop.</summary>
+    int WaitTime => int.MaxValue;
+
+    /// <summary>Whether its turn takes the platform's events of the thread.</summary>
+    bool TakesNativeEvents => false;
 }
 
-public sealed class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherProvider, ILibreExitRequestSource, ILibreSessionEndSource, IDisposable
+public sealed partial class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherProvider, ILibreExitRequestSource, ILibreSessionEndSource, IDisposable
 {
     private readonly int _threadId = Environment.CurrentManagedThreadId;
     private readonly ProGpuDispatcher _provider;
     private readonly ConcurrentDictionary<int, ProGpuDispatcher> _threadDispatchers;
     private readonly ConcurrentQueue<Action> _work = new();
-    private readonly AutoResetEvent _wake = new(initialState: false);
+    private readonly NativeLoopSignal _wake = new();
     private readonly Lock _participantsLock = new();
     private readonly List<IProGpuLoopParticipant> _participants = [];
     private readonly NativeWindowRetirementQueue _nativeRetirements;
@@ -234,9 +240,17 @@ public sealed class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherP
     {
         VerifyAccess();
         ArgumentNullException.ThrowIfNull(continueCondition);
-        while (continueCondition())
+        using CancellationTokenRegistration cancellation = cancellationToken.Register(Wake);
+        // The condition is asked between the turn that can change it and the wait.
+        for (bool hasTurned = false; continueCondition(); hasTurned = true)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (hasTurned)
+            {
+                WaitForNextTurn();
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
             PumpOnce();
         }
     }
@@ -334,11 +348,6 @@ public sealed class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherP
             foreach (IProGpuLoopParticipant participant in participants)
             {
                 participant.Pump();
-            }
-
-            if (_work.IsEmpty)
-            {
-                _wake.WaitOne(millisecondsTimeout: participants.Length == 0 ? 10 : 1);
             }
         }
         catch (Exception failure)

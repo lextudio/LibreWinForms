@@ -128,6 +128,9 @@ public sealed class ProGpuTimerService : ILibreTimerService, IDisposable
             }
         }
 
+        int IProGpuLoopParticipant.WaitTime
+            => (int)Math.Clamp(Volatile.Read(ref _nextTick) - Environment.TickCount64, 0, int.MaxValue);
+
         internal void Cancel() => Volatile.Write(ref _nextTick, long.MaxValue);
 
         internal void Release()

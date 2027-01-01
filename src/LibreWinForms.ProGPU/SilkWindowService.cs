@@ -1664,6 +1664,11 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         }
     }
 
+    int IProGpuLoopParticipant.WaitTime
+        => !_disposed && (_paintQueued || _presentationQueued) && Visible ? 0 : int.MaxValue;
+
+    bool IProGpuLoopParticipant.TakesNativeEvents => !_disposed;
+
     private static LibreWindowBorder ResolveBorder(LibreWindowOptions options)
     {
         if (!options.HasFlag(LibreWindowOptions.Decorated))
