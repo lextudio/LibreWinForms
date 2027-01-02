@@ -630,6 +630,10 @@ internal readonly partial struct Value
             return new(Unsafe.As<T, DateTimeOffset>(ref Unsafe.AsRef(in value)));
         if (typeof(T) == typeof(Color))
             return new(Unsafe.As<T, Color>(ref Unsafe.AsRef(in value)));
+        if (typeof(T) == typeof(Size))
+            return new(Unsafe.As<T, Size>(ref Unsafe.AsRef(in value)));
+        if (typeof(T) == typeof(Point))
+            return new(Unsafe.As<T, Point>(ref Unsafe.AsRef(in value)));
 
         if (typeof(T) == typeof(bool?))
             return new(Unsafe.As<T, bool?>(ref Unsafe.AsRef(in value)));
@@ -659,6 +663,10 @@ internal readonly partial struct Value
             return new(Unsafe.As<T, DateTime?>(ref Unsafe.AsRef(in value)));
         if (typeof(T) == typeof(DateTimeOffset?))
             return new(Unsafe.As<T, DateTimeOffset?>(ref Unsafe.AsRef(in value)));
+        if (typeof(T) == typeof(Size?))
+            return new(Unsafe.As<T, Size?>(ref Unsafe.AsRef(in value)));
+        if (typeof(T) == typeof(Point?))
+            return new(Unsafe.As<T, Point?>(ref Unsafe.AsRef(in value)));
 
         if (typeof(T) == typeof(ArraySegment<byte>))
             return new(Unsafe.As<T, ArraySegment<byte>>(ref Unsafe.AsRef(in value)));
@@ -804,6 +812,18 @@ internal readonly partial struct Value
             {
                 value = default!;
             }
+        }
+        else if (typeof(T) == typeof(Size?) && _object == TypeFlags.Size)
+        {
+            Size? size = _union.Size;
+            value = Unsafe.As<Size?, T>(ref Unsafe.AsRef(in size));
+            result = true;
+        }
+        else if (typeof(T) == typeof(Point?) && _object == TypeFlags.Point)
+        {
+            Point? point = _union.Point;
+            value = Unsafe.As<Point?, T>(ref Unsafe.AsRef(in point));
+            result = true;
         }
         else if (typeof(T) == typeof(int?) && _object == TypeFlags.Int32)
         {

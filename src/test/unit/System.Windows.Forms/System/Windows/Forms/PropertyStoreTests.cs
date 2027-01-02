@@ -95,6 +95,25 @@ public class PropertyStoreTests
     }
 
     [Fact]
+    public void PropertyStore_AddValue_SizeAndPoint_AreNotBoxed()
+    {
+        PropertyStore store = new();
+        store.AddValue(1, new Size(1, 2));
+        store.AddValue(2, new Point(1, 2));
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        store.AddValue(1, new Size(3, 4));
+        store.AddValue(2, new Point(3, 4));
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        allocated.Should().Be(0);
+        store.GetValueOrDefault<Size>(1).Should().Be(new Size(3, 4));
+        store.GetValueOrDefault<Size?>(1).Should().Be(new Size(3, 4));
+        store.GetValueOrDefault<Point>(2).Should().Be(new Point(3, 4));
+        store.GetValueOrDefault<Point?>(2).Should().Be(new Point(3, 4));
+    }
+
+    [Fact]
     public void PropertyStore_TryGetValue_Enum_Null()
     {
         PropertyStore store = new();
