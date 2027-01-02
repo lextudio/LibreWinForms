@@ -33,6 +33,32 @@ public interface ILibreControlHost
 }
 
 /// <summary>
+/// The reverse of <see cref="ILibreControlHost"/>: a control that shows the content of another UI framework, as the WPF
+/// <c>ElementHost</c> does. The content has no window of its own, so the form's window asks the control on its behalf.
+/// </summary>
+public interface ILibreContentControl
+{
+    /// <summary>
+    /// The cursor of the content under the pointer, or <see langword="null"/> for that of the control. After a change call
+    /// <see cref="LibreControlHosting.RefreshCursor"/>.
+    /// </summary>
+    Cursor? ContentCursor { get; }
+
+    /// <summary>
+    /// Where the text with the keyboard focus takes text, for the input method: the caret in the pixels of the control.
+    /// </summary>
+    /// <returns><see langword="false"/> when nothing in the content takes text now.</returns>
+    bool TryGetTextInput(out object target, out RectangleF caret, out bool isPassword, out bool isMultiline);
+
+    /// <summary>
+    /// Shows <paramref name="text"/> at the caret as text the input method is still composing; empty when it has finished.
+    /// The final text arrives as ordinary characters.
+    /// </summary>
+    /// <param name="caret">Where the input method's own caret is in the text, or -1 to show none.</param>
+    void SetComposition(string text, int caret);
+}
+
+/// <summary>
 /// Lets another UI framework host a LibreWinForms control tree that has no window of its own: the host
 /// draws the tree into its own surface and forwards input to it. The WPF <c>WindowsFormsHost</c> is the
 /// client; controls other than <see cref="Form"/> carry logical handles, so there is no child HWND to parent.
@@ -81,6 +107,13 @@ public static class LibreControlHosting
     {
         ArgumentNullException.ThrowIfNull(root);
         root.NotifyPortableHostDeactivated();
+    }
+
+    /// <summary>Shows the cursor of <paramref name="control"/> after its <see cref="ILibreContentControl.ContentCursor"/> changed.</summary>
+    public static void RefreshCursor(Control control)
+    {
+        ArgumentNullException.ThrowIfNull(control);
+        control.RefreshPortableCursor();
     }
 
     /// <summary>

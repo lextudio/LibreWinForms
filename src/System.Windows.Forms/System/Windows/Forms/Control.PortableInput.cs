@@ -1143,7 +1143,7 @@ public unsafe partial class Control
     }
 
     /// <summary>The cursor over this control, which some controls change for a part of them.</summary>
-    internal virtual Cursor PortableCursor => Cursor;
+    internal virtual Cursor PortableCursor => (this as ILibreContentControl)?.ContentCursor ?? Cursor;
 
     internal void RefreshPortableCursor(bool force = false)
     {
