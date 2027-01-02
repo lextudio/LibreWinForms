@@ -52,6 +52,31 @@ public interface ILibreThreadDispatcherProvider
     void Release(ILibreDispatcher dispatcher);
 }
 
+/// <summary>
+/// A dispatcher provider whose loop can be driven by the loop of another framework (WPF) on the same thread. Every member is
+/// for the calling thread.
+/// </summary>
+public interface ILibreHostedDispatcherProvider
+{
+    /// <summary>
+    /// Sets what is called, on any thread, when the dispatcher of the calling thread gets something to do while its own loop
+    /// does not wait for it; null ends that. It must only arrange for a turn.
+    /// </summary>
+    void SetHost(Action? turnNeeded);
+
+    /// <summary>
+    /// Whether the host has to give the dispatcher a turn now. False while the dispatcher's own loop turns; then the host asks
+    /// again after <see cref="HostWaitTime"/>, as code called from that loop can run a loop of the host.
+    /// </summary>
+    bool NeedsHostTurn();
+
+    /// <summary>
+    /// The milliseconds after which the host has to ask again if nothing is announced before;
+    /// <see cref="Timeout.Infinite"/> when nothing is due.
+    /// </summary>
+    int HostWaitTime { get; }
+}
+
 internal sealed class SingleLibreThreadDispatcherProvider(ILibreDispatcher dispatcher)
     : ILibreThreadDispatcherProvider
 {

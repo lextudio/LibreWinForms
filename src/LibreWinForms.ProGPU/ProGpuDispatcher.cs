@@ -20,7 +20,7 @@ internal interface IProGpuLoopParticipant
     bool TakesNativeEvents => false;
 }
 
-public sealed partial class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherProvider, ILibreExitRequestSource, ILibreSessionEndSource, IDisposable
+public sealed partial class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDispatcherProvider, ILibreExitRequestSource, ILibreSessionEndSource, ILibreHostedDispatcherProvider, IDisposable
 {
     private readonly int _threadId = Environment.CurrentManagedThreadId;
     private readonly ProGpuDispatcher _provider;
@@ -99,7 +99,7 @@ public sealed partial class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDis
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(callback);
         _work.Enqueue(callback);
-        _wake.Set();
+        Wake();
     }
 
     public void Send(Action callback)
@@ -242,16 +242,27 @@ public sealed partial class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDis
         ArgumentNullException.ThrowIfNull(continueCondition);
         using CancellationTokenRegistration cancellation = cancellationToken.Register(Wake);
         // The condition is asked between the turn that can change it and the wait.
-        for (bool hasTurned = false; continueCondition(); hasTurned = true)
+        _loopDepth++;
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (hasTurned)
+            for (bool hasTurned = false; continueCondition(); hasTurned = true)
             {
-                WaitForNextTurn();
                 cancellationToken.ThrowIfCancellationRequested();
-            }
+                if (hasTurned)
+                {
+                    WaitForNextTurn();
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
 
-            PumpOnce();
+                _loopTurn++;
+                PumpOnce();
+            }
+        }
+        finally
+        {
+            _loopDepth--;
+            // What this loop waited for and was not announced, and the timers, are the host's from here on.
+            AnnounceToHost();
         }
     }
 
@@ -299,6 +310,8 @@ public sealed partial class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDis
         {
             _participants.Add(participant);
         }
+
+        AnnounceToHost();
     }
 
     internal void Unregister(IProGpuLoopParticipant participant)
@@ -309,7 +322,11 @@ public sealed partial class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDis
         }
     }
 
-    internal void Wake() => _wake.Set();
+    internal void Wake()
+    {
+        _wake.Set();
+        AnnounceToHost();
+    }
 
     /// <summary>The application has ended, or ends: a nested wait without a window of its own has to end too.</summary>
     internal bool IsExitRequested => _exitRequested;

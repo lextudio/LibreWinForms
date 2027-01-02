@@ -48,6 +48,7 @@ public sealed partial class ProGpuDispatcher
 
         bool wasShort = timeout <= ShortWait;
         bool isWoken;
+        _isWaiting = true;
         // On macOS a wake-up from another thread would need an event of its own, which this loop does not post yet.
         if (takesEvents && OperatingSystem.IsWindows())
         {
@@ -58,6 +59,7 @@ public sealed partial class ProGpuDispatcher
             isWoken = _wake.Wait(TimeSpan.FromMilliseconds(Math.Min(timeout, hasParticipant ? ShortWait : WindowlessWait)));
         }
 
+        _isWaiting = false;
         // Before the turn, so a wake-up during it ends the next wait.
         _wake.Reset();
         _isSettled = !isWoken && wasShort;
