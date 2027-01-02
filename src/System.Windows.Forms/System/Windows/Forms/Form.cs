@@ -5896,7 +5896,7 @@ public partial class Form : ContainerControl
         if (owner is null)
         {
             ownerForm = ActiveForm;
-            return ownerForm;
+            return ownerForm ?? PortableHostWindow.GetActive();
         }
 
         Control? ownerControl = owner as Control ?? Control.FromHandle(owner.Handle);

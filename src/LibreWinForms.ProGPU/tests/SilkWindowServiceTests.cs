@@ -39,6 +39,32 @@ public sealed class SilkWindowServiceTests
         service.TryActivate(ownerHandle).Should().BeFalse();
     }
 
+    [Fact]
+    public void HostWindowIsNamedOnlyWhileItIsLiveAndVisible()
+    {
+        using ProGpuDispatcher dispatcher = new();
+        var service = new SilkWindowService(dispatcher, new ManagedLibreHandleRegistry(), new SilkMonitorService());
+        LibreHandle window = new((nint)0x505732, LibreHandleKind.Window);
+        var nativeOwner = new TestNativeWindowOwner();
+        IDisposable registration = NativeWindowOwnerRegistry.Register(window.Value, nativeOwner);
+
+        LibreHostWindows.GetActiveWindow(service).IsNull.Should().BeTrue();
+        LibreHostWindows.SetActiveWindowSource(() => window);
+        try
+        {
+            LibreHostWindows.GetActiveWindow(service).Should().Be(window);
+            nativeOwner.IsVisible = false;
+            LibreHostWindows.GetActiveWindow(service).IsNull.Should().BeTrue();
+            nativeOwner.IsVisible = true;
+            registration.Dispose();
+            LibreHostWindows.GetActiveWindow(service).IsNull.Should().BeTrue();
+        }
+        finally
+        {
+            LibreHostWindows.SetActiveWindowSource(null);
+        }
+    }
+
     private sealed class TestNativeWindowOwner : INativeWindowOwner
     {
         public NativeWindowHandle NativeHandle { get; } = new(

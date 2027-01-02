@@ -119,6 +119,29 @@ public interface ILibreExternalWindowOwnerService
     bool TryActivate(LibreHandle owner);
 }
 
+/// <summary>The windows of another framework that runs the loop of a thread, such as WPF.</summary>
+public static class LibreHostWindows
+{
+    [ThreadStatic]
+    private static Func<LibreHandle>? s_activeWindow;
+
+    /// <summary>
+    /// Set by the host for the calling thread: its active window, or a null handle. It owns a dialog that is shown without
+    /// an owner while no form is active.
+    /// </summary>
+    public static void SetActiveWindowSource(Func<LibreHandle>? source) => s_activeWindow = source;
+
+    /// <summary>The host's active window on this thread if it is live and visible; else a null handle.</summary>
+    public static LibreHandle GetActiveWindow(ILibreExternalWindowOwnerService owners)
+    {
+        ArgumentNullException.ThrowIfNull(owners);
+        LibreHandle window = s_activeWindow?.Invoke() ?? default;
+        return !window.IsNull && owners.TryGetState(window, out LibreExternalWindowOwnerState state) && state.IsVisible
+            ? window
+            : default;
+    }
+}
+
 public sealed class UnsupportedLibreExternalWindowOwnerService : ILibreExternalWindowOwnerService
 {
     public static UnsupportedLibreExternalWindowOwnerService Instance { get; } = new();

@@ -320,6 +320,10 @@ public partial class TreeView
         int direction = e.Delta > 0 ? -1 : 1;
         SetPortableVerticalScrollOffset(
             _portableVerticalScrollOffset + (direction * wheelSteps * scrollLines * GetPortableRowHeight()));
+        if (e is HandledMouseEventArgs handled && GetPortableBars().MaximumVertical > 0)
+        {
+            handled.Handled = true;
+        }
     }
 
     protected override void OnPaint(PaintEventArgs e)

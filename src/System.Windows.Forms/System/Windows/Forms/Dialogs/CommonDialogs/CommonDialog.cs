@@ -328,7 +328,7 @@ public abstract class CommonDialog : Component
         }
         else if (resolved is null)
         {
-            resolved = Form.ActiveForm;
+            resolved = Form.ActiveForm ?? PortableHostWindow.GetActive();
         }
 
         return resolved?.Handle ?? 0;

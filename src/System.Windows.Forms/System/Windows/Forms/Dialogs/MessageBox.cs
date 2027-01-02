@@ -543,7 +543,7 @@ public class MessageBox
         }
         else if (resolved is null)
         {
-            resolved = Form.ActiveForm;
+            resolved = Form.ActiveForm ?? PortableHostWindow.GetActive();
         }
 
         nint handle = resolved?.Handle ?? 0;
