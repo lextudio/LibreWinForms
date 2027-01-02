@@ -241,6 +241,13 @@ public sealed partial class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDis
         VerifyAccess();
         ArgumentNullException.ThrowIfNull(continueCondition);
         using CancellationTokenRegistration cancellation = cancellationToken.Register(Wake);
+        if (RunByHost(continueCondition, cancellationToken))
+        {
+            return;
+        }
+
+        // A host that cannot run a loop now is asked again later, not in every turn.
+        long nextHandOver = _provider._hostLoops.ContainsKey(_threadId) ? Environment.TickCount64 + LongestWait : 0;
         // The condition is asked between the turn that can change it and the wait.
         _loopDepth++;
         try
@@ -250,6 +257,17 @@ public sealed partial class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDis
                 cancellationToken.ThrowIfCancellationRequested();
                 if (hasTurned)
                 {
+                    // A host set since the loop began (an ElementHost on a form, say) runs the rest of it.
+                    if (Environment.TickCount64 >= nextHandOver && _provider._hostLoops.ContainsKey(_threadId))
+                    {
+                        if (RunByHost(continueCondition, cancellationToken))
+                        {
+                            return;
+                        }
+
+                        nextHandOver = Environment.TickCount64 + LongestWait;
+                    }
+
                     WaitForNextTurn();
                     cancellationToken.ThrowIfCancellationRequested();
                 }
@@ -269,7 +287,7 @@ public sealed partial class ProGpuDispatcher : ILibreDispatcher, ILibreThreadDis
     public void RequestExit()
     {
         _exitRequested = true;
-        _wake.Set();
+        Wake();
     }
 
     public void Dispose()

@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Collections.Concurrent;
+using System.Runtime.ExceptionServices;
 using LibreWinForms.Platform;
 
 namespace LibreWinForms.ProGPU;
@@ -19,6 +20,8 @@ public sealed partial class ProGpuDispatcher
     // Forms on the thread makes another one. Only the provider's own is used.
     private readonly ConcurrentDictionary<int, Action> _hosts = new();
 
+    private readonly ConcurrentDictionary<int, Func<Func<bool>, bool>> _hostLoops = new();
+
     // Whether the loop of this dispatcher is in its wait, which every wake-up ends.
     private volatile bool _isWaiting;
 
@@ -27,8 +30,9 @@ public sealed partial class ProGpuDispatcher
     private long _loopTurn;
     private long _loopTurnSeenByHost;
     private bool _isLoopStanding;
+    private int _hostLoopDepth;
 
-    void ILibreHostedDispatcherProvider.SetHost(Action? turnNeeded)
+    void ILibreHostedDispatcherProvider.SetHost(Action? turnNeeded, Func<Func<bool>, bool>? runLoop)
     {
         int threadId = Environment.CurrentManagedThreadId;
         if (turnNeeded is null)
@@ -39,6 +43,66 @@ public sealed partial class ProGpuDispatcher
         {
             _provider._hosts[threadId] = turnNeeded;
         }
+
+        if (turnNeeded is null || runLoop is null)
+        {
+            _provider._hostLoops.TryRemove(threadId, out _);
+        }
+        else
+        {
+            _provider._hostLoops[threadId] = runLoop;
+        }
+    }
+
+    // A loop of this dispatcher would leave the host's windows without turns, so the host runs it where it can. The host's
+    // turns then do what this loop's would, and no loop of this dispatcher stands in between.
+    private bool RunByHost(Func<bool> continueCondition, CancellationToken cancellationToken)
+    {
+        if (!_provider._hostLoops.TryGetValue(_threadId, out Func<Func<bool>, bool>? runLoop))
+        {
+            return false;
+        }
+
+        ExceptionDispatchInfo? failure = null;
+        bool Continue()
+        {
+            if (failure is not null || cancellationToken.IsCancellationRequested)
+            {
+                return false;
+            }
+
+            try
+            {
+                return continueCondition();
+            }
+            catch (Exception error)
+            {
+                // Thrown by RunNested, as by its own loop, and not inside the host's.
+                failure = ExceptionDispatchInfo.Capture(error);
+                return false;
+            }
+        }
+
+        int ownLoops = _loopDepth;
+        _loopDepth = 0;
+        _hostLoopDepth++;
+        try
+        {
+            if (!runLoop(Continue))
+            {
+                return false;
+            }
+        }
+        finally
+        {
+            _loopDepth = ownLoops;
+            _hostLoopDepth--;
+            AnnounceToHost();
+        }
+
+        failure?.Throw();
+        cancellationToken.ThrowIfCancellationRequested();
+        return true;
     }
 
     bool ILibreHostedDispatcherProvider.NeedsHostTurn()
@@ -86,6 +150,12 @@ public sealed partial class ProGpuDispatcher
         if (takesEvents)
         {
             next = Math.Min(next, HostPollInterval);
+        }
+
+        if (_hostLoopDepth > 0)
+        {
+            // What a loop waits for can happen without a wake-up.
+            next = Math.Min(next, LongestWait);
         }
 
         return next == int.MaxValue ? Timeout.Infinite : Math.Max(next, ShortestHostWait);

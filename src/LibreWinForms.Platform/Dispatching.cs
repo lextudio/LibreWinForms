@@ -62,7 +62,13 @@ public interface ILibreHostedDispatcherProvider
     /// Sets what is called, on any thread, when the dispatcher of the calling thread gets something to do while its own loop
     /// does not wait for it; null ends that. It must only arrange for a turn.
     /// </summary>
-    void SetHost(Action? turnNeeded);
+    /// <param name="turnNeeded">Arranges for a turn.</param>
+    /// <param name="runLoop">
+    /// Runs the host's loop, on the calling thread, in place of a loop of the dispatcher (a modal dialog, say), so the host's
+    /// windows keep working. It asks the condition after each turn it gives, returns true once that is false or its own loop
+    /// shuts down, and false without having run when it cannot run a loop now.
+    /// </param>
+    void SetHost(Action? turnNeeded, Func<Func<bool>, bool>? runLoop = null);
 
     /// <summary>
     /// Whether the host has to give the dispatcher a turn now. False while the dispatcher's own loop turns; then the host asks

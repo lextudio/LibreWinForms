@@ -91,6 +91,85 @@ public class ProGpuDispatcherHostTests
         announced.Should().Be(1);
     }
 
+    [Fact]
+    public void AHostRunsTheNestedLoopAndItsTurnsAreTheOnlyOnes()
+    {
+        using ProGpuDispatcher dispatcher = new();
+        ILibreHostedDispatcherProvider hosted = dispatcher;
+        bool open = true;
+        int turns = 0;
+        hosted.SetHost(static () => { }, shouldContinue =>
+        {
+            while (shouldContinue())
+            {
+                // No loop of the dispatcher stands in between, and what the loop waits for is asked for again.
+                hosted.NeedsHostTurn().Should().BeTrue();
+                hosted.HostWaitTime.Should().BeInRange(1, 250);
+                open = ++turns < 2;
+            }
+
+            return true;
+        });
+
+        dispatcher.RunNested(() => open, TestContext.Current.CancellationToken);
+
+        turns.Should().Be(2);
+        hosted.HostWaitTime.Should().Be(Timeout.Infinite);
+    }
+
+    [Fact]
+    public void ALoopTheHostCannotRunIsRunByTheDispatcher()
+    {
+        using ProGpuDispatcher dispatcher = new();
+        ILibreHostedDispatcherProvider hosted = dispatcher;
+        bool ran = false;
+        hosted.SetHost(static () => { }, static _ => false);
+        dispatcher.Post(() => ran = true);
+
+        dispatcher.RunNested(() => !ran, TestContext.Current.CancellationToken);
+
+        ran.Should().BeTrue();
+    }
+
+    [Fact]
+    public void WhatEndsALoopOfTheHostIsThrownByTheLoop()
+    {
+        using ProGpuDispatcher dispatcher = new();
+        ILibreHostedDispatcherProvider hosted = dispatcher;
+        hosted.SetHost(static () => { }, static shouldContinue =>
+        {
+            shouldContinue().Should().BeFalse();
+            return true;
+        });
+
+        Action failing = () => dispatcher.RunNested(static () => throw new InvalidDataException(), CancellationToken.None);
+        failing.Should().Throw<InvalidDataException>();
+
+        Action cancelled = () => dispatcher.RunNested(static () => true, new CancellationToken(canceled: true));
+        cancelled.Should().Throw<OperationCanceledException>();
+    }
+
+    [Fact]
+    public void AHostSetWhileALoopRunsTakesTheRestOfIt()
+    {
+        using ProGpuDispatcher dispatcher = new();
+        ILibreHostedDispatcherProvider hosted = dispatcher;
+        bool open = true;
+        int hostRuns = 0;
+        dispatcher.Post(() => hosted.SetHost(static () => { }, shouldContinue =>
+        {
+            hostRuns++;
+            shouldContinue().Should().BeTrue();
+            open = false;
+            shouldContinue().Should().BeFalse();
+            return true;
+        }));
+
+        dispatcher.RunNested(() => open, TestContext.Current.CancellationToken);
+
+        hostRuns.Should().Be(1);
+    }
+
     private sealed class Window(Action turn) : IProGpuLoopParticipant
     {
         public bool TakesNativeEvents => true;
