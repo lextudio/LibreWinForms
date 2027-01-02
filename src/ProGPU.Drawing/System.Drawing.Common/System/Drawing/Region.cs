@@ -452,6 +452,21 @@ public sealed class Region : MarshalByRefObject, IDisposable
         }
     }
 
+    /// <summary>The rectangle that the region is, if it is one in its own coordinates.</summary>
+    internal bool TryGetRectangle(out RectangleF rectangle)
+    {
+        ThrowIfDisposed();
+        rectangle = default;
+        if (_expression.Kind != RegionExpressionKind.Geometry ||
+            !TryGetExactRectangle(_expression, out Vector2 min, out Vector2 max))
+        {
+            return false;
+        }
+
+        rectangle = RectangleF.FromLTRB(min.X, min.Y, max.X, max.Y);
+        return true;
+    }
+
     public void Dispose()
     {
         _disposed = true;

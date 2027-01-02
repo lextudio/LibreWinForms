@@ -68,6 +68,9 @@ public partial class Graphics :
     private Matrix3x2 _clipContextTransform = Matrix3x2.Identity;
     private Matrix3x2 _clipDeviceTransform = Matrix3x2.Identity;
     private bool _hasPushedClip;
+    // Names the clip that stands. Saved with a state, so that Restore sees whether it still does.
+    private int _clipVersion;
+    private int _nextClipVersion;
     private bool _hasPushedCompositingMode;
     private int _disposed;
 
@@ -1204,6 +1207,7 @@ public partial class Graphics :
         _hasPushedClip = false;
         _clip?.Dispose();
         _clip = null;
+        _clipVersion = ++_nextClipVersion;
         _clipContextTransform = Matrix3x2.Identity;
         _clipDeviceTransform = Matrix3x2.Identity;
 
@@ -1244,7 +1248,8 @@ public partial class Graphics :
             TextContrast,
             _clip?.Clone(),
             _clipContextTransform,
-            _clipDeviceTransform));
+            _clipDeviceTransform,
+            _clipVersion));
     }
 
     private int FindSavedContext(object state, bool isContainer)
@@ -1263,7 +1268,11 @@ public partial class Graphics :
 
     private void RestoreContext(int stateIndex)
     {
-        if (_hasPushedClip)
+        // The clip of the state still stands, and nothing around it changes: the recorder keeps it.
+        bool sameClip = _savedStates[stateIndex] is var target && target.ClipVersion == _clipVersion &&
+            target.CompositingMode == CompositingMode && target.WindowClip == _windowClip &&
+            target.WindowTransform == _windowTransform;
+        if (_hasPushedClip && !sameClip)
         {
             _context.PopGeometryClip();
             _hasPushedClip = false;
@@ -1293,7 +1302,11 @@ public partial class Graphics :
         _compositingQuality = saved.CompositingQuality;
         _renderingOrigin = saved.RenderingOrigin;
         _textContrast = saved.TextContrast;
-        ReplaceClip(saved.Clip?.Clone(), saved.ClipContextTransform, saved.ClipDeviceTransform);
+        if (!sameClip)
+        {
+            ReplaceClip(saved.Clip?.Clone(), saved.ClipContextTransform, saved.ClipDeviceTransform);
+            _clipVersion = saved.ClipVersion;
+        }
 
         for (int index = stateIndex; index < _savedStates.Count; index++)
         {
@@ -1336,7 +1349,8 @@ public partial class Graphics :
         int TextContrast,
         Region? Clip,
         Matrix3x2 ClipContextTransform,
-        Matrix3x2 ClipDeviceTransform);
+        Matrix3x2 ClipDeviceTransform,
+        int ClipVersion);
 
     public void SetClip(Graphics g) => SetClip(g, CombineMode.Replace);
 
@@ -1354,6 +1368,16 @@ public partial class Graphics :
 
     public void SetClip(RectangleF rect, CombineMode combineMode)
     {
+        // A rectangle around the whole clip takes nothing away from it.
+        if (combineMode == CombineMode.Intersect && _clip is not null &&
+            _clipDeviceTransform == CombinedTransform && _clipContextTransform == GetCumulativeContextTransform() &&
+            _clip.TryGetRectangle(out RectangleF current) &&
+            rect.Left <= current.Left && rect.Top <= current.Top &&
+            rect.Right >= current.Right && rect.Bottom >= current.Bottom)
+        {
+            return;
+        }
+
         using var region = new Region(rect);
         SetClip(region, combineMode);
     }
@@ -1483,6 +1507,7 @@ public partial class Graphics :
 
         _clip?.Dispose();
         _clip = clip;
+        _clipVersion = ++_nextClipVersion;
         _clipContextTransform = clip is null
             ? Matrix3x2.Identity
             : contextTransform ?? GetCumulativeContextTransform();
