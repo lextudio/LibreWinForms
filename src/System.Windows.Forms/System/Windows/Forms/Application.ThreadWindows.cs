@@ -16,6 +16,8 @@ public sealed partial class Application
         private readonly List<(Form Form, nint Handle)> _windows;
         private Form? _activeForm;
         private nint _activeFormHandle;
+
+        internal bool IsEmpty => _windows.Count == 0;
 #else
         private readonly List<HWND> _windows;
         private HWND _activeHwnd;

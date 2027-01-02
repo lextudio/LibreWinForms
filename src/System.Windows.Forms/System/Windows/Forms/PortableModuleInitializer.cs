@@ -18,10 +18,14 @@ internal static class PortableModuleInitializer
     [ModuleInitializer]
 #pragma warning restore CA2255
     internal static void Initialize()
+    {
+        LibreWinForms.Platform.LibreHostWindows.SetFormsDisabler(Application.DisableFormsForHostDialog);
+
         // The delegate, unlike MethodInfo.Invoke, lets the original exception out.
-        => Assembly.GetEntryAssembly()?
+        Assembly.GetEntryAssembly()?
             .GetType("ProGPU.Wpf.Sdk.ProGpuWpfSdkPortableBootstrapVisualBasic", throwOnError: false)?
             .GetMethod("Initialize", BindingFlags.Public | BindingFlags.Static)?
             .CreateDelegate<Action>()();
+    }
 }
 #endif

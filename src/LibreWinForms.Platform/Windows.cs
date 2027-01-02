@@ -131,6 +131,21 @@ public static class LibreHostWindows
     /// </summary>
     public static void SetActiveWindowSource(Func<LibreHandle>? source) => s_activeWindow = source;
 
+    private static Func<Action?>? s_disableForms;
+
+    /// <summary>
+    /// Set by Windows Forms: disables the forms of the calling thread that are visible and enabled, and returns what enables
+    /// them again, or null when there was none.
+    /// </summary>
+    public static void SetFormsDisabler(Func<Action?>? disableForms) => s_disableForms = disableForms;
+
+    /// <summary>
+    /// Called by the host for each modal dialog of its own, on the thread of the dialog and before it is shown, as Win32
+    /// disables every window of a thread. The result, if any, is called once the dialog has ended. Unlike a dialog of Windows
+    /// Forms it raises no EnterThreadModal. A form that the dialog opens stays usable.
+    /// </summary>
+    public static Action? DisableForms() => s_disableForms?.Invoke();
+
     /// <summary>The host's active window on this thread if it is live and visible; else a null handle.</summary>
     public static LibreHandle GetActiveWindow(ILibreExternalWindowOwnerService owners)
     {

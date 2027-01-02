@@ -9,6 +9,20 @@ namespace System.Windows.Forms;
 
 public sealed partial class Application
 {
+    /// <summary>For <see cref="LibreWinForms.Platform.LibreHostWindows.DisableForms"/>.</summary>
+    internal static Action? DisableFormsForHostDialog()
+    {
+        // Apart from the thread's own list of disabled windows: the host's dialogs may end in another order.
+        ThreadWindows windows = new(onlyWinForms: false);
+        if (windows.IsEmpty)
+        {
+            return null;
+        }
+
+        windows.Enable(false);
+        return () => windows.Enable(true);
+    }
+
     internal static LibreMessageBoxResult ShowPortableModalMessageBox(
         ILibreModalMessageBoxService service, in LibreMessageBoxRequest request)
     {
