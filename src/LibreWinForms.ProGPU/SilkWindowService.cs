@@ -1046,6 +1046,8 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
     bool ILibreModalWindow.BeginModalDialog()
     {
         VerifyAccess();
+        // Wayland: only a window the compositor knows as modal keeps the keyboard when its owner is clicked.
+        _wayland?.SetModal();
         if (!_enableNativeModalSessions) return false;
         if (_popupAdmission is not null)
             throw new InvalidOperationException("A nonactivating popup cannot become a modal dialog.");
