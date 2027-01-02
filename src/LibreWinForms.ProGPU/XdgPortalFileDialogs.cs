@@ -146,12 +146,13 @@ public sealed class ProGpuXdgPortalParentWindowProvider : IXdgPortalParentWindow
             return XdgPortalParentWindowLease.Empty;
         }
 
-        if (!_handles.TryGet(owner, out SilkLibreWindow? window))
+        // A Forms window, or the window of the host that a dialog without an owner gets.
+        if (!SilkWindowService.TryResolveNativeOwner(_handles, owner, out NativeWindowHandle window))
         {
-            throw new ArgumentException("The file-dialog owner must be a live Silk.NET window.", nameof(owner));
+            throw new ArgumentException("The file-dialog owner must be a live window.", nameof(owner));
         }
 
-        return AcquireNative(window.NativeHandle);
+        return AcquireNative(window);
     }
 
     internal IXdgPortalParentWindowLease AcquireNative(NativeWindowHandle window)

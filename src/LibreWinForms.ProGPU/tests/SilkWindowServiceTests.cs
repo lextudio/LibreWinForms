@@ -65,6 +65,21 @@ public sealed class SilkWindowServiceTests
         }
     }
 
+    [Fact]
+    public void AFileDialogTakesAWindowOfTheHostAsItsOwner()
+    {
+        ManagedLibreHandleRegistry handles = new();
+        nint presentationHandle = (nint)0x505732;
+        LibreHandle ownerHandle = new(presentationHandle, LibreHandleKind.Window);
+        using IDisposable registration =
+            NativeWindowOwnerRegistry.Register(presentationHandle, new TestNativeWindowOwner());
+        using ProGpuXdgPortalParentWindowProvider portal = new(handles);
+
+        using IXdgPortalParentWindowLease lease = portal.Acquire(ownerHandle);
+
+        lease.Identifier.Should().StartWith("x11:");
+    }
+
     private sealed class TestNativeWindowOwner : INativeWindowOwner
     {
         public NativeWindowHandle NativeHandle { get; } = new(

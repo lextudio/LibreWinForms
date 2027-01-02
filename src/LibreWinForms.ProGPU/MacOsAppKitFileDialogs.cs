@@ -52,12 +52,11 @@ internal sealed class ProGpuMacOsFileDialogOwnerResolver : IMacOsFileDialogOwner
             return 0;
         }
 
-        if (!_handles.TryGet(owner, out SilkLibreWindow? window))
+        if (!SilkWindowService.TryResolveNativeOwner(_handles, owner, out NativeWindowHandle native))
         {
-            throw new ArgumentException("The file-dialog owner must be a live Silk.NET window.", nameof(owner));
+            throw new ArgumentException("The file-dialog owner must be a live window.", nameof(owner));
         }
 
-        NativeWindowHandle native = window.NativeHandle;
         if (native.Kind != NativeWindowKind.Cocoa || !native.IsValid)
         {
             throw new ArgumentException("The file-dialog owner must expose a live NSWindow.", nameof(owner));

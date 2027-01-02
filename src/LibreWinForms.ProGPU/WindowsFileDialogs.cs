@@ -81,9 +81,8 @@ internal sealed class WindowsLibreFileDialogService : ILibreFileDialogService
     {
         if (owner.IsNull)
             return 0;
-        if (!handles.TryGet(owner, out SilkLibreWindow? window))
-            throw new ArgumentException("The file-dialog owner must be a live Silk.NET window.", nameof(owner));
-        NativeWindowHandle native = window.NativeHandle;
+        if (!SilkWindowService.TryResolveNativeOwner(handles, owner, out NativeWindowHandle native))
+            throw new ArgumentException("The file-dialog owner must be a live window.", nameof(owner));
         return native.Kind == NativeWindowKind.Win32 && native.IsValid ? native.Handle : 0;
     }
 }
