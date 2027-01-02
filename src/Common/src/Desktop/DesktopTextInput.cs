@@ -33,7 +33,7 @@ internal interface IDesktopTextInputClient
 }
 
 /// <summary>
-/// The input method of the desktop (macOS text input, IBus on X11, text-input-v3 on Wayland) for one native window,
+/// The input method of the desktop (macOS text input, IMM on Windows, IBus on X11, text-input-v3 on Wayland) for one native window,
 /// through TextCore. Windows Presentation Foundation and Windows Forms share it.
 /// </summary>
 /// <remarks>
@@ -77,7 +77,8 @@ internal sealed class DesktopTextInput : IDisposable
     internal static DesktopTextInput? TryCreate(IWindow window, IDesktopTextInputClient client)
     {
         bool x11 = OperatingSystem.IsLinux() && window.Native?.Wayland is null && window.Native?.X11 is not null;
-        if (!OperatingSystem.IsMacOS() && !(OperatingSystem.IsLinux() && (window.Native?.Wayland is not null || x11)))
+        bool win32 = OperatingSystem.IsWindows() && window.Native?.Win32 is not null;
+        if (!win32 && !OperatingSystem.IsMacOS() && !(OperatingSystem.IsLinux() && (window.Native?.Wayland is not null || x11)))
             return null;
         return new DesktopTextInput(window, client, x11);
     }
@@ -137,6 +138,7 @@ internal sealed class DesktopTextInput : IDisposable
                 _sent = null;
                 EndComposition(commit: false);
                 _context?.NotifyFocusLeave();
+                LeaveWin32Window();
             }
 
             return;
@@ -158,6 +160,7 @@ internal sealed class DesktopTextInput : IDisposable
         {
             EndComposition(commit: false);
             context.NotifyFocusLeave();
+            CancelWin32Composition();
         }
 
         _sent = caret;
@@ -259,9 +262,23 @@ internal sealed class DesktopTextInput : IDisposable
 
     private void NotifyCaret()
     {
-        if (Anchor is { } caret)
-            _context?.NotifyCaretRectChanged(caret.X, caret.Y, caret.Width, caret.Height, _client.CaretScale);
+        if (Anchor is not { } caret)
+            return;
+
+        if (OperatingSystem.IsWindows())
+        {
+            // There TextCore takes units of 1/96 inch whatever the scale, and puts the candidates at the top of the caret,
+            // over the text being composed.
+            double units = _client.CaretScale * 96 / Math.Max(96, GetDpiForWindow(Win32Window));
+            _context?.NotifyCaretRectChanged(caret.X * units, (caret.Y + caret.Height) * units, caret.Width * units, 0, 1);
+            return;
+        }
+
+        _context?.NotifyCaretRectChanged(caret.X, caret.Y, caret.Width, caret.Height, _client.CaretScale);
     }
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(nint window);
 
     private bool EnsureContext()
     {
@@ -276,6 +293,8 @@ internal sealed class DesktopTextInput : IDisposable
         Silk.NET.Core.Contexts.INativeWindow? native = _window.Native;
         bool attached = OperatingSystem.IsMacOS()
             ? native?.Cocoa is { } cocoa && cocoa != 0 && context.AttachToWindowHandle(cocoa)
+            : OperatingSystem.IsWindows()
+                ? native?.Win32 is { } win32 && context.AttachToWindowHandle(win32.Hwnd)
             : native?.Wayland is { } wayland
                 ? context.AttachToWaylandSurface(wayland.Display, wayland.Surface)
                 : native?.X11 is { } x11 && context.AttachToWindowHandle((nint)x11.Window, x11.Display);
@@ -288,8 +307,60 @@ internal sealed class DesktopTextInput : IDisposable
         }
 
         _context = context;
+        if (OperatingSystem.IsWindows())
+            _win32Procedure = GetWindowProcedure();
         return true;
     }
+
+    // TextCore takes the messages of the input method from the window for as long as it is attached, also those for an
+    // editor that handles them itself, which the window would pass on.
+    private nint _win32Procedure;
+
+    private nint Win32Window => _window.Native?.Win32?.Hwnd ?? 0;
+
+    private nint GetWindowProcedure() => nint.Size == 8 ? GetWindowLongPtrW(Win32Window, -4) : GetWindowLongW(Win32Window, -4);
+
+    private void LeaveWin32Window()
+    {
+        if (!OperatingSystem.IsWindows() || _context is null)
+            return;
+
+        CancelWin32Composition();
+        // Something that took the messages later would lose them with TextCore.
+        if (_win32Procedure == GetWindowProcedure())
+            DropContext();
+    }
+
+    // The system goes on composing when only the focus inside the window moves, and would type into the next text.
+    private void CancelWin32Composition()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        nint window = Win32Window;
+        nint inputContext = ImmGetContext(window);
+        if (inputContext != 0)
+        {
+            const int CompositionString = 0x15, Cancel = 4;
+            _ = ImmNotifyIME(inputContext, CompositionString, Cancel, 0);
+            _ = ImmReleaseContext(window, inputContext);
+        }
+    }
+
+    [DllImport("user32.dll")]
+    private static extern nint GetWindowLongPtrW(nint window, int index);
+
+    [DllImport("user32.dll")]
+    private static extern int GetWindowLongW(nint window, int index);
+
+    [DllImport("imm32.dll")]
+    private static extern nint ImmGetContext(nint window);
+
+    [DllImport("imm32.dll")]
+    private static extern int ImmReleaseContext(nint window, nint inputContext);
+
+    [DllImport("imm32.dll")]
+    private static extern int ImmNotifyIME(nint inputContext, int action, int index, int value);
 
     private void Listen(CoreTextEditContext context, bool listen)
     {

@@ -1290,8 +1290,7 @@ public unsafe partial class NativeWindow : MarshalByRefObject, IWin32Window, IHa
     private sealed class PortableWindowEvents : ILibreWindowEvents, ILibreTextInputEvents, ICocoaAccessibilitySource
     {
         private readonly NativeWindow _owner;
-        // The box showing a composition, which keeps it until told it is over even if the focus has moved.
-        private WeakReference<Control>? _composing;
+        private PortableTextInputTarget? _textInput;
         private PortableAccessibilitySource? _accessibility;
 
         internal PortableWindowEvents(NativeWindow owner) => _owner = owner;
@@ -1374,66 +1373,12 @@ public unsafe partial class NativeWindow : MarshalByRefObject, IWin32Window, IHa
             }
         }
 
-        public bool TryGetTextInput(out LibreTextInput input)
-        {
-            input = default;
-            if (TryGetTextEditor(out Control? root) is not { } editor)
-                return false;
+        public bool TryGetTextInput(out LibreTextInput input) => TextInput.TryGetTextInput(out input);
 
-            System.Drawing.RectangleF caret;
-            bool password, multiline;
-            object target = editor;
-            if (editor is TextBoxBase textBox)
-            {
-                multiline = textBox.Multiline;
-                if (!textBox.TryGetPortableTextInputCaret(out caret, out password))
-                    return false;
-            }
-            else if (!((ILibreContentControl)editor).TryGetTextInput(out target, out caret, out password, out multiline))
-            {
-                return false;
-            }
+        public void SetComposition(string text, int caret) => TextInput.SetComposition(text, caret);
 
-            // The window's input coordinates are the root's client coordinates.
-            System.Drawing.Point origin = root!.PointToClient(editor.PointToScreen(System.Drawing.Point.Empty));
-            input = new LibreTextInput(target, origin.X + caret.X, origin.Y + caret.Y, caret.Width, caret.Height,
-                password, multiline);
-            return true;
-        }
-
-        private Control? TryGetTextEditor(out Control? root)
-        {
-            root = IsCurrent && _owner is Control.ControlNativeWindow window ? window.GetControl() : null;
-            return root is { PortableHasWindowFocus: true, PortableFocusedControl: { } focused }
-                && focused is TextBoxBase or ILibreContentControl ? focused : null;
-        }
-
-        private static void ShowComposition(Control? editor, string text, int caret)
-        {
-            if (editor is TextBoxBase textBox)
-                textBox.SetPortableComposition(text, caret);
-            else if (editor is ILibreContentControl content && !editor.IsDisposed)
-                content.SetComposition(text, caret);
-        }
-
-        public void SetComposition(string text, int caret)
-        {
-            Control? target = null;
-            if (text.Length == 0)
-            {
-                _composing?.TryGetTarget(out target);
-                _composing = null;
-            }
-            else if (TryGetTextInput(out _) && TryGetTextEditor(out _) is { } focused)
-            {
-                if (_composing is not null && _composing.TryGetTarget(out Control? previous) && previous != focused)
-                    ShowComposition(previous, string.Empty, -1);
-                _composing = new(focused);
-                target = focused;
-            }
-
-            ShowComposition(target, text, caret);
-        }
+        private PortableTextInputTarget TextInput => _textInput ??= new(
+            () => IsCurrent && _owner is Control.ControlNativeWindow window ? window.GetControl() : null);
 
         // The window service attaches this object to the native window for as long as that lives.
         public void SetNotificationSink(Action<string, CocoaAccessibilityNotification>? sink)

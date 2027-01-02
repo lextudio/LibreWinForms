@@ -553,6 +553,13 @@ public static class LibreNativeViews
     }
 }
 
+/// <summary>A window service that can name a window to another toolkit of this process.</summary>
+public interface ILibreNativeWindowSource
+{
+    /// <summary>The native identity of a window, for use as the owner of a window of the other toolkit.</summary>
+    bool TryGetNativeWindow(LibreHandle window, out object? nativeWindow);
+}
+
 /// <summary>Creates top-level windows without exposing Silk.NET or OS-specific handles.</summary>
 public interface ILibreWindowService
 {

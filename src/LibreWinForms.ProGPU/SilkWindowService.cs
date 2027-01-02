@@ -21,7 +21,7 @@ using DrawingColor = System.Drawing.Color;
 
 namespace LibreWinForms.ProGPU;
 
-public sealed class SilkWindowService : ILibreWindowService, ILibreExternalWindowOwnerService, IProGpuDragInputSource
+public sealed class SilkWindowService : ILibreWindowService, ILibreExternalWindowOwnerService, IProGpuDragInputSource, ILibreNativeWindowSource
 {
     /// <summary>
     /// Explicit source ShowDialog admission. Automatic selection remains off
@@ -264,6 +264,13 @@ public sealed class SilkWindowService : ILibreWindowService, ILibreExternalWindo
         => IsExternalOwnerHandle(owner)
             && ExternalWindowOwner.TryResolve(owner.Value, out INativeWindowOwner? nativeOwner)
             && nativeOwner.TryActivate();
+
+    public bool TryGetNativeWindow(LibreHandle window, out object? nativeWindow)
+    {
+        bool found = TryResolveNativeOwner(_handles, window, out NativeWindowHandle native);
+        nativeWindow = found ? native : null;
+        return found;
+    }
 
     internal static bool TryResolveNativeOwner(
         ILibreHandleRegistry handles,

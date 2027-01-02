@@ -100,6 +100,16 @@ public static class LibreControlHosting
     }
 
     /// <summary>
+    /// The text with the keyboard focus in the tree rooted at <paramref name="root"/>, for the input method: the host passes it
+    /// on and has the composition shown. The caret is in the pixels of the tree.
+    /// </summary>
+    public static ILibreTextInputEvents CreateTextInput(Control root)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        return new PortableTextInputTarget(() => root.IsDisposed ? null : root);
+    }
+
+    /// <summary>
     /// Closes the menus of the tree rooted at <paramref name="root"/>, as when a form is left: the host's window was left, or
     /// something else in it was clicked.
     /// </summary>
