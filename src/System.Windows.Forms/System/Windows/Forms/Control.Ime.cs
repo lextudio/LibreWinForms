@@ -260,6 +260,7 @@ public partial class Control
     {
         get
         {
+#if !LIBREWINFORMS_PORTABLE
             if (s_propagatingImeMode == ImeMode.Inherit)
             {
                 // Initialize the propagating IME mode to the value the IME associated to the focused window currently has,
@@ -287,6 +288,7 @@ public partial class Control
                 // If IME is disabled the PropagatingImeMode will not be initialized, see property setter below.
                 PropagatingImeMode = imeMode;
             }
+#endif
 
             return s_propagatingImeMode;
         }
@@ -1039,6 +1041,11 @@ public readonly struct ImeModeConversion
     {
         get
         {
+#if LIBREWINFORMS_PORTABLE
+            // These modes belong to the input contexts of Win32 windows, which the controls do not have on any system.
+            // The input method of the system works with the window of the form instead.
+            return s_unsupportedTable;
+#else
             InputLanguage inputLanguage = InputLanguage.CurrentInputLanguage;
 
             int lcid = (int)(inputLanguage.Handle & (long)0xFFFF);
@@ -1052,6 +1059,7 @@ public readonly struct ImeModeConversion
                 0x0411 => s_japaneseTable,
                 _ => s_unsupportedTable,
             };
+#endif
         }
     }
 

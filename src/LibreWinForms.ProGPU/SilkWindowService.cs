@@ -285,7 +285,7 @@ public sealed class SilkWindowService : ILibreWindowService, ILibreExternalWindo
         => !owner.IsNull && owner.Kind == LibreHandleKind.Window;
 }
 
-internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, ILibreModalWindow, IProGpuLoopParticipant, INativePopupAdmissionHost, IDesktopCharacterTarget, IProGpuDragInputWindow, INativePointerTarget, IDialogFrameWindow
+internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWindow, ILibreModalWindow, ILibrePopupPlacementWindow, IProGpuLoopParticipant, INativePopupAdmissionHost, IDesktopCharacterTarget, IProGpuDragInputWindow, INativePointerTarget, IDialogFrameWindow
 {
     private readonly SilkWindowService _service;
     private readonly ProGpuDispatcher _dispatcher;
@@ -316,6 +316,7 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
     private DesktopCharacterSequence? _characters;
     private GlfwCharacterInput? _characterInput;
     private GlfwKeyRepeat? _keyRepeat;
+    private GlfwPointerCrossing? _pointerCrossing;
     private TextCoreTextInput? _textCoreInput;
     private SilkWindowAccessibility? _accessibility;
     private WindowsChildFocus? _childFocus;
@@ -750,6 +751,16 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
                 DpiScale,
                 FramebufferScale));
         }
+    }
+
+    bool ILibrePopupPlacementWindow.TrySetPlacementTarget(LibreRectangle target)
+    {
+        VerifyAccess();
+        if (_wayland is null || _popupAdmission is null)
+            return false;
+        LibreRectangle native = LibreWindowCoordinates.ToNative(target, _coordinateMode, DpiScale, FramebufferScale);
+        _wayland.SetPlacementTarget(new(native.X, native.Y, native.Width, native.Height));
+        return true;
     }
 
     public LibreWindowState State
@@ -1199,6 +1210,8 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         _characterInput = null;
         _keyRepeat?.Dispose();
         _keyRepeat = null;
+        _pointerCrossing?.Dispose();
+        _pointerCrossing = null;
         _input?.Dispose();
         _input = null;
         _controller.Dispose();
@@ -2066,6 +2079,17 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
                 mouse.MouseUp += OnMouseUp;
                 mouse.MouseMove += OnMouseMove;
                 mouse.Scroll += OnMouseScroll;
+                if (mouse is ILeavingMouse leaving)
+                    leaving.Left += OnMouseLeft;
+            }
+
+            if (_wayland is null && _window.Native?.Glfw is { } glfwWindow and not 0)
+            {
+                _pointerCrossing = new GlfwPointerCrossing(glfwWindow, entered =>
+                {
+                    if (!entered)
+                        OnMouseLeft();
+                });
             }
         }
 
@@ -2428,6 +2452,9 @@ internal sealed partial class SilkLibreWindow : ILibreWindow, ILibreNativeViewWi
         _ = mouse;
         EmitPointer(LibreInputEventKind.PointerMove, position, MouseButton.Unknown, Timestamp());
     }
+
+    // Nothing moves over the window any more, so no move ends the hover.
+    private void OnMouseLeft() => EmitInput(LibreInputEventKind.PointerLeave);
 
     private void OnMouseScroll(IMouse mouse, ScrollWheel wheel)
         => DeliverInput(new LibreInputEvent(

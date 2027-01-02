@@ -490,6 +490,17 @@ public interface ILibreWindow : IDisposable
     void Close();
 }
 
+/// <summary>A popup window that the system can keep on the screen itself.</summary>
+public interface ILibrePopupPlacementWindow
+{
+    /// <summary>
+    ///  Tells what the popup belongs to, in the coordinates of <see cref="ILibreWindow.Bounds"/>, before it is placed. A
+    ///  system that keeps the popup on the screen puts it on the other side of that, or moves it.
+    /// </summary>
+    /// <returns>False where the program has to keep the popup on the screen.</returns>
+    bool TrySetPlacementTarget(LibreRectangle target);
+}
+
 /// <summary>
 ///  A top-level window that views of the system can be put into: a web view, a map, a video. This is the one place
 ///  where a native object leaves the platform layer, because such a view cannot be drawn by WinForms.
