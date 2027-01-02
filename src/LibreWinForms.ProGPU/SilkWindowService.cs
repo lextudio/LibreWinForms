@@ -238,12 +238,12 @@ public sealed class SilkWindowService : ILibreWindowService, ILibreExternalWindo
 
     public bool IsLive(LibreHandle owner)
         => IsExternalOwnerHandle(owner)
-            && NativeWindowOwnerRegistry.TryResolve(owner.Value, out _);
+            && ExternalWindowOwner.TryResolve(owner.Value, out _);
 
     public bool TryGetState(LibreHandle owner, out LibreExternalWindowOwnerState state)
     {
         if (IsExternalOwnerHandle(owner)
-            && NativeWindowOwnerRegistry.TryResolve(owner.Value, out INativeWindowOwner? nativeOwner))
+            && ExternalWindowOwner.TryResolve(owner.Value, out INativeWindowOwner? nativeOwner))
         {
             state = new LibreExternalWindowOwnerState(
                 nativeOwner.IsVisible,
@@ -257,12 +257,12 @@ public sealed class SilkWindowService : ILibreWindowService, ILibreExternalWindo
 
     public bool TrySetEnabled(LibreHandle owner, bool enabled)
         => IsExternalOwnerHandle(owner)
-            && NativeWindowOwnerRegistry.TryResolve(owner.Value, out INativeWindowOwner? nativeOwner)
+            && ExternalWindowOwner.TryResolve(owner.Value, out INativeWindowOwner? nativeOwner)
             && nativeOwner.TrySetEnabled(enabled);
 
     public bool TryActivate(LibreHandle owner)
         => IsExternalOwnerHandle(owner)
-            && NativeWindowOwnerRegistry.TryResolve(owner.Value, out INativeWindowOwner? nativeOwner)
+            && ExternalWindowOwner.TryResolve(owner.Value, out INativeWindowOwner? nativeOwner)
             && nativeOwner.TryActivate();
 
     internal static bool TryResolveNativeOwner(
@@ -278,7 +278,7 @@ public sealed class SilkWindowService : ILibreWindowService, ILibreExternalWindo
 
         nativeOwner = NativeWindowHandle.Empty;
         return IsExternalOwnerHandle(owner)
-            && NativeWindowOwnerRegistry.TryResolveNativeHandle(owner.Value, out nativeOwner);
+            && ExternalWindowOwner.TryResolveNativeHandle(owner.Value, out nativeOwner);
     }
 
     private static bool IsExternalOwnerHandle(LibreHandle owner)
