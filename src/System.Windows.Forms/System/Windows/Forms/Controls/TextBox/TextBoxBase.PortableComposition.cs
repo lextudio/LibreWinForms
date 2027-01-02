@@ -28,8 +28,20 @@ public abstract partial class TextBoxBase
 
     /// <summary>Where the input method's text goes, in client coordinates; false when this editor takes no text now.</summary>
     internal bool TryGetPortableTextInputCaret(out RectangleF caret, out bool password)
-        => TryGetPortableCompositionAnchor(out caret, out password)
-            && Focused && Enabled && !ReadOnly && IsHandleCreated && !IsDisposed && !caret.IsEmpty;
+    {
+        if (!TryGetPortableCompositionAnchor(out caret, out password)
+            || !Focused || !Enabled || ReadOnly || !IsHandleCreated || IsDisposed)
+        {
+            return false;
+        }
+
+        // The box of a cell appears while the input method composes in the cell, and has a caret only once it is painted.
+        // Without one until then the composition would be dropped.
+        if (caret.IsEmpty && this is IDataGridViewEditingControl)
+            caret = new RectangleF(0, 0, 1, Font.Height);
+
+        return !caret.IsEmpty;
+    }
 
     internal void SetPortableComposition(string text, int caret)
     {
