@@ -14,6 +14,7 @@ namespace ProGPU.SystemDrawing;
 public sealed class DrawingTextLayout
 {
     private readonly TextInteractionSnapshot _interaction;
+    private readonly DrawingTextParagraphs? _paragraphs;
     private readonly float _emptyLineHeight;
     private readonly string _source;
     private readonly int _paragraphLevel;
@@ -53,6 +54,28 @@ public sealed class DrawingTextLayout
         Decorations = decorations;
     }
 
+    /// <summary>A text of several hard lines. Only queries of the whole source and its paint state live here.</summary>
+    internal DrawingTextLayout(DrawingTextParagraphs paragraphs, string source, SizeF layoutSize, float emptyLineHeight,
+        float dpiX, float dpiY, float fontSize, FontStyle style, bool clip, bool sourceGdiText, DrawingGdiFontQuality? requestedGdiQuality)
+    {
+        _paragraphs = paragraphs;
+        _interaction = null!;
+        _editInteraction = null!;
+        _source = source;
+        _emptyLineHeight = emptyLineHeight;
+        SourceGdiText = sourceGdiText;
+        RequestedGdiQuality = requestedGdiQuality;
+        LayoutSize = layoutSize;
+        ContentSize = paragraphs.ContentSize;
+        DpiX = dpiX;
+        DpiY = dpiY;
+        FontSize = fontSize;
+        Style = style;
+        Clip = clip;
+        Runs = [];
+        Decorations = [];
+    }
+
     public static DrawingTextLayout Create(Graphics graphics, string text, Font font,
         SizeF layoutSize, StringFormat? format = null)
     {
@@ -60,12 +83,16 @@ public sealed class DrawingTextLayout
         return graphics.CreateRetainedTextLayout(text, font, layoutSize, format);
     }
 
-    public int TextLength => _interaction.TextLength;
+    public int TextLength => _source.Length;
     public SizeF LayoutSize { get; }
     public SizeF ContentSize { get; }
     public float DpiX { get; }
     public float DpiY { get; }
-    public int RowCount => _interaction.RowCount;
+    public int RowCount => _paragraphs?.RowCount ?? _interaction.RowCount;
+    internal DrawingTextParagraphs? Paragraphs => _paragraphs;
+    internal ReadOnlySpan<TextCaretStop> CaretStops
+        => _interaction.CaretStops.Length == 1 && TextLength == 0
+            ? new[] { Translate(_interaction.CaretStops[0]) } : _interaction.CaretStops;
 
     /// <summary>
     /// Captures the original EDIT word-selection inventory for this exact source
@@ -101,16 +128,20 @@ public sealed class DrawingTextLayout
         return result.Result;
     }
 
-    public int GetRowSourceStart(int rowIndex) => _interaction.GetRowSourceStart(rowIndex);
+    public int GetRowSourceStart(int rowIndex)
+        => _paragraphs is { } paragraphs ? paragraphs.GetRowSourceStart(rowIndex) : _interaction.GetRowSourceStart(rowIndex);
 
     public int GetRowIndexFromTextPosition(int textPosition)
-        => _interaction.GetRowIndexFromTextPosition(textPosition);
+        => _paragraphs is { } paragraphs ? paragraphs.GetRowIndexFromTextPosition(textPosition)
+            : _interaction.GetRowIndexFromTextPosition(textPosition);
 
     public int GetCaretRowIndex(int textPosition, bool trailingAffinity = false)
-        => _interaction.GetCaretRowIndex(textPosition, trailingAffinity);
+        => _paragraphs is { } paragraphs ? paragraphs.GetCaretRowIndex(textPosition, trailingAffinity)
+            : _interaction.GetCaretRowIndex(textPosition, trailingAffinity);
 
     public PointF GetSourcePositionPoint(int textPosition)
     {
+        if (_paragraphs is { } paragraphs) return paragraphs.GetSourcePositionPoint(textPosition);
         Vector2 position = _interaction.GetSourcePositionPoint(textPosition) + Offset;
         return new PointF(position.X, position.Y);
     }
@@ -118,6 +149,7 @@ public sealed class DrawingTextLayout
     /// <summary>EDIT source point for the same original owner; qualified boundaries retain ordinary source mapping.</summary>
     public PointF GetEditSourcePositionPoint(int textPosition)
     {
+        if (_paragraphs is { } paragraphs) return paragraphs.GetEditSourcePositionPoint(textPosition);
         Vector2 position = _editInteraction.Value.GetSourcePositionPoint(textPosition) + Offset;
         return new PointF(position.X, position.Y);
     }
@@ -130,23 +162,29 @@ public sealed class DrawingTextLayout
     internal PreparedDrawingTextDecoration[] Decorations { get; }
 
     public TextCaretStop GetCaretStop(int textPosition, bool trailingAffinity = false)
-        => Translate(_interaction.GetCaretStop(textPosition, trailingAffinity));
+        => _paragraphs is { } paragraphs ? paragraphs.GetCaretStop(textPosition, trailingAffinity)
+            : Translate(_interaction.GetCaretStop(textPosition, trailingAffinity));
 
     /// <summary>EDIT endpoint geometry; the exact source index is retained inside an original grapheme.</summary>
     public TextCaretStop GetEditCaretStop(int textPosition, bool trailingAffinity = false)
-        => Translate(_editInteraction.Value.GetCaretStop(textPosition, trailingAffinity));
+        => _paragraphs is { } paragraphs ? paragraphs.GetEditCaretStop(textPosition, trailingAffinity)
+            : Translate(_editInteraction.Value.GetCaretStop(textPosition, trailingAffinity));
 
     public TextCaretStop MoveCaretVisually(int textPosition, bool trailingAffinity, int direction)
-        => Translate(_interaction.MoveCaretVisually(textPosition, trailingAffinity, direction));
+        => _paragraphs is { } paragraphs ? paragraphs.MoveCaretVisually(textPosition, trailingAffinity, direction)
+            : Translate(_interaction.MoveCaretVisually(textPosition, trailingAffinity, direction));
 
     public TextCaretStop GetRowBoundary(int textPosition, bool trailingAffinity, bool end)
-        => Translate(_interaction.GetRowBoundary(textPosition, trailingAffinity, end));
+        => _paragraphs is { } paragraphs ? paragraphs.GetRowBoundary(textPosition, trailingAffinity, end)
+            : Translate(_interaction.GetRowBoundary(textPosition, trailingAffinity, end));
 
     public TextCaretStop MoveCaretVertically(int textPosition, bool trailingAffinity, int direction, float preferredX)
-        => Translate(_interaction.MoveCaretVertically(textPosition, trailingAffinity, direction, preferredX - Offset.X));
+        => _paragraphs is { } paragraphs ? paragraphs.MoveCaretVertically(textPosition, trailingAffinity, direction, preferredX)
+            : Translate(_interaction.MoveCaretVertically(textPosition, trailingAffinity, direction, preferredX - Offset.X));
 
     public TextHitTestResult HitTestPoint(PointF point)
     {
+        if (_paragraphs is { } paragraphs) return paragraphs.HitTestPoint(point);
         TextHitTestResult hit = _interaction.HitTestPoint(new Vector2(point.X, point.Y) - Offset);
         return Translate(hit);
     }
@@ -158,13 +196,15 @@ public sealed class DrawingTextLayout
     /// </summary>
     public TextClusterHitTestResult HitTestCluster(PointF point)
     {
+        if (_paragraphs is { } paragraphs) return paragraphs.HitTestCluster(point);
         TextClusterHitTestResult result = _interaction.HitTestCluster(new Vector2(point.X, point.Y) - Offset);
         return result with { Hit = Translate(result.Hit) };
     }
 
     /// <summary>EDIT pointer geometry over original whole-grapheme owners, not word-boundary endpoints.</summary>
     public TextHitTestResult HitTestEditPoint(PointF point)
-        => Translate(_editInteraction.Value.HitTestPoint(new Vector2(point.X, point.Y) - Offset));
+        => _paragraphs is { } paragraphs ? paragraphs.HitTestEditPoint(point)
+            : Translate(_editInteraction.Value.HitTestPoint(new Vector2(point.X, point.Y) - Offset));
 
     private TextHitTestResult Translate(TextHitTestResult hit)
     {
@@ -174,11 +214,13 @@ public sealed class DrawingTextLayout
     }
 
     public IReadOnlyList<TextBounds> GetSelectionRectangles(int textStart, int textLength)
-        => Translate(_interaction.GetSelectionRectangles(textStart, textLength));
+        => _paragraphs is { } paragraphs ? paragraphs.GetSelectionRectangles(textStart, textLength, edit: false)
+            : Translate(_interaction.GetSelectionRectangles(textStart, textLength));
 
     /// <summary>EDIT selection covers every original grapheme intersected by the unchanged source range.</summary>
     public IReadOnlyList<TextBounds> GetEditSelectionRectangles(int textStart, int textLength)
-        => Translate(_editInteraction.Value.GetSelectionRectangles(textStart, textLength));
+        => _paragraphs is { } paragraphs ? paragraphs.GetSelectionRectangles(textStart, textLength, edit: true)
+            : Translate(_editInteraction.Value.GetSelectionRectangles(textStart, textLength));
 
     private IReadOnlyList<TextBounds> Translate(IReadOnlyList<TextBounds> boxes)
     {
